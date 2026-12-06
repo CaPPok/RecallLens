@@ -1,1 +1,12 @@
-# Danh sách thư viện do nhóm bổ sung sau khi thống nhất môi trường và phiên bản.
+# Web demo + xử lý dữ liệu (kiểm thử với Python 3.13, streamlit 1.68, pandas 3.1)
+streamlit
+pandas
+numpy
+pillow
+opencv-python-headless
+rapidfuzz
+
+# Engine OCR: TV2 bổ sung sau khi chọn (PaddleOCR hoặc EasyOCR) và ghi phiên bản.
+
+# Kiểm thử
+pytest
