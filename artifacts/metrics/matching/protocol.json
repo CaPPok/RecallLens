@@ -1,0 +1,15 @@
+{
+  "origin": "CONTROLLED_TEXT",
+  "thresholds": {
+    "name_similarity": 0.85,
+    "batch_edit_distance": 1
+  },
+  "split": "product_key hash; snapshot-derived, not independent",
+  "cases": 2270,
+  "split_counts": {
+    "test": 1800,
+    "development": 470
+  },
+  "oracle_assisted": "simulated ground truth completion, not user study",
+  "warning": "Identical observations can have opposite truth; near match cannot resolve without evidence."
+}

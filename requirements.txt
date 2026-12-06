@@ -1,7 +1,7 @@
-# Python 3.10+; dependencies of current preprocessing and EDA only
+# Core dependencies; Python 3.14 x64 target.
 pandas>=1.5,<3
 numpy>=1.24,<3
-matplotlib>=3.10,<4.0
+matplotlib>=3.10,<4
 Pillow>=9.1,<13
 opencv-python-headless>=4.8,<5
 jupyter>=1,<2
@@ -10,3 +10,7 @@ nbclient>=0.8,<1
 pytest>=7,<10
 
 scipy>=1.10,<2
+
+# Optional pretrained OCR CPU inference
+rapidocr==3.10.0
+onnxruntime==1.32.0

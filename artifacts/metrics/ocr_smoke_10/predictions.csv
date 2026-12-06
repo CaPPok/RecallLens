@@ -1,0 +1,26 @@
+﻿batch_number_gt,product_name_visible_gt,product_name_proxy_gt,batch_number_visible_gt,batch_number_proxy_gt,manufacture_date_visible_gt,manufacture_date_proxy_gt,expiry_date_visible_gt,expiry_date_proxy_gt,sample_id,split,variant,error,latency_ms,product_name_pred,batch_number_pred,manufacture_date_pred,expiry_date_pred,name_text_contains_proxy
+,,BÁNH CHOCOPIE,,,,,,,0005,development,original,,10536.99400000005,,,,,True
+,,BÁNH CHOCOPIE,,,,,,,0005,development,gray_resize,,3159.628500000508,,,,,True
+,,BÁNH CHOCOPIE,,,,,,,0005,development,clahe,,3366.732399999819,,,,,True
+,,BÁNH CHOCOPIE,,,,,,,0005,development,adaptive_threshold,,2982.5904999997874,,,,,False
+,,,,,,,,,0007,development,original,,2429.8332999997,,,,,False
+,,,,,,,,,0007,development,gray_resize,,2374.6195000003354,,,,,False
+,,,,,,,,,0007,development,clahe,,2239.8137000000133,,,,,False
+,,,,,,,,,0007,development,adaptive_threshold,,2314.080699999977,,,,,False
+,,Sốt Tokpokki truyền thống Hàn Quốc,,,,,,,0009,development,original,,2321.4965000006487,,,,,False
+,,Sốt Tokpokki truyền thống Hàn Quốc,,,,,,,0009,development,gray_resize,,2547.612799999115,,,,,False
+,,Sốt Tokpokki truyền thống Hàn Quốc,,,,,,,0009,development,clahe,,2458.3542000000307,,,,,False
+,,Sốt Tokpokki truyền thống Hàn Quốc,,,,,,,0009,development,adaptive_threshold,,2353.847499999574,,,,,False
+,,,,,,,,,0011,development,original,,2459.0340999993714,,,,,False
+,,,,,,,,,0011,development,gray_resize,,2410.436899999695,,,,,False
+,,,,,,,,,0011,development,clahe,,2595.103100000415,,,,,False
+,,,,,,,,,0011,development,adaptive_threshold,,2510.9981000005064,,,,,False
+,,,,,,,,,0021,development,original,,1628.070900000239,,,,,False
+,,,,,,,,,0021,development,gray_resize,,1804.144599999745,,,,,False
+,,,,,,,,,0021,development,clahe,,1586.2379000000146,,,,,False
+,,,,,,,,,0021,development,adaptive_threshold,,1696.553099999619,,,,,False
+,,Bánh xốp ống Deka Jumbo cà phê trắng White Coffee,,,,,,,0001,test,original,,2506.887000000461,,,,,False
+,,,,,,,,,0002,test,original,,1961.9714999998905,,,,,False
+,,THANH GRANOLA PHÚ QUÝ,,,,,,,0003,test,original,,2550.2633000005517,,,,,False
+,,,,,,,,,0004,test,original,,2015.4116000003341,,,,,False
+,,,,,,,,,0006,test,original,,2153.714299999592,,,,,False

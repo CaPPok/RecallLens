@@ -1,0 +1,403 @@
+{
+  "smoke_only": true,
+  "model": "PP-OCRv5 mobile / Latin (RapidOCR, ONNX Runtime CPU)",
+  "model_config": {
+    "Det.engine_type": "onnxruntime",
+    "Det.ocr_version": "PP-OCRv5",
+    "Det.lang_type": "ch",
+    "Det.model_type": "mobile",
+    "Cls.engine_type": "onnxruntime",
+    "Cls.ocr_version": "PP-OCRv4",
+    "Cls.lang_type": "ch",
+    "Cls.model_type": "mobile",
+    "Rec.engine_type": "onnxruntime",
+    "Rec.ocr_version": "PP-OCRv5",
+    "Rec.lang_type": "latin",
+    "Rec.model_type": "mobile",
+    "EngineConfig.onnxruntime.use_cuda": false,
+    "Global.use_det": true,
+    "Global.use_cls": true,
+    "Global.use_rec": true
+  },
+  "device": "cpu",
+  "versions": {
+    "rapidocr": "3.10.0",
+    "onnxruntime": "1.32.0",
+    "opencv-python-headless": "4.14.0.94",
+    "numpy": "2.5.5"
+  },
+  "selected_variant": "original",
+  "selection": "dev visible lot exact if n>=10 else proxy name containment; ties fewer errors then original",
+  "n_images": 10,
+  "audit_file": null,
+  "results": [
+    {
+      "split": "development",
+      "variant": "original",
+      "n_images": 5,
+      "n_errors": 0,
+      "mean_latency_ms": 3875.0857600000018,
+      "proxy_product_name": {
+        "n": 2,
+        "predicted": 0,
+        "coverage": 0.0,
+        "exact_accuracy": 0.0,
+        "exact_accuracy_when_predicted": null,
+        "cer": 1.0
+      },
+      "proxy_batch_number": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_manufacture_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_expiry_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_product_name": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_batch_number": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_manufacture_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_expiry_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_name_text_containment": 0.5,
+      "proxy_name_count": 2
+    },
+    {
+      "split": "development",
+      "variant": "gray_resize",
+      "n_images": 5,
+      "n_errors": 0,
+      "mean_latency_ms": 2459.2884599998797,
+      "proxy_product_name": {
+        "n": 2,
+        "predicted": 0,
+        "coverage": 0.0,
+        "exact_accuracy": 0.0,
+        "exact_accuracy_when_predicted": null,
+        "cer": 1.0
+      },
+      "proxy_batch_number": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_manufacture_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_expiry_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_product_name": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_batch_number": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_manufacture_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_expiry_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_name_text_containment": 0.5,
+      "proxy_name_count": 2
+    },
+    {
+      "split": "development",
+      "variant": "clahe",
+      "n_images": 5,
+      "n_errors": 0,
+      "mean_latency_ms": 2449.2482600000585,
+      "proxy_product_name": {
+        "n": 2,
+        "predicted": 0,
+        "coverage": 0.0,
+        "exact_accuracy": 0.0,
+        "exact_accuracy_when_predicted": null,
+        "cer": 1.0
+      },
+      "proxy_batch_number": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_manufacture_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_expiry_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_product_name": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_batch_number": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_manufacture_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_expiry_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_name_text_containment": 0.5,
+      "proxy_name_count": 2
+    },
+    {
+      "split": "development",
+      "variant": "adaptive_threshold",
+      "n_images": 5,
+      "n_errors": 0,
+      "mean_latency_ms": 2371.6139799998928,
+      "proxy_product_name": {
+        "n": 2,
+        "predicted": 0,
+        "coverage": 0.0,
+        "exact_accuracy": 0.0,
+        "exact_accuracy_when_predicted": null,
+        "cer": 1.0
+      },
+      "proxy_batch_number": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_manufacture_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_expiry_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_product_name": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_batch_number": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_manufacture_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_expiry_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_name_text_containment": 0.0,
+      "proxy_name_count": 2
+    },
+    {
+      "split": "test",
+      "variant": "original",
+      "n_images": 5,
+      "n_errors": 0,
+      "mean_latency_ms": 2237.649540000166,
+      "proxy_product_name": {
+        "n": 2,
+        "predicted": 0,
+        "coverage": 0.0,
+        "exact_accuracy": 0.0,
+        "exact_accuracy_when_predicted": null,
+        "cer": 1.0
+      },
+      "proxy_batch_number": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_manufacture_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_expiry_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_product_name": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_batch_number": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_manufacture_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "visible_expiry_date": {
+        "n": 0,
+        "predicted": 0,
+        "coverage": null,
+        "exact_accuracy": null,
+        "exact_accuracy_when_predicted": null,
+        "cer": null
+      },
+      "proxy_name_text_containment": 0.0,
+      "proxy_name_count": 2
+    }
+  ],
+  "end_to_end": [],
+  "end_to_end_status": "NO_VERIFIED_RECALL_LABELS",
+  "limitations": "JSON name/date labels may not appear literally in image; proxy not full OCR transcription. No batch metric without manual visible GT. Oracle is simulated."
+}

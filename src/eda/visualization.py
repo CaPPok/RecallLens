@@ -100,7 +100,7 @@ def numeric_analysis(df, columns, id_col, f, m, scatter_pairs):
     fig,axes=plt.subplots((len(columns)+2)//3,3,figsize=(12,3.3*((len(columns)+2)//3)),squeeze=False)
     for ax,col in zip(axes.flat,columns):
         s=n[col].dropna()
-        if len(s):ax.boxplot(s.to_numpy(),vert=True)
+        if len(s):ax.boxplot(s.to_numpy(),orientation="vertical")
         else:ax.text(.5,.5,'NA',transform=ax.transAxes,ha='center')
         ax.set_title(col);ax.set_xticks([]);ax.grid(axis='y',alpha=.2)
     for ax in list(axes.flat)[len(columns):]:ax.set_visible(False)
@@ -146,14 +146,6 @@ def grouped_boxplot(df, group, value, path, max_groups=8):
     groups=work[group].value_counts().head(max_groups).index
     fig,ax=plt.subplots(figsize=(9,max(4,len(groups)*.55+1)))
     if len(groups):
-        ax.boxplot(
-            [work.loc[work[group] == g, value].to_numpy() for g in groups],
-            orientation="horizontal",
-            tick_labels=[
-                f"{g} (n={(work[group] == g).sum()})"
-                for g in groups
-            ]
-        )
-        ax.grid(axis="x", alpha=0.2)
+        ax.boxplot([work.loc[work[group]==g,value].to_numpy() for g in groups],orientation="horizontal",tick_labels=[f'{g} (n={(work[group]==g).sum()})' for g in groups]);ax.grid(axis='x',alpha=.2)
     else:ax.text(.5,.5,'Không đủ dữ liệu',ha='center',transform=ax.transAxes)
     ax.set(title=f'{value} theo {group}',xlabel=value);save_fig(fig,path)

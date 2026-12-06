@@ -1,0 +1,6 @@
+﻿split,variant,name_containment,name_exact,mfg_exact,expiry_exact,batch_exact
+development,original,0.5,0.0,,,
+development,gray_resize,0.5,0.0,,,
+development,clahe,0.5,0.0,,,
+development,adaptive_threshold,0.0,0.0,,,
+test,original,0.0,0.0,,,
