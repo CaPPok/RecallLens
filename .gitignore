@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local datasets (large downloads; keep directory)
+data/external/*
+!data/external/.gitkeep
+
+# Local model weights and secrets
+*.pt
+*.pth
+*.onnx
+.streamlit/secrets.toml
+
+# Temporary office files
+~$*
