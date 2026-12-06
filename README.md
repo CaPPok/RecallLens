@@ -1,4 +1,4 @@
-# RecallGuard
+# RecallLens
 
 **Nhận diện thực phẩm thuộc lô thu hồi thông qua hình ảnh bao bì**
 
@@ -8,16 +8,14 @@ HUIT Data Science Challenge 2026 (DSC) · HUIT SSIIC 2026
 
 ## 1. Giới thiệu
 
-RecallGuard hướng đến hỗ trợ người tiêu dùng tại Việt Nam kiểm tra thông tin trên bao bì thực phẩm đóng gói có trùng với hồ sơ thu hồi đã công bố hay không. Hệ thống dự kiến sử dụng OCR tiền huấn luyện để trích xuất thông tin, chuẩn hóa và đối sánh tên sản phẩm, số lô cùng những điều kiện cần thiết như ngày sản xuất, hạn sử dụng, quy cách. Khi thông tin chưa rõ, người dùng có thể chụp thêm hoặc nhập tay.
-
-Tài liệu thống nhất: [DRAFT v0.4](docs/DRAFT_RecallGuard_v0.4.docx). Phạm vi hồ sơ Việt Nam được thu thập chọn lọc từ 2024 đến 06/12/2026; không phải danh mục đầy đủ hay cảnh báo thu hồi theo thời gian thực. Thu hồi toàn bộ sản phẩm là chức năng bổ trợ, không gộp vào thực nghiệm đối sánh theo lô chính.
+RecallLens hướng đến hỗ trợ người tiêu dùng tại Việt Nam kiểm tra thông tin trên bao bì thực phẩm đóng gói có trùng với hồ sơ thu hồi đã công bố hay không. Hệ thống dự kiến sử dụng OCR tiền huấn luyện để trích xuất thông tin, chuẩn hóa và đối sánh tên sản phẩm, số lô cùng những điều kiện cần thiết như ngày sản xuất, hạn sử dụng, quy cách. Khi thông tin chưa rõ, người dùng có thể chụp thêm hoặc nhập tay.
 
 ## 2. Dữ liệu
 
 | Nguồn | Vai trò | Trạng thái |
 | --- | --- | --- |
-| [RecallGuard VN – thu hồi theo lô](data/raw/RecallGuard_VN_recalls_v04.csv) | Tiền xử lý, EDA, cơ sở đối chiếu | Có sẵn: 238 dòng nguồn, 227 đủ điều kiện matching sơ bộ |
-| [RecallGuard VN – bổ sung](data/raw/RecallGuard_VN_bo_sung_v04.csv) | Thu hồi toàn bộ sản phẩm hoặc theo điều kiện khác | Có sẵn: 48 dòng |
+| [RecallLens VN – thu hồi theo lô](data/raw/RecallLens_VN_recalls_v04.csv) | Tiền xử lý, EDA, cơ sở đối chiếu | Có sẵn: 238 dòng nguồn, 227 đủ điều kiện matching sơ bộ |
+| [RecallLens VN – bổ sung](data/raw/RecallLens_VN_bo_sung_v04.csv) | Thu hồi toàn bộ sản phẩm hoặc theo điều kiện khác | Có sẵn: 48 dòng |
 | [ViFoodLabel V2](https://data.mendeley.com/datasets/v97x4ys84h/2) | Đánh giá OCR và trích xuất thông tin nhãn tiếng Việt | Tải riêng; không có nhãn số lô riêng |
 | [ExpDate](https://felizang.github.io/expdate/) | Đánh giá OCR vùng ngày tháng/ký tự in trên bao bì | Tải riêng; ưu tiên Products-Real |
 | Recall Benchmark | Đánh giá đối sánh và end-to-end | Nhóm xây dựng từ hồ sơ, mẫu có căn cứ và tình huống tổng hợp ghi rõ |
@@ -101,21 +99,10 @@ RecallLens/
 
 Mỗi thư mục chưa có nội dung chứa `.gitkeep` để được lưu trên GitHub. Không có file `init.py` hay `__init__.py`. Nhóm tự tạo notebook và module khi bắt đầu triển khai.
 
-## 7. Phân công
-
-| Thành viên | Trách nhiệm | Vị trí làm việc chính |
-| --- | --- | --- |
-| TV1 | Phần I, tổng quan, tổng hợp và review báo cáo | `reports/`, `docs/` |
-| TV2 | Rà soát dữ liệu, tiền xử lý, EDA, OCR, trích xuất và đánh giá OCR | `data/`, `notebooks/`, `src/`, `results/` |
-| TV3 | Benchmark cùng TV2, M0/M1/M2, xác minh, Evaluation, phân tích lỗi | `data/benchmark/`, `notebooks/`, `src/`, `tests/`, `results/` |
-| TV4 | Web Demo, form bổ sung, tích hợp và kiểm thử | `app/`, `tests/` |
-
-## 8. Quy ước làm việc trên GitHub
+## 7. Quy ước làm việc trên GitHub
 
 - `main`: phiên bản đã thống nhất; sử dụng pull request khi tích hợp.
 - Branch gợi ý: `feature/report`, `feature/data-ocr`, `feature/matching`, `feature/web`.
 - TV2 và TV3 thống nhất schema, benchmark và kiểu dữ liệu trước khi bàn giao; TV3 và TV4 thống nhất đầu vào/đầu ra của pipeline. Không đổi contract mà không thông báo nhóm.
 - `requirements.txt` hiện chỉ là placeholder; bổ sung dependency và phiên bản sau khi chọn môi trường. Chưa có lệnh chạy ứng dụng hoặc notebook vì chưa có code.
 - Không commit thông tin nhạy cảm, dữ liệu chưa được cấp quyền hoặc kết quả thực nghiệm giả. Ghi rõ phiên bản dữ liệu, cấu hình và nguồn cho từng kết quả.
-
-## 9. Tài liệu tham khảo

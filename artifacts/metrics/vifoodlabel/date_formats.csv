@@ -1,0 +1,11 @@
+﻿field,format,count
+mfg_date,DMY_SEPARATED,60
+mfg_date,DMY_SEPARATED_YY,25
+mfg_date,DMY_SPACE_YY,5
+mfg_date,YMD_SEPARATED,2
+mfg_date,DMY_SPACE,2
+expiry_date,DMY_SEPARATED,58
+expiry_date,DMY_SEPARATED_YY,23
+expiry_date,DMY_SPACE_YY,5
+expiry_date,DMY_SPACE,2
+expiry_date,YMD_SEPARATED,1

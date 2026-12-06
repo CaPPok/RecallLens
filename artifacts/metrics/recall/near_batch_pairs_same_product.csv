@@ -1,0 +1,28 @@
+﻿product_key,batch_a,batch_b,edit_distance,record_ids_a,record_ids_b
+austrogel,07125,07225,1,VN-VP037,VN-VP038
+austrogel,07125,07325,1,VN-VP037,VN-VP036
+austrogel,07225,07325,1,VN-VP038,VN-VP036
+balance,020125,030125,1,VN-BN11-001,VN-BN11-002
+canxi tảo biển nucare,04125,04225,1,VN-VP086,VN-VP085
+dạ dày hp việt dược,06125,06225,1,VN-VP073,VN-VP072
+dạ dày hp việt dược,06125,07125,1,VN-VP073,VN-VP077
+dạ dày hp việt dược,06225,07225,1,VN-VP072,VN-VP076
+dạ dày hp việt dược,07125,07225,1,VN-VP077,VN-VP076
+dạ dày pk,04125,04225,1,VN-VP091,VN-VP092
+fusecan kiddy nucare,06125,06225,1,VN-VP064,VN-VP065 | VN-VP084
+hagascone forte,02125,07125,1,VN-VP066,VN-VP015
+hagiko extra,0725,0825,1,VN-VP018,VN-VP007
+hagiko natto plus,0725,0825,1,VN-VP042,VN-VP004
+hagitol fort,0125,0225,1,VN-VP040,VN-VP041
+hagitol fort,0125,0625,1,VN-VP040,VN-VP039
+hagitol fort,0225,0625,1,VN-VP041,VN-VP039
+hoạt huyết an thần ducamax,0124,0824,1,VN-VP156,VN-VP159
+michi arginin extra,1024,1224,1,VN-VP058,VN-VP057
+michi lego extra,0225,0725,1,VN-VP009,VN-VP008
+michi neuro 240,0625,0825,1,VN-VP056,VN-VP055
+nucare calci nano d3k2dha,0225,0625,1,VN-VP164,VN-VP017 | VN-VP082
+on sleep plus,0625,0725,1,VN-VP019,VN-VP021
+pada brain gold,0225,0725,1,VN-VP013,VN-VP012
+siro diệu thanh,07125,07225,1,VN-VP048,VN-VP049
+stomaco,07125,07225,1,VN-VP060,VN-VP059
+zin zin nucare,06125,06225,1,VN-VP010,VN-VP080

@@ -1,0 +1,47 @@
+{
+  "main_source_rows": 238,
+  "supplement_source_rows": 48,
+  "clean_rows": 227,
+  "review_rows": 11,
+  "source_eligible_rows": 227,
+  "main_recall_events": 8,
+  "clean_product_keys": 173,
+  "clean_batch_values": 95,
+  "collision_batch_values": 30,
+  "leading_zero_clean_rows": 170,
+  "clean_multi_batch_product_keys": 39,
+  "near_pairs_same_product": 27,
+  "near_pairs_global": 171,
+  "same_product_batch_groups_multiple_rows": 5,
+  "main_mfg_available": 220,
+  "main_expiry_available": 217,
+  "main_notice_date_available": 237,
+  "vinpharma_source_rows": 165,
+  "top_collision": [
+    {
+      "batch_key": "0725",
+      "distinct_product_keys": 17,
+      "row_count": 19
+    },
+    {
+      "batch_key": "0625",
+      "distinct_product_keys": 16,
+      "row_count": 17
+    },
+    {
+      "batch_key": "0225",
+      "distinct_product_keys": 13,
+      "row_count": 13
+    },
+    {
+      "batch_key": "0125",
+      "distinct_product_keys": 10,
+      "row_count": 10
+    },
+    {
+      "batch_key": "0425",
+      "distinct_product_keys": 8,
+      "row_count": 9
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "samples": 600,
+  "paired_valid": 600,
+  "valid_images": 600,
+  "name_label_available": 362,
+  "distinct_product_keys": 321,
+  "batch_labels_available": 0,
+  "batch_visibility_assessed": 0,
+  "mfg_states": {
+    "AVAILABLE": 94,
+    "REFERENCE_ONLY": 206,
+    "RELATIVE_DURATION": 93,
+    "REVIEW_UNPARSED": 14,
+    "INVALID_DATE": 0,
+    "MISSING": 193
+  },
+  "expiry_states": {
+    "AVAILABLE": 89,
+    "REFERENCE_ONLY": 235,
+    "RELATIVE_DURATION": 86,
+    "REVIEW_UNPARSED": 7,
+    "INVALID_DATE": 0,
+    "MISSING": 183
+  },
+  "date_order_issues": 0,
+  "duplicate_image_rows": 30,
+  "median_width": 1200.0,
+  "median_height": 1600.0,
+  "median_laplacian_var": 2755.14415
+}

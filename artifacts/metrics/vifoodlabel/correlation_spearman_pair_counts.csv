@@ -1,0 +1,10 @@
+﻿feature,width,height,megapixels,aspect_ratio,gray_mean,gray_std,laplacian_var,dark_fraction,bright_fraction
+width,600,600,600,600,600,600,600,600,600
+height,600,600,600,600,600,600,600,600,600
+megapixels,600,600,600,600,600,600,600,600,600
+aspect_ratio,600,600,600,600,600,600,600,600,600
+gray_mean,600,600,600,600,600,600,600,600,600
+gray_std,600,600,600,600,600,600,600,600,600
+laplacian_var,600,600,600,600,600,600,600,600,600
+dark_fraction,600,600,600,600,600,600,600,600,600
+bright_fraction,600,600,600,600,600,600,600,600,600

@@ -1,0 +1,228 @@
+﻿record_id,product_category,batch_length,shelf_life_days,mfg_to_notice_days,products_per_batch,batches_per_product
+VN-B001,Sữa công thức,10,,,1,4
+VN-B002,Sữa công thức,10,,,1,4
+VN-B003,Sữa công thức,10,,,1,4
+VN-B004,Sữa công thức,10,,,1,4
+VN-B005,Sữa công thức,10,,,1,2
+VN-B006,Sữa công thức,10,,,1,2
+VN-B007,Sữa công thức,10,,,1,1
+VN-B008,Sữa công thức,10,,,1,1
+VN-B009,Sữa công thức,10,,,1,2
+VN-B010,Sữa công thức,10,,,1,2
+VN-B011,Sữa công thức,10,,,1,3
+VN-B012,Sữa công thức,10,,,1,3
+VN-B013,Sữa công thức,10,,,1,3
+VN-B014,Sữa công thức,10,,,1,2
+VN-B015,Sữa công thức,10,,,1,2
+VN-B016,Sữa công thức,10,,,1,2
+VN-B017,Sữa công thức,10,,,1,2
+VN-B018,Thực phẩm bảo vệ sức khỏe,8,1094.0,149.0,1,2
+VN-B019,Thực phẩm bảo vệ sức khỏe,8,1095.0,770.0,1,2
+VN-B020,Thực phẩm bảo vệ sức khỏe,7,1096.0,228.0,1,1
+VN-B021,Thực phẩm bảo vệ sức khỏe,8,1096.0,212.0,1,1
+VN-B022,Thực phẩm bảo vệ sức khỏe,8,1096.0,203.0,1,1
+VN-B023,Thực phẩm bảo vệ sức khỏe,6,1095.0,,1,1
+VN-VP001,Thực phẩm bảo vệ sức khỏe,5,1096.0,225.0,1,1
+VN-VP002,Thực phẩm bảo vệ sức khỏe,4,1096.0,232.0,17,1
+VN-VP003,Thực phẩm bảo vệ sức khỏe,4,1096.0,218.0,7,1
+VN-VP004,Thực phẩm bảo vệ sức khỏe,4,1096.0,223.0,7,2
+VN-VP005,Thực phẩm bảo vệ sức khỏe,4,1096.0,232.0,17,1
+VN-VP006,Thực phẩm bảo vệ sức khỏe,5,1096.0,222.0,1,2
+VN-VP007,Thực phẩm bảo vệ sức khỏe,4,1096.0,215.0,7,2
+VN-VP008,Thực phẩm bảo vệ sức khỏe,4,1096.0,245.0,17,2
+VN-VP009,Thực phẩm bảo vệ sức khỏe,4,1095.0,400.0,13,2
+VN-VP010,Thực phẩm bảo vệ sức khỏe,5,1096.0,260.0,4,3
+VN-VP011,Thực phẩm bảo vệ sức khỏe,4,1096.0,280.0,16,1
+VN-VP012,Thực phẩm bảo vệ sức khỏe,4,1096.0,259.0,17,2
+VN-VP013,Thực phẩm bảo vệ sức khỏe,4,1095.0,395.0,13,2
+VN-VP014,Thực phẩm bảo vệ sức khỏe,4,1096.0,285.0,16,1
+VN-VP015,Thực phẩm bảo vệ sức khỏe,5,1096.0,259.0,5,2
+VN-VP016,Thực phẩm bảo vệ sức khỏe,5,1096.0,259.0,5,1
+VN-VP017,Thực phẩm bảo vệ sức khỏe,4,1096.0,260.0,16,2
+VN-VP018,Thực phẩm bảo vệ sức khỏe,4,1096.0,259.0,17,2
+VN-VP019,Thực phẩm bảo vệ sức khỏe,4,1096.0,286.0,16,2
+VN-VP020,Thực phẩm bảo vệ sức khỏe,4,1096.0,286.0,16,1
+VN-VP021,Thực phẩm bảo vệ sức khỏe,4,1096.0,246.0,17,2
+VN-VP022,Thực phẩm bảo vệ sức khỏe,4,1096.0,246.0,17,1
+VN-VP023,Thực phẩm bảo vệ sức khỏe,4,1096.0,246.0,17,1
+VN-VP024,Thực phẩm bảo vệ sức khỏe,4,1095.0,551.0,1,1
+VN-VP025,Thực phẩm bảo vệ sức khỏe,4,882.0,588.0,5,2
+VN-VP026,Thực phẩm bảo vệ sức khỏe,4,1096.0,270.0,16,2
+VN-VP027,Thực phẩm bảo vệ sức khỏe,4,1095.0,439.0,10,1
+VN-VP029,Thực phẩm bảo vệ sức khỏe,4,1096.0,336.0,8,1
+VN-VP030,Thực phẩm bảo vệ sức khỏe,4,1096.0,246.0,17,1
+VN-VP031,Thực phẩm bảo vệ sức khỏe,4,1096.0,341.0,8,1
+VN-VP032,Thực phẩm bảo vệ sức khỏe,4,1096.0,232.0,17,1
+VN-VP033,Thực phẩm bảo vệ sức khỏe,4,1096.0,232.0,17,1
+VN-VP034,Thực phẩm bảo vệ sức khỏe,4,1096.0,224.0,7,1
+VN-VP035,Thực phẩm bảo vệ sức khỏe,4,1096.0,270.0,16,1
+VN-VP036,Thực phẩm bảo vệ sức khỏe,5,1096.0,259.0,1,3
+VN-VP037,Thực phẩm bảo vệ sức khỏe,5,1096.0,259.0,5,3
+VN-VP038,Thực phẩm bảo vệ sức khỏe,5,1096.0,259.0,5,3
+VN-VP039,Thực phẩm bảo vệ sức khỏe,4,1096.0,286.0,16,3
+VN-VP040,Thực phẩm bảo vệ sức khỏe,4,1095.0,436.0,10,3
+VN-VP041,Thực phẩm bảo vệ sức khỏe,4,1095.0,396.0,13,3
+VN-VP042,Thực phẩm bảo vệ sức khỏe,4,1096.0,246.0,17,2
+VN-VP043,Thực phẩm bảo vệ sức khỏe,4,1096.0,232.0,17,1
+VN-VP044,Thực phẩm bảo vệ sức khỏe,4,1096.0,274.0,16,1
+VN-VP045,Thực phẩm bảo vệ sức khỏe,4,1096.0,315.0,1,1
+VN-VP046,Thực phẩm bảo vệ sức khỏe,4,1096.0,235.0,17,1
+VN-VP047,Thực phẩm bảo vệ sức khỏe,4,1096.0,285.0,16,1
+VN-VP048,Thực phẩm bảo vệ sức khỏe,5,1096.0,236.0,5,2
+VN-VP049,Thực phẩm bảo vệ sức khỏe,5,1096.0,236.0,5,2
+VN-VP050,Thực phẩm bảo vệ sức khỏe,4,1096.0,246.0,17,1
+VN-VP051,Thực phẩm bảo vệ sức khỏe,4,1096.0,272.0,16,1
+VN-VP052,Thực phẩm bảo vệ sức khỏe,4,1096.0,246.0,17,1
+VN-VP053,Thực phẩm bảo vệ sức khỏe,5,1096.0,274.0,4,1
+VN-VP054,Thực phẩm bảo vệ sức khỏe,4,1096.0,232.0,17,1
+VN-VP055,Thực phẩm bảo vệ sức khỏe,4,1096.0,224.0,7,2
+VN-VP056,Thực phẩm bảo vệ sức khỏe,4,1096.0,270.0,16,2
+VN-VP057,Thực phẩm bảo vệ sức khỏe,4,1095.0,454.0,1,2
+VN-VP058,Thực phẩm bảo vệ sức khỏe,4,1095.0,508.0,5,2
+VN-VP059,Thực phẩm bảo vệ sức khỏe,5,1096.0,246.0,5,2
+VN-VP060,Thực phẩm bảo vệ sức khỏe,5,1096.0,246.0,5,2
+VN-VP061,Thực phẩm bảo vệ sức khỏe,4,1096.0,278.0,16,1
+VN-VP062,Thực phẩm bảo vệ sức khỏe,4,1096.0,218.0,7,1
+VN-VP063,Thực phẩm bảo vệ sức khỏe,4,1096.0,225.0,7,1
+VN-VP064,Thực phẩm bảo vệ sức khỏe,5,1096.0,272.0,4,2
+VN-VP065,Thực phẩm bảo vệ sức khỏe,5,1096.0,272.0,3,2
+VN-VP066,Thực phẩm bảo vệ sức khỏe,5,1095.0,406.0,1,2
+VN-VP067,Thực phẩm bảo vệ sức khỏe,4,1096.0,323.0,8,1
+VN-VP068,Thực phẩm bảo vệ sức khỏe,4,1096.0,278.0,16,1
+VN-VP069,Thực phẩm bảo vệ sức khỏe,4,1096.0,323.0,8,1
+VN-VP070,Thực phẩm bảo vệ sức khỏe,4,1095.0,437.0,10,1
+VN-VP071,Thực phẩm bảo vệ sức khỏe,4,1096.0,258.0,17,2
+VN-VP072,Thực phẩm bảo vệ sức khỏe,5,1096.0,280.0,3,6
+VN-VP073,Thực phẩm bảo vệ sức khỏe,5,1096.0,280.0,4,6
+VN-VP074,Thực phẩm bảo vệ sức khỏe,5,1096.0,349.0,1,6
+VN-VP075,Thực phẩm bảo vệ sức khỏe,5,1095.0,735.0,1,6
+VN-VP076,Thực phẩm bảo vệ sức khỏe,5,1096.0,259.0,5,6
+VN-VP077,Thực phẩm bảo vệ sức khỏe,5,1096.0,259.0,5,6
+VN-VP078,Thực phẩm bảo vệ sức khỏe,4,1095.0,426.0,10,1
+VN-VP079,Thực phẩm bảo vệ sức khỏe,4,1095.0,435.0,10,1
+VN-VP080,Thực phẩm bảo vệ sức khỏe,5,1096.0,260.0,3,3
+VN-VP081,Thực phẩm bảo vệ sức khỏe,4,1096.0,349.0,8,1
+VN-VP082,Thực phẩm bảo vệ sức khỏe,4,1096.0,260.0,16,2
+VN-VP083,Thực phẩm bảo vệ sức khỏe,4,1096.0,358.0,8,1
+VN-VP084,Thực phẩm bảo vệ sức khỏe,5,1096.0,272.0,3,2
+VN-VP085,Thực phẩm bảo vệ sức khỏe,5,1096.0,335.0,2,2
+VN-VP086,Thực phẩm bảo vệ sức khỏe,5,1096.0,335.0,2,2
+VN-VP088,Thực phẩm bảo vệ sức khỏe,4,1096.0,356.0,8,1
+VN-VP089,Thực phẩm bảo vệ sức khỏe,4,1095.0,624.0,1,1
+VN-VP090,Thực phẩm bảo vệ sức khỏe,4,1095.0,528.0,5,1
+VN-VP091,Thực phẩm bảo vệ sức khỏe,5,1096.0,349.0,2,2
+VN-VP092,Thực phẩm bảo vệ sức khỏe,5,1096.0,349.0,2,2
+VN-VP093,Thực phẩm bảo vệ sức khỏe,4,1095.0,708.0,7,1
+VN-VP094,Thực phẩm bảo vệ sức khỏe,4,1096.0,760.0,3,1
+VN-VP095,Thực phẩm bảo vệ sức khỏe,4,1096.0,1095.0,3,1
+VN-VP096,Thực phẩm bảo vệ sức khỏe,4,1095.0,574.0,5,1
+VN-VP097,Thực phẩm bảo vệ sức khỏe,4,1096.0,270.0,16,1
+VN-VP098,Thực phẩm bảo vệ sức khỏe,4,1096.0,364.0,8,1
+VN-VP099,Thực phẩm bảo vệ sức khỏe,4,1096.0,343.0,8,1
+VN-VP100,Thực phẩm bảo vệ sức khỏe,4,1096.0,246.0,17,1
+VN-VP101,Thực phẩm bảo vệ sức khỏe,5,1095.0,392.0,1,1
+VN-VP102,Thực phẩm bảo vệ sức khỏe,4,1095.0,392.0,13,1
+VN-VP103,Thực phẩm bảo vệ sức khỏe,4,1095.0,593.0,5,1
+VN-VP104,Thực phẩm bảo vệ sức khỏe,4,1095.0,572.0,5,1
+VN-VP105,Thực phẩm bảo vệ sức khỏe,4,1096.0,376.0,8,1
+VN-VP106,Thực phẩm bảo vệ sức khỏe,4,1095.0,715.0,7,2
+VN-VP107,Thực phẩm bảo vệ sức khỏe,4,1003.0,528.0,5,2
+VN-VP108,Thực phẩm bảo vệ sức khỏe,4,1096.0,904.0,2,1
+VN-VP109,Thực phẩm bảo vệ sức khỏe,2,1096.0,374.0,1,1
+VN-VP110,Thực phẩm bảo vệ sức khỏe,4,1095.0,715.0,7,1
+VN-VP111,Thực phẩm bảo vệ sức khỏe,4,1095.0,392.0,13,1
+VN-VP112,Thực phẩm bảo vệ sức khỏe,4,1095.0,385.0,13,2
+VN-VP113,Thực phẩm bảo vệ sức khỏe,4,1096.0,890.0,1,2
+VN-VP114,Thực phẩm bảo vệ sức khỏe,4,1096.0,854.0,2,1
+VN-VP115,Thực phẩm bảo vệ sức khỏe,4,1096.0,758.0,3,1
+VN-VP116,Thực phẩm bảo vệ sức khỏe,4,1096.0,280.0,16,1
+VN-VP117,Thực phẩm bảo vệ sức khỏe,4,1095.0,650.0,3,1
+VN-VP118,Thực phẩm bảo vệ sức khỏe,4,1096.0,789.0,3,1
+VN-VP119,Thực phẩm bảo vệ sức khỏe,4,1095.0,476.0,2,2
+VN-VP120,Thực phẩm bảo vệ sức khỏe,4,1095.0,714.0,7,2
+VN-VP121,Thực phẩm bảo vệ sức khỏe,4,1095.0,513.0,5,2
+VN-VP122,Thực phẩm bảo vệ sức khỏe,4,1096.0,362.0,8,2
+VN-VP123,Thực phẩm bảo vệ sức khỏe,4,1096.0,758.0,3,1
+VN-VP124,Thực phẩm bảo vệ sức khỏe,4,1095.0,404.0,13,1
+VN-VP125,Thực phẩm bảo vệ sức khỏe,4,1095.0,433.0,10,1
+VN-VP126,Thực phẩm bảo vệ sức khỏe,4,1095.0,392.0,13,1
+VN-VP127,Thực phẩm bảo vệ sức khỏe,4,1095.0,476.0,2,2
+VN-VP128,Thực phẩm bảo vệ sức khỏe,4,1096.0,1092.0,3,2
+VN-VP129,Thực phẩm bảo vệ sức khỏe,4,1095.0,438.0,10,1
+VN-VP130,Thực phẩm bảo vệ sức khỏe,4,1096.0,365.0,8,1
+VN-VP131,Thực phẩm bảo vệ sức khỏe,4,1096.0,349.0,8,1
+VN-VP132,Thực phẩm bảo vệ sức khỏe,4,1095.0,409.0,13,1
+VN-VP133,Thực phẩm bảo vệ sức khỏe,4,1096.0,1088.0,3,1
+VN-VP134,Thực phẩm bảo vệ sức khỏe,4,1461.0,670.0,6,1
+VN-VP135,Thực phẩm bảo vệ sức khỏe,4,1096.0,349.0,8,2
+VN-VP137,Thực phẩm bảo vệ sức khỏe,4,1095.0,435.0,10,1
+VN-VP138,Thực phẩm bảo vệ sức khỏe,4,1095.0,635.0,3,1
+VN-VP139,Thực phẩm bảo vệ sức khỏe,4,1095.0,671.0,6,1
+VN-VP140,Thực phẩm bảo vệ sức khỏe,4,1095.0,684.0,6,1
+VN-VP141,Thực phẩm bảo vệ sức khỏe,4,1095.0,669.0,6,2
+VN-VP142,Thực phẩm bảo vệ sức khỏe,4,1095.0,666.0,6,1
+VN-VP143,Thực phẩm bảo vệ sức khỏe,4,1095.0,715.0,7,1
+VN-VP144,Thực phẩm bảo vệ sức khỏe,4,1095.0,437.0,10,1
+VN-VP145,Thực phẩm bảo vệ sức khỏe,4,1096.0,805.0,3,1
+VN-VP146,Thực phẩm bảo vệ sức khỏe,4,1095.0,725.0,1,1
+VN-VP147,Thực phẩm bảo vệ sức khỏe,4,1095.0,528.0,5,1
+VN-VP148,Thực phẩm bảo vệ sức khỏe,4,1096.0,377.0,8,1
+VN-VP149,Thực phẩm bảo vệ sức khỏe,4,1095.0,409.0,13,1
+VN-VP150,Thực phẩm bảo vệ sức khỏe,4,1096.0,343.0,8,1
+VN-VP151,Thực phẩm bảo vệ sức khỏe,4,1095.0,670.0,6,1
+VN-VP152,Thực phẩm bảo vệ sức khỏe,4,1095.0,715.0,7,1
+VN-VP153,Thực phẩm bảo vệ sức khỏe,4,1095.0,385.0,13,2
+VN-VP154,Thực phẩm bảo vệ sức khỏe,4,1096.0,990.0,1,2
+VN-VP155,Thực phẩm bảo vệ sức khỏe,4,1096.0,358.0,8,1
+VN-VP156,Thực phẩm bảo vệ sức khỏe,4,1096.0,787.0,3,2
+VN-VP157,Thực phẩm bảo vệ sức khỏe,4,1095.0,715.0,7,1
+VN-VP158,Thực phẩm bảo vệ sức khỏe,4,1095.0,435.0,10,1
+VN-VP159,Thực phẩm bảo vệ sức khỏe,4,1095.0,593.0,5,2
+VN-VP160,Thực phẩm bảo vệ sức khỏe,4,1096.0,854.0,2,2
+VN-VP161,Thực phẩm bảo vệ sức khỏe,4,1095.0,404.0,13,2
+VN-VP162,Thực phẩm bảo vệ sức khỏe,4,1096.0,917.0,2,1
+VN-VP163,Thực phẩm bảo vệ sức khỏe,4,,365.0,1,3
+VN-VP164,Thực phẩm bảo vệ sức khỏe,4,,385.0,13,2
+VN-VP165,Thực phẩm bảo vệ sức khỏe,4,,645.0,3,1
+VN-BN39-001,Thực phẩm bảo vệ sức khỏe,6,1109.0,722.0,3,1
+VN-BN39-002,Thực phẩm bảo vệ sức khỏe,6,1095.0,721.0,3,1
+VN-BN39-003,Thực phẩm bảo vệ sức khỏe,6,1095.0,708.0,1,1
+VN-BN39-004,Thực phẩm bảo vệ sức khỏe,6,1126.0,924.0,2,1
+VN-BN39-005,Thực phẩm bảo vệ sức khỏe,6,1094.0,615.0,1,1
+VN-BN39-006,Thực phẩm bảo vệ sức khỏe,6,1075.0,631.0,2,1
+VN-BN39-007,Thực phẩm bảo vệ sức khỏe,4,1126.0,1191.0,3,1
+VN-BN39-010,Thực phẩm bảo vệ sức khỏe,6,1096.0,358.0,1,1
+VN-BN39-011,Thực phẩm bảo vệ sức khỏe,6,1096.0,297.0,2,2
+VN-BN39-012,Thực phẩm bảo vệ sức khỏe,4,1096.0,1196.0,3,1
+VN-BN39-013,Thực phẩm bảo vệ sức khỏe,6,1096.0,278.0,1,1
+VN-BN39-016,Thực phẩm bảo vệ sức khỏe,6,730.0,627.0,1,1
+VN-BN39-017,Thực phẩm bảo vệ sức khỏe,6,1096.0,483.0,1,1
+VN-BN39-018,Thực phẩm bảo vệ sức khỏe,6,1096.0,214.0,1,1
+VN-BN39-019,Thực phẩm bảo vệ sức khỏe,6,1096.0,262.0,1,1
+VN-BN39-021,Thực phẩm bảo vệ sức khỏe,6,1096.0,183.0,1,1
+VN-BN39-024,Thực phẩm bảo vệ sức khỏe,6,,354.0,4,1
+VN-BN39-025,Thực phẩm bảo vệ sức khỏe,6,,297.0,2,1
+VN-BN39-026,Thực phẩm bảo vệ sức khỏe,6,,189.0,1,1
+VN-BN39-027,Thực phẩm bảo vệ sức khỏe,6,,257.0,1,1
+VN-BN39-028,Thực phẩm bảo vệ sức khỏe,6,,208.0,1,1
+VN-BN39-029,Thực phẩm bảo vệ sức khỏe,6,,295.0,1,1
+VN-BN39-030,Thực phẩm bảo vệ sức khỏe,6,,359.0,4,1
+VN-BN39-031,Thực phẩm bảo vệ sức khỏe,6,,278.0,1,1
+VN-BN39-032,Thực phẩm bảo vệ sức khỏe,6,,337.0,1,2
+VN-BN39-033,Thực phẩm bảo vệ sức khỏe,4,,1215.0,3,1
+VN-BN39-034,Thực phẩm bảo vệ sức khỏe,6,,556.0,1,1
+VN-BN39-035,Thực phẩm bảo vệ sức khỏe,6,,354.0,4,1
+VN-BN39-036,Thực phẩm bảo vệ sức khỏe,6,,581.0,1,1
+VN-BN39-037,Thực phẩm bảo vệ sức khỏe,6,,448.0,4,1
+VN-BN39-038,Thực phẩm bảo vệ sức khỏe,6,1095.0,708.0,3,1
+VN-BN39-039,Thực phẩm bảo vệ sức khỏe,6,1096.0,454.0,1,1
+VN-BN11-001,Thực phẩm bổ sung / dinh dưỡng,6,730.0,558.0,1,2
+VN-BN11-002,Thực phẩm bổ sung / dinh dưỡng,6,730.0,557.0,1,2
+VN-BN11-003,Thực phẩm bổ sung / dinh dưỡng,6,730.0,396.0,1,2
+VN-BN11-004,Thực phẩm bổ sung / dinh dưỡng,6,730.0,465.0,1,2
+VN-BN11-005,Thực phẩm bổ sung / dinh dưỡng,6,,259.0,1,1
+VN-BN11-006,Thực phẩm bổ sung / dinh dưỡng,6,730.0,770.0,1,1
+VN-BN11-007,Thực phẩm bổ sung / dinh dưỡng,6,730.0,447.0,2,1
+VN-BN11-009,Thực phẩm bổ sung / dinh dưỡng,6,730.0,446.0,2,1
+VN-BN11-010,Thực phẩm bổ sung / dinh dưỡng,6,,444.0,1,1
+VN-BN11-011,Thực phẩm bổ sung / dinh dưỡng,6,730.0,799.0,1,1

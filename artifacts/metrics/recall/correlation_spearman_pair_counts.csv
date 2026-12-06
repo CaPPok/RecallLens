@@ -1,0 +1,6 @@
+﻿feature,batch_length,shelf_life_days,mfg_to_notice_days,products_per_batch,batches_per_product
+batch_length,227,191,209,227,227
+shelf_life_days,191,191,190,191,191
+mfg_to_notice_days,209,190,209,209,209
+products_per_batch,227,191,209,227,227
+batches_per_product,227,191,209,227,227

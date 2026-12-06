@@ -1,0 +1,4 @@
+﻿x,y,n,pearson_r
+gray_mean,gray_std,600,0.002447396563248121
+megapixels,laplacian_var,600,
+gray_std,laplacian_var,600,0.47101423563104755

@@ -1,0 +1,2 @@
+﻿variable_a,variable_b,n_complete,cramers_v,expected_lt5_fraction,interpretation
+mfg_date_state,expiry_date_state,600,0.7494459996592938,0.32,DESCRIPTIVE_ONLY

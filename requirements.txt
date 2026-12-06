@@ -1,1 +1,12 @@
-# Danh sách thư viện do nhóm bổ sung sau khi thống nhất môi trường và phiên bản.
+# Python 3.10+; dependencies of current preprocessing and EDA only
+pandas>=1.5,<3
+numpy>=1.24,<3
+matplotlib>=3.10,<4.0
+Pillow>=9.1,<13
+opencv-python-headless>=4.8,<5
+jupyter>=1,<2
+nbformat>=5,<6
+nbclient>=0.8,<1
+pytest>=7,<10
+
+scipy>=1.10,<2
