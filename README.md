@@ -4,7 +4,7 @@
 
 HUIT Data Science Challenge 2026 (DSC) · HUIT SSIIC 2026
 
-> Trạng thái: repository template. Chưa có mã nguồn triển khai, notebook thực nghiệm, mô hình được tích hợp hoặc web demo. Không có kết quả đánh giá đã chạy.
+Tham khảo lệnh chạy từ [RUN_GUIDE.md](docs/RUN_GUIDE.md).
 
 ## 1. Giới thiệu
 
@@ -96,8 +96,6 @@ RecallLens/
 ├── README.md              # Giới thiệu và hướng dẫn sử dụng dự án
 └── requirements.txt       # Danh sách thư viện và phiên bản sử dụng
 ```
-
-Mỗi thư mục chưa có nội dung chứa `.gitkeep` để được lưu trên GitHub. Không có file `init.py` hay `__init__.py`. Nhóm tự tạo notebook và module khi bắt đầu triển khai.
 
 ## 7. Quy ước làm việc trên GitHub
 
