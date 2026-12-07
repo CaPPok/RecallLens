@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Kiểm tra sản phẩm{% endblock %}
+
+{% block content %}
+<h1 class="rl-page-title">Kiểm tra sản phẩm</h1>
+<p class="rl-lead">Chụp bao bì để đối chiếu với hồ sơ thu hồi đã thu thập. Có thể gửi 1–{{ max_files }} ảnh của <strong>cùng một sản phẩm</strong>.</p>
+
+{% if error_status %}{% include "scanner/_error_card.html" %}{% endif %}
+
+<div class="rl-card">
+  <h2 class="rl-card__title">Cách chụp</h2>
+  <ul class="mb-0">
+    <li>Mặt có <strong>tên sản phẩm và quy cách</strong> (khối lượng, số viên…).</li>
+    <li>Vùng in <strong>số lô (LOT/BATCH)</strong>, <strong>NSX/HSD</strong>, thường ở đáy lon, nắp, mép túi.</li>
+    <li>Đủ sáng, tránh lóa, giữ chữ nằm ngang và rõ nét.</li>
+  </ul>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="rl-card" data-busy data-upload
+      data-max-files="{{ max_files }}" data-max-bytes="{{ max_bytes }}">
+  {% csrf_token %}
+  <h2 class="rl-card__title">Ảnh bao bì (<span data-count>0</span>/{{ max_files }})</h2>
+
+  {% if form.images.errors or form.non_field_errors %}
+  <div class="alert alert-danger" role="alert">
+    {% for e in form.images.errors %}<div>{{ e }}</div>{% endfor %}
+    {% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="rl-picker">
+    <label class="btn btn-primary" for="id_camera">Chụp ảnh</label>
+    <input id="id_camera" class="rl-visually-hidden" type="file" name="images" accept="image/*" capture="environment" data-picker>
+    <label class="btn btn-outline-primary" for="id_library">Chọn từ thư viện</label>
+    <input id="id_library" class="rl-visually-hidden" type="file" name="images" accept="image/*" multiple data-picker>
+  </div>
+  <input type="file" multiple hidden data-upload-target>
+
+  <ul class="rl-preview" data-preview aria-label="Ảnh đã chọn"></ul>
+  <p class="small mb-3" data-upload-status aria-live="polite">JPEG/PNG/WEBP, tối đa {{ max_mb }} MB mỗi ảnh. Ảnh chỉ dùng để nhận dạng chữ và không được lưu lại.</p>
+
+  <div class="rl-actions">
+    <button type="submit" class="btn btn-primary">
+      <span class="rl-idle-label">Nhận dạng và kiểm tra</span>
+      <span class="rl-busy-indicator"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang nhận dạng chữ, vui lòng chờ…</span>
+    </button>
+  </div>
+</form>
+
+<p class="small text-body-secondary">Không có ảnh? <a href="{% url 'scanner:manual' %}">Tra cứu bằng tên và số lô</a>.</p>
+{% endblock %}
+
+{% block extra_js %}<script src="{% static 'scanner/upload.js' %}" defer></script>{% endblock %}

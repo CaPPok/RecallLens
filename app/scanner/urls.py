@@ -1,0 +1,14 @@
+from django.urls import path, re_path
+
+from . import views
+
+app_name = "scanner"
+
+SCAN_ID = r"(?P<scan_id>[0-9a-f]{32})"
+
+urlpatterns = [
+    path("kiem-tra/", views.upload, name="upload"),
+    re_path(rf"^kiem-tra/{SCAN_ID}/xac-minh/$", views.verify, name="verify"),
+    re_path(rf"^kiem-tra/{SCAN_ID}/ket-qua/$", views.result, name="result"),
+    path("tra-cuu/", views.manual, name="manual"),
+]

@@ -1,0 +1,50 @@
+{% comment %}
+  Các trường xác minh, dùng chung cho trang Xác minh (có OCR) và Tra cứu thủ công.
+  Biến: rows (views._field_rows), form (VerificationForm/ManualLookupForm).
+{% endcomment %}
+{% if form.non_field_errors %}
+<div class="alert alert-danger" role="alert">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>
+{% endif %}
+
+{% for row in rows %}
+<div class="rl-field" data-field="{{ row.key }}">
+  <div class="rl-field__head">
+    <label for="{{ row.field.id_for_label }}">{{ row.field.label }}</label>
+    {% if row.has_ocr %}<span class="rl-badge rl-badge--{{ row.state_tone }}" data-state>{{ row.state_label }}</span>{% endif %}
+  </div>
+  {{ row.field }}
+  {% if row.field.help_text %}<div class="form-text">{{ row.field.help_text }}</div>{% endif %}
+  {% for e in row.field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+
+  {% if row.raw %}
+  <div class="form-text rl-break">OCR đọc được: {% for r in row.raw %}<code>{{ r }}</code>{% if not forloop.last %}; {% endif %}{% endfor %}</div>
+  {% endif %}
+
+  {% if row.suggestions %}
+  <div class="rl-chips" role="group" aria-label="Gợi ý cho {{ row.field.label|lower }}">
+    {% for s in row.suggestions %}
+    <button type="button" class="rl-chip" data-fill-target="{{ row.field.id_for_label }}" data-fill-value="{{ s }}"{% if row.confirm %} data-confirm-target="{{ row.confirm.id_for_label }}"{% endif %}>{{ s }}</button>
+    {% endfor %}
+  </div>
+  <div class="form-text">Gợi ý từ OCR: chỉ chọn nếu khớp với chữ trên bao bì.</div>
+  {% endif %}
+
+  {% if row.confirm %}
+  <div class="form-check rl-confirm">
+    {{ row.confirm }}
+    <label class="form-check-label" for="{{ row.confirm.id_for_label }}">{{ row.confirm.label }}</label>
+    {% for e in row.confirm.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endfor %}
+
+<div class="rl-field" data-field="scope">
+  <div class="rl-field__head"><span class="fw-semibold">Phạm vi thông báo</span></div>
+  <div class="form-check rl-confirm mt-0">
+    {{ form.confirm_scope }}
+    <label class="form-check-label" for="{{ form.confirm_scope.id_for_label }}">{{ form.confirm_scope.label }}</label>
+    <div class="form-text">{{ form.confirm_scope.help_text }}</div>
+    {% for e in form.confirm_scope.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+  </div>
+</div>

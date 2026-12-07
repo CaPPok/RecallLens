@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Kết quả đối chiếu{% endblock %}
+
+{% block content %}
+<h1 class="rl-page-title">Kết quả đối chiếu</h1>
+
+<section class="rl-status rl-status--{{ status.tone }}" data-status="{{ status.code }}" aria-labelledby="rl-status-headline">
+  <div class="rl-status__head">
+    <span class="rl-status__icon" aria-hidden="true">{{ status.icon }}</span>
+    <div>
+      <div class="rl-status__label">{{ status.label }}</div>
+      <p class="rl-status__headline" id="rl-status-headline">{{ status.headline }}</p>
+    </div>
+  </div>
+  <div class="rl-status__body">
+    <p><strong>Lý do:</strong> {{ reason.text }} <span class="text-body-secondary small">({{ reason_code }})</span></p>
+    {% if fields_to_check %}
+    <p class="mb-1"><strong>Cần kiểm tra:</strong></p>
+    <ul data-fields-to-check>{% for f in fields_to_check %}<li>{{ f.label }}</li>{% endfor %}</ul>
+    {% endif %}
+    <p>{{ status.advice }}</p>
+  </div>
+  <p class="rl-disclaimer mb-0" data-disclaimer>{{ disclaimer }}</p>
+</section>
+
+<div class="rl-actions mb-4">
+  <a class="btn btn-primary" href="{% url 'scanner:verify' scan_id=scan.id %}">Sửa / xác nhận thông tin</a>
+  {% if scan.origin == "ocr" %}
+  <a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Chụp lại</a>
+  {% else %}
+  <a class="btn btn-outline-secondary" href="{% url 'scanner:manual' %}">Tra cứu mới</a>
+  {% endif %}
+</div>
+
+{% if evidence %}
+<section class="rl-card" aria-labelledby="rl-evidence">
+  <h2 class="rl-card__title" id="rl-evidence">{% if status.code == "MATCHED" %}Hồ sơ thu hồi trùng khớp{% else %}Hồ sơ liên quan cần đọc{% endif %}</h2>
+  {% for r in evidence %}{% include "scanner/_record.html" with r=r %}{% endfor %}
+</section>
+{% endif %}
+
+{% if candidates %}
+<section class="rl-card" aria-labelledby="rl-candidates">
+  <h2 class="rl-card__title" id="rl-candidates">Hồ sơ gần giống ({{ candidates|length }})</h2>
+  <p class="small text-body-secondary">Tên hoặc số lô gần giống thông tin bạn cung cấp. Đây chỉ là gợi ý để bạn kiểm tra lại bao bì, <strong>không phải kết luận</strong> sản phẩm bị thu hồi. Không sao chép giá trị từ đây vào form.</p>
+  {% for r in candidates %}{% include "scanner/_record.html" with r=r candidate=True %}{% endfor %}
+</section>
+{% endif %}
+
+<section class="rl-card" aria-labelledby="rl-used">
+  <h2 class="rl-card__title" id="rl-used">Thông tin đã dùng để đối chiếu</h2>
+  <dl class="rl-dl">
+    {% for v in used_values %}
+    <dt>{{ v.label }}</dt>
+    <dd>{% if v.value %}<span class="rl-break">{{ v.value }}</span> <span class="rl-badge">{{ v.source }}</span>{% else %}<span class="text-body-secondary">Không có</span>{% endif %}</dd>
+    {% endfor %}
+    <dt>Phạm vi thông báo</dt>
+    <dd>{% if scan.scope_verified %}Bạn đã xác nhận{% else %}Chưa xác nhận{% endif %}</dd>
+  </dl>
+  <p class="small text-body-secondary mt-3 mb-0">
+    Phương pháp M2 · Snapshot {{ snapshot_label }} · Phiên bản dữ liệu {{ scan.data_version }}{% if scan.origin == "ocr" %} · {{ scan.image_count }} ảnh{% endif %}
+  </p>
+</section>
+{% endblock %}

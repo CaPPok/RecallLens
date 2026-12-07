@@ -1,0 +1,13 @@
+<section class="rl-status rl-status--{{ error_status.tone }}" data-status="{{ error_status.code }}" role="alert">
+  <div class="rl-status__head">
+    <span class="rl-status__icon" aria-hidden="true">{{ error_status.icon }}</span>
+    <div>
+      <div class="rl-status__label">{{ error_status.label }}</div>
+      <p class="rl-status__headline">{{ error_status.headline }}</p>
+    </div>
+  </div>
+  <div class="rl-status__body">
+    <p>{{ error_message }}</p>
+    <p>{{ error_status.advice }}</p>
+  </div>
+</section>
