@@ -4,6 +4,7 @@
 
 HUIT Data Science Challenge 2026 (DSC) · HUIT SSIIC 2026
 
+
 Tham khảo lệnh chạy từ [RUN_GUIDE.md](docs/RUN_GUIDE.md).
 
 ## 1. Giới thiệu
@@ -72,7 +73,29 @@ Báo riêng mẫu thật và tổng hợp. Chưa đủ căn cứ thì ghi `UNKNO
 - Hiển thị `MATCHED`, `NOT_MATCHED` hoặc `UNCERTAIN` kèm lý do, hồ sơ, ngày, phạm vi và đường dẫn nguồn. Không coi không tìm thấy là an toàn.
 - Tra cứu kho thu hồi và nhánh thu hồi toàn bộ sản phẩm riêng; minh chứng EDA/Evaluation nếu đã có kết quả thực tế.
 
-Chi tiết chức năng và kịch bản kiểm thử xem DRAFT v0.4. `app/` để trống nhằm cho phép TV4 tự chọn framework.
+Chi tiết chức năng và kịch bản kiểm thử xem DRAFT v0.4.
+
+### Chạy web demo
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows; macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+streamlit run app/streamlit_app.py
+pytest                          # kiểm thử hợp đồng và bản tạm
+```
+
+### Tích hợp OCR và Matching
+
+App chỉ gọi `src/recallguard/api.py`. API tự dùng bản thật nếu file tồn tại, nếu không dùng `stub.py` và hiện cảnh báo "đang chạy bản tạm":
+
+| File | Người cài | Hàm (chữ ký theo `contracts.py`) |
+| --- | --- | --- |
+| `src/recallguard/ocr.py` | TV2 | `load_ocr_engine()`, `preprocess_image(image)`, `run_ocr(image, engine=None)`, `extract(ocr)` |
+| `src/recallguard/matching.py` | TV3 | `match(method, extraction, recalls_df)` |
+| `src/recallguard/data.py` (tùy chọn) | TV2 | `load_recalls()` |
+
+API kiểm tra tên tham số khi nạp; sai chữ ký sẽ báo lỗi ngay thay vì lặng lẽ chạy bản tạm. Kết quả đánh giá xuất vào `artifacts/metrics/` và `artifacts/figures/` sẽ tự hiện ở tab "Đánh giá".
 
 ## 6. Cấu trúc repository
 
@@ -96,11 +119,3 @@ RecallLens/
 ├── README.md              # Giới thiệu và hướng dẫn sử dụng dự án
 └── requirements.txt       # Danh sách thư viện và phiên bản sử dụng
 ```
-
-## 7. Quy ước làm việc trên GitHub
-
-- `main`: phiên bản đã thống nhất; sử dụng pull request khi tích hợp.
-- Branch gợi ý: `feature/report`, `feature/data-ocr`, `feature/matching`, `feature/web`.
-- TV2 và TV3 thống nhất schema, benchmark và kiểu dữ liệu trước khi bàn giao; TV3 và TV4 thống nhất đầu vào/đầu ra của pipeline. Không đổi contract mà không thông báo nhóm.
-- `requirements.txt` hiện chỉ là placeholder; bổ sung dependency và phiên bản sau khi chọn môi trường. Chưa có lệnh chạy ứng dụng hoặc notebook vì chưa có code.
-- Không commit thông tin nhạy cảm, dữ liệu chưa được cấp quyền hoặc kết quả thực nghiệm giả. Ghi rõ phiên bản dữ liệu, cấu hình và nguồn cho từng kết quả.

@@ -14,3 +14,7 @@ scipy>=1.10,<2
 # Optional pretrained OCR CPU inference
 rapidocr==3.10.0
 onnxruntime==1.32.0
+
+# Web demo
+streamlit
+rapidfuzz
