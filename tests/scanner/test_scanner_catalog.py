@@ -32,3 +32,76 @@ def test_home_shows_actions_stats_and_disclaimer(client):
     assert "Cục An toàn thực phẩm" in html
     assert "Kết quả chưa tìm thấy không xác nhận sản phẩm an toàn" in html
     assert html.count("<svg") >= 3
+
+
+def test_search_lot_code_keeps_leading_zero(client):
+    html = client.get(reverse("scanner:recall_list"), {"q": "0725"}).content.decode()
+    expected = {r["record_id"] for r in ALL if any("0725" in r[c].casefold()
+                                                    for c in ("product_name", "batch_number", "document_number"))}
+    assert expected, "dữ liệu phải có mã 0725"
+    assert any(r["batch_number"] == "0725" for r in ALL)
+    count = int(re.search(r"data-result-count>(\d+)", html).group(1))
+    assert count == len(expected)
+    shown = set(records_on(html))
+    assert shown <= expected and len(shown) == min(20, len(expected))
+    assert all("0725" in r["batch_number"] for r in ALL if r["record_id"] in shown and "0725" not in r["product_name"])
+
+
+def test_search_is_case_insensitive(client):
+    upper = client.get(reverse("scanner:recall_list"), {"q": "NAN OPTIPRO"}).content.decode()
+    lower = client.get(reverse("scanner:recall_list"), {"q": "nan optipro"}).content.decode()
+    assert records_on(upper) == records_on(lower) and records_on(upper)
+
+
+def test_filters_by_group_scope_and_authority(client):
+    html = client.get(reverse("scanner:recall_list"), {"group": "review"}).content.decode()
+    assert int(re.search(r"data-result-count>(\d+)", html).group(1)) == len(REVIEW)
+    assert set(records_on(html)) == {r["record_id"] for r in REVIEW}
+    assert "Cần rà soát, không dùng làm căn cứ xác nhận" in html
+
+    html = client.get(reverse("scanner:recall_list"), {"scope": "ALL_BATCHES"}).content.decode()
+    assert int(re.search(r"data-result-count>(\d+)", html).group(1)) == sum(r["recall_scope"] == "ALL_BATCHES" for r in ALL)
+
+    authority = "Cục An toàn thực phẩm"
+    html = client.get(reverse("scanner:recall_list"), {"authority": authority}).content.decode()
+    assert int(re.search(r"data-result-count>(\d+)", html).group(1)) == sum(r["issuing_authority"] == authority for r in ALL)
+
+    # Giá trị không hợp lệ bị bỏ qua, không lỗi
+    assert client.get(reverse("scanner:recall_list"), {"scope": "X", "group": "Y"}).status_code == 200
+
+
+def test_pagination_20_per_page_and_keeps_filters(client):
+    first = client.get(reverse("scanner:recall_list"), {"group": "clean"}).content.decode()
+    assert len(records_on(first)) == 20
+    assert "group=clean&amp;page=2" in first
+    pages = -(-len(CLEAN) // 20)
+    last = client.get(reverse("scanner:recall_list"), {"group": "clean", "page": 999}).content.decode()
+    assert len(records_on(last)) == len(CLEAN) - 20 * (pages - 1)
+    assert f"trang {pages}/{pages}" in last
+
+
+def test_mobile_cards_and_desktop_table_both_rendered(client):
+    html = client.get(reverse("scanner:recall_list")).content.decode()
+    assert 'class="rl-record-cards d-md-none"' in html and 'class="d-none d-md-block"' in html
+
+
+def test_detail_shows_source_and_related(client):
+    rec = next(r for r in CLEAN if r["batch_number"] == "51700017C2")
+    html = client.get(reverse("scanner:recall_detail", args=[rec["record_id"]])).content.decode()
+    assert rec["product_name"] in html and "Mở văn bản nguồn" in html and rec["source_locator"] in html
+    assert rec["issuing_authority"] in html
+
+    dup = next(r for r in ALL if r["batch_number"] == "0725")
+    same_batch = [r for r in ALL if r["batch_key"] == dup["batch_key"] and r["record_id"] != dup["record_id"]]
+    html = client.get(reverse("scanner:recall_detail", args=[dup["record_id"]])).content.decode()
+    assert f"Hồ sơ khác cùng mã lô ({len(same_batch)})" in html
+
+
+def test_review_record_is_labelled_not_evidence(client):
+    rec = REVIEW[0]
+    html = client.get(reverse("scanner:recall_detail", args=[rec["record_id"]])).content.decode()
+    assert "data-review-warning" in html and "không dùng làm căn cứ xác nhận" in html
+
+
+def test_unknown_record_is_404(client):
+    assert client.get(reverse("scanner:recall_detail", args=["VN-NOPE"])).status_code == 404

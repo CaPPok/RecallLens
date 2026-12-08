@@ -460,6 +460,12 @@ GROUPS = ("clean", "review", "supplement")
 _catalog: tuple[str, list[dict]] | None = None
 
 
+def _fold(value: str) -> str:
+    import unicodedata
+
+    return unicodedata.normalize("NFC", value or "").casefold()
+
+
 def recall_records() -> list[dict]:
     """Mọi dòng hồ sơ (3 nhóm), thêm khóa ``group``. Mã lô giữ nguyên chuỗi gốc."""
     global _catalog
@@ -468,6 +474,45 @@ def recall_records() -> list[dict]:
         rows = [dict(r, group=g) for g in GROUPS for r in getattr(ds, g)]
         _catalog = (ds.version, rows)
     return _catalog[1]
+
+
+def find_recall(record_id: str) -> dict | None:
+    return next((r for r in recall_records() if r.get("record_id") == record_id), None)
+
+
+def search_recalls(query: str = "", groups=(), scopes=(), authorities=()) -> list[dict]:
+    """Tìm không phân biệt hoa/thường trong tên, mã lô, số văn bản (so khớp chuỗi con,
+    không ép kiểu số nên "0725" không khớp với "725" đứng riêng)."""
+    q = _fold(query.strip())
+    out = []
+    for r in recall_records():
+        if groups and r["group"] not in groups:
+            continue
+        if scopes and r.get("recall_scope") not in scopes:
+            continue
+        if authorities and r.get("issuing_authority") not in authorities:
+            continue
+        if q and not any(q in _fold(r.get(c, "")) for c in ("product_name", "batch_number", "document_number")):
+            continue
+        out.append(r)
+    return out
+
+
+def related_recalls(record: dict) -> dict[str, list[dict]]:
+    rid, pkey, bkey = record.get("record_id"), record.get("product_key"), record.get("batch_key")
+    others = [r for r in recall_records() if r.get("record_id") != rid]
+    return {
+        "same_name": [r for r in others if pkey and r.get("product_key") == pkey],
+        "same_batch": [r for r in others if bkey and r.get("batch_key") == bkey],
+    }
+
+
+def recall_facets() -> dict[str, list[str]]:
+    rows = recall_records()
+    return {
+        "scopes": sorted({r.get("recall_scope", "") for r in rows} - {""}),
+        "authorities": sorted({r.get("issuing_authority", "") for r in rows} - {""}),
+    }
 
 
 def recall_stats() -> dict:

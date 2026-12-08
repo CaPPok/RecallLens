@@ -17,10 +17,10 @@
 
 {% comment %}
   Link điều hướng: route chưa tồn tại thì hiện dạng vô hiệu, không làm lỗi trang.
-  TV1/TV3 đặt tên route: "home" (Trang chủ), "recalls" (Danh mục thu hồi), "research" (Nghiên cứu).
+  Trang chủ = scanner:home, Danh mục thu hồi = scanner:recall_list; Nghiên cứu chờ TV1 tạo route tên "research".
   View truyền nav_active = home | scan | lookup | recalls | research để tô mục đang xem.
 {% endcomment %}
-{% url 'scanner:home' as home_url %}{% url 'scanner:upload' as scan_url %}{% url 'scanner:manual' as lookup_url %}{% url 'recalls' as recalls_url %}{% url 'research' as research_url %}
+{% url 'scanner:home' as home_url %}{% url 'scanner:upload' as scan_url %}{% url 'scanner:manual' as lookup_url %}{% url 'scanner:recall_list' as recalls_url %}{% url 'research' as research_url %}
 {% block navbar %}
 <nav class="navbar navbar-expand-lg rl-navbar" aria-label="Điều hướng chính">
   <div class="container rl-container">

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from django.core.exceptions import ImproperlyConfigured
+from django.core.paginator import Paginator
 from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -14,6 +15,7 @@ from .forms import MAX_FILE_BYTES, MAX_FILES, ManualLookupForm, UploadForm, Veri
 
 SESSION_KEY = "scanner_scans"
 SESSION_LIMIT = 20
+PAGE_SIZE = 20
 
 
 def _base_context(nav: str, **extra) -> dict:
@@ -294,3 +296,64 @@ def manual(request):
             return redirect("scanner:result", scan_id=scan.id)
         return render(request, "scanner/manual.html", ctx, status=400)
     return render(request, "scanner/manual.html", ctx)
+
+
+# --------------------------------------------------------------------------- Danh mục thu hồi (đọc)
+
+
+def _multi(request, name: str, allowed) -> list[str]:
+    return [v for v in request.GET.getlist(name) if v in allowed]
+
+
+@require_GET
+def recall_list(request):
+    ctx = _base_context("recalls")
+    try:
+        facets = services.recall_facets()
+        q = request.GET.get("q", "").strip()[:100]
+        groups = _multi(request, "group", services.GROUPS)
+        scopes = _multi(request, "scope", facets["scopes"])
+        authorities = _multi(request, "authority", facets["authorities"])
+        rows = services.search_recalls(q, groups, scopes, authorities)
+        total = len(services.recall_records())
+    except services.ScannerServiceError as exc:
+        return render(request, "scanner/recall_list.html", {**ctx, **_error_context(exc)}, status=exc.http_status)
+
+    page = Paginator(rows, PAGE_SIZE).get_page(request.GET.get("page"))
+    params = request.GET.copy()
+    params.pop("page", None)
+    ctx.update(
+        page=page,
+        records=[P.record_row(r) for r in page.object_list],
+        q=q, groups=groups, scopes=scopes, authorities=authorities,
+        group_options=[(g, P.group_label(g)[0]) for g in services.GROUPS],
+        scope_options=[(s, P.SCOPE_LABELS.get(s, s)) for s in facets["scopes"]],
+        authority_options=facets["authorities"],
+        querystring=params.urlencode(),
+        result_count=len(rows), total=total,
+        review_note=P.REVIEW_NOTE,
+        snapshot_label=P.format_date(services.engine_snapshot()),
+    )
+    return render(request, "scanner/recall_list.html", ctx)
+
+
+@require_GET
+def recall_detail(request, record_id: str):
+    try:
+        record = services.find_recall(record_id)
+        if record is None:
+            raise Http404("Không có hồ sơ.")
+        related = services.related_recalls(record)
+    except services.ScannerServiceError as exc:
+        return render(request, "scanner/recall_detail.html", {**_base_context("recalls"), **_error_context(exc)},
+                      status=exc.http_status)
+    view = P.record_row(record)
+    return render(request, "scanner/recall_detail.html", _base_context(
+        "recalls",
+        record=view,
+        detail_rows=[(label, value) for label, value in P.record_detail(record) if value],
+        same_name=[P.record_row(r) for r in related["same_name"]],
+        same_batch=[P.record_row(r) for r in related["same_batch"]],
+        review_note=P.REVIEW_NOTE,
+        snapshot_label=P.format_date(services.engine_snapshot()),
+    ))

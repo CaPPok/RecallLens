@@ -51,7 +51,8 @@ def test_base_layout_navbar_footer(client):
     assert 'name="viewport"' in html and 'lang="vi"' in html
     for label in ("Trang chủ", "Kiểm tra sản phẩm", "Tra cứu", "Danh mục thu hồi", "Nghiên cứu"):
         assert label in html
-    # Route của TV3/TV1 chưa có -> link vô hiệu, trang không lỗi.
-    assert re.search(r'class="nav-link disabled" href="#"[^>]*aria-disabled="true">Danh mục thu hồi', html)
+    # Trang chủ, Danh mục trỏ tới route của scanner; Nghiên cứu (TV1) chưa có -> link vô hiệu, trang không lỗi.
+    assert f'href="{reverse("scanner:recall_list")}"' in html and f'href="{reverse("scanner:home")}"' in html
+    assert re.search(r'class="nav-link disabled" href="#"[^>]*aria-disabled="true">Nghiên cứu', html)
     assert "snapshot <strong>06/12/2026</strong>" in html
     assert 'aria-current="page">Tra cứu' in html

@@ -222,6 +222,24 @@ form[aria-busy="true"] .rl-idle-label { display: none; }
 .rl-stat dd { margin: 0; font-size: var(--rl-text-xl); font-weight: 700; }
 .rl-authorities { padding-left: 1.1rem; margin: 0; font-size: var(--rl-text-sm); }
 
+/* ---------------------------------------------------------------- Danh mục (B2) */
+.rl-filters summary { font-weight: 600; min-height: var(--rl-tap); display: flex; align-items: center; cursor: pointer; }
+.rl-filter-group { border: 0; padding: 0; margin: 0 0 var(--rl-space-3); min-width: 0; }
+.rl-filter-group legend { font-size: var(--rl-text-sm); font-weight: 600; margin-bottom: var(--rl-space-1); }
+.rl-filter-group .form-check { min-height: 32px; }
+.rl-record-cards { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--rl-space-2); }
+.rl-record-card { display: block; color: inherit; text-decoration: none; background: var(--rl-surface); border: 1px solid var(--rl-border); border-radius: var(--rl-radius-sm); padding: var(--rl-space-3); }
+.rl-record-card:hover, .rl-record-card:focus-visible { border-color: var(--rl-primary); }
+.rl-record-card--review { border-left: 4px solid var(--rl-uncertain-border); }
+.rl-record-card__title { font-weight: 600; overflow-wrap: anywhere; }
+.rl-record-card .rl-badge { white-space: nowrap; flex-shrink: 0; }
+.rl-record-card__meta { font-size: var(--rl-text-sm); color: var(--rl-text-muted); overflow-wrap: anywhere; }
+.rl-table { font-size: var(--rl-text-sm); }
+.rl-table td, .rl-table th { overflow-wrap: anywhere; }
+.rl-review-note { font-size: var(--rl-text-sm); }
+.pagination { flex-wrap: wrap; }
+.pagination .page-link { min-width: var(--rl-tap); min-height: var(--rl-tap); display: flex; align-items: center; justify-content: center; }
+
 @media (min-width: 576px) {
   .rl-ocr__images { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rl-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }

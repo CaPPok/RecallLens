@@ -14,4 +14,6 @@ urlpatterns = [
     re_path(rf"^kiem-tra/{SCAN_ID}/them-anh/$", views.add_images, name="add_images"),
     re_path(rf"^kiem-tra/{SCAN_ID}/anh/(?P<index>[0-3])\.jpg$", views.preview_image, name="preview"),
     path("tra-cuu/", views.manual, name="manual"),
+    path("danh-muc/", views.recall_list, name="recall_list"),
+    re_path(r"^danh-muc/(?P<record_id>[A-Za-z0-9_-]{1,40})/$", views.recall_detail, name="recall_detail"),
 ]

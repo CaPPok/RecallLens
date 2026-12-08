@@ -264,3 +264,59 @@ def batch_choices(current: str, candidates: list[dict], limit: int = 6) -> list[
         if len(out) >= limit:
             break
     return out
+
+
+# --------------------------------------------------------------------------- Danh mục thu hồi (B2)
+
+GROUP_LABELS = {
+    "clean": ("Theo lô", "ok"),
+    "review": ("Cần rà soát", "warn"),
+    "supplement": ("Bổ sung", "missing"),
+}
+REVIEW_NOTE = ("Hồ sơ cần rà soát nguồn (trùng dòng, thiếu hoặc mâu thuẫn ngày…): chỉ để tham khảo, "
+               "không dùng làm căn cứ xác nhận sản phẩm thuộc lô thu hồi.")
+
+
+def group_label(group: str) -> tuple[str, str]:
+    return GROUP_LABELS.get(group, (group, "missing"))
+
+
+def record_row(r: dict) -> dict:
+    """Dòng tóm tắt trong danh sách."""
+    label, tone = group_label(r.get("group", ""))
+    return {
+        **evidence_view(r),
+        "group": r.get("group", ""),
+        "group_label": label,
+        "group_tone": tone,
+        "is_review": r.get("group") == "review",
+    }
+
+
+def record_detail(r: dict) -> list[tuple[str, str]]:
+    """Các trường quan trọng của một hồ sơ, theo thứ tự hiển thị. Ô trống giữ trống."""
+    v = evidence_view(r)
+    return [
+        ("Tên sản phẩm", v["product_name"]),
+        ("Nhóm sản phẩm", r.get("product_category", "")),
+        ("Thương hiệu", r.get("brand", "")),
+        ("Quy cách", v["package_size"]),
+        ("Số lô", v["batch_number"]),
+        ("Ngày sản xuất", v["manufacture_date"] or r.get("manufacture_date_raw", "")),
+        ("Hạn sử dụng", v["expiry_date"] or r.get("expiry_date_raw", "")),
+        ("Nhà sản xuất", v["manufacturer"]),
+        ("Đơn vị chịu trách nhiệm", v["responsible_company"]),
+        ("Số tự công bố", r.get("declaration_number", "")),
+        ("Phạm vi thu hồi", v["scope_label"]),
+        ("Địa bàn / phạm vi áp dụng", v["geographic_scope"]),
+        ("Loại thu hồi", r.get("recall_type", "")),
+        ("Lý do thu hồi", v["recall_reason"]),
+        ("Số văn bản", v["document_number"]),
+        ("Cơ quan", v["issuing_authority"]),
+        ("Ngày công bố", v["notice_date"]),
+        ("Trạng thái tại snapshot", r.get("status_as_of_snapshot", "")),
+        ("Ghi chú xác minh", r.get("verification_note", "")),
+        ("Quality flag", r.get("quality_flag", "")),
+        ("Lý do cần rà soát", r.get("preprocessing_review_reason", "")),
+        ("Mã hồ sơ", v["record_id"]),
+    ]

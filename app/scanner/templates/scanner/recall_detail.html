@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{% if record %}{{ record.product_name }}{% else %}Hồ sơ thu hồi{% endif %}{% endblock %}
+
+{% block content %}
+<p class="small mb-2"><a href="{% url 'scanner:recall_list' %}">‹ Danh mục thu hồi</a></p>
+
+{% if error_status %}{% include "scanner/_error_card.html" %}{% else %}
+<h1 class="rl-page-title rl-break">{{ record.product_name }}</h1>
+<p class="mb-3"><span class="rl-badge rl-badge--{{ record.group_tone }}">{{ record.group_label }}</span> <span class="rl-badge">{{ record.scope_label }}</span></p>
+
+{% if record.is_review %}
+<div class="rl-status rl-status--uncertain" role="note" data-review-warning>
+  <p class="mb-0"><strong>Hồ sơ cần rà soát.</strong> {{ review_note }}</p>
+</div>
+{% endif %}
+
+<section class="rl-card" aria-labelledby="rl-detail">
+  <h2 class="rl-card__title" id="rl-detail">Thông tin hồ sơ</h2>
+  <dl class="rl-dl">
+    {% for label, value in detail_rows %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endfor %}
+    <dt>Nguồn</dt>
+    <dd class="rl-break">
+      {% if record.source_url %}<a href="{{ record.source_url }}" target="_blank" rel="noopener noreferrer">Mở văn bản nguồn</a>{% else %}—{% endif %}
+      {% if record.source_locator %}<div class="small text-body-secondary">Vị trí: {{ record.source_locator }}</div>{% endif %}
+    </dd>
+  </dl>
+  <p class="small text-body-secondary mt-3 mb-0">Snapshot {{ snapshot_label }}. Trạng thái tại snapshot không cho biết chương trình thu hồi hiện còn hay đã kết thúc.</p>
+</section>
+
+<section class="rl-card" aria-labelledby="rl-same-name">
+  <h2 class="rl-card__title" id="rl-same-name">Hồ sơ khác cùng tên sản phẩm ({{ same_name|length }})</h2>
+  {% if same_name %}{% include "scanner/_record_cards.html" with rows=same_name %}{% else %}<p class="mb-0 small">Không có.</p>{% endif %}
+</section>
+<section class="rl-card" aria-labelledby="rl-same-batch">
+  <h2 class="rl-card__title" id="rl-same-batch">Hồ sơ khác cùng mã lô ({{ same_batch|length }})</h2>
+  {% if same_batch %}
+  <p class="small text-body-secondary">Cùng mã lô nhưng có thể là sản phẩm khác: cần đối chiếu cả tên sản phẩm.</p>
+  {% include "scanner/_record_cards.html" with rows=same_batch %}
+  {% else %}<p class="mb-0 small">Không có.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}
