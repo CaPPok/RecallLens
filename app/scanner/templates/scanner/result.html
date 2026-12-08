@@ -28,6 +28,9 @@
   <a class="btn btn-primary" href="{% url 'scanner:verify' scan_id=scan.id %}#rl-batch-choice">Chọn mã lô đúng</a>
   {% endif %}
   <a class="btn {% if has_batch_choices %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% url 'scanner:verify' scan_id=scan.id %}">Sửa / xác nhận thông tin</a>
+  {% if status.code == "UNCERTAIN" and scan.origin == "ocr" and scan.remaining_images %}
+  <a class="btn btn-outline-primary" href="{% url 'scanner:add_images' scan_id=scan.id %}">Chụp thêm mặt có số lô</a>
+  {% endif %}
   {% if scan.origin == "ocr" %}
   <a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Chụp lại</a>
   {% else %}

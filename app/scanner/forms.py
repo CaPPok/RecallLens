@@ -6,7 +6,9 @@ from PIL import Image, UnidentifiedImageError
 
 from .services import FIELDS
 
-MAX_FILES = 4
+from .services import MAX_IMAGES
+
+MAX_FILES = MAX_IMAGES
 MAX_FILE_BYTES = 10 * 1024 * 1024
 # MPO: định dạng JPEG đa khung của nhiều điện thoại (Samsung, iPhone chế độ chân dung).
 ALLOWED_FORMATS = {"JPEG", "MPO", "PNG", "WEBP"}
@@ -26,21 +28,22 @@ class MultipleImageField(forms.FileField):
     default_error_messages = {
         **forms.FileField.default_error_messages,
         "required": "Hãy chụp hoặc chọn ít nhất 1 ảnh.",
-        "too_many": f"Chỉ được gửi tối đa {MAX_FILES} ảnh của cùng một sản phẩm.",
+        "too_many": "Chỉ được gửi tối đa %(max)s ảnh của cùng một sản phẩm.",
         "too_large": "Ảnh «%(name)s» lớn hơn 10 MB.",
         "bad_type": "Tệp «%(name)s» không phải ảnh JPEG/PNG/WEBP hợp lệ.",
     }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, max_files: int = MAX_FILES, **kwargs):
         kwargs.setdefault("widget", MultipleFileInput(attrs={"accept": "image/*"}))
+        self.max_files = max_files
         super().__init__(*args, **kwargs)
 
     def clean(self, data, initial=None):
         files = [f for f in (data if isinstance(data, (list, tuple)) else [data]) if f]
         if not files:
             raise ValidationError(self.error_messages["required"], code="required")
-        if len(files) > MAX_FILES:
-            raise ValidationError(self.error_messages["too_many"], code="too_many")
+        if len(files) > self.max_files:
+            raise ValidationError(self.error_messages["too_many"], code="too_many", params={"max": self.max_files})
         images = []
         for f in files:
             super().clean(f, initial)  # tệp rỗng, tên quá dài...
@@ -69,6 +72,15 @@ class MultipleImageField(forms.FileField):
 
 class UploadForm(forms.Form):
     images = MultipleImageField(label="Ảnh bao bì")
+
+    def __init__(self, *args, max_files: int = MAX_FILES, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["images"].max_files = max_files
+        if max_files < MAX_FILES:
+            self.fields["images"].error_messages = {
+                **self.fields["images"].error_messages,
+                "too_many": "Phiên này chỉ còn được thêm %(max)s ảnh (tối đa 4 ảnh mỗi sản phẩm).",
+            }
 
 
 # --------------------------------------------------------------------------- Xác minh / tra cứu thủ công

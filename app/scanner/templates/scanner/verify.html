@@ -102,7 +102,8 @@
       <span class="rl-busy-indicator"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang đối chiếu…</span>
     </button>
     {% if scan.origin == "ocr" %}
-    <a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Chụp lại</a>
+    {% if scan.remaining_images %}<a class="btn btn-outline-primary" href="{% url 'scanner:add_images' scan_id=scan.id %}">Chụp thêm mặt có số lô</a>{% endif %}
+    <a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Chụp lại từ đầu</a>
     {% else %}
     <a class="btn btn-outline-secondary" href="{% url 'scanner:manual' %}">Tra cứu mới</a>
     {% endif %}

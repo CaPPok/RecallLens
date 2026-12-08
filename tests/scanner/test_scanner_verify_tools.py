@@ -63,6 +63,7 @@ def test_preview_and_scan_pages_are_private_to_session(client):
     assert other.get(reverse("scanner:preview", args=[scan_id, 0])).status_code == 404
     assert other.get(reverse("scanner:verify", args=[scan_id])).status_code == 404
     assert other.get(reverse("scanner:result", args=[scan_id])).status_code == 404
+    assert other.get(reverse("scanner:add_images", args=[scan_id])).status_code == 404
 
 
 def test_preview_expired_or_missing_index_is_404(client):
@@ -114,3 +115,46 @@ def test_near_batch_choices_are_buttons_that_do_not_confirm(client):
     assert "51700017C<mark>2</mark>" in section
     assert "nhập tay" in section
     assert "checked" not in re.search(r'<input[^>]*name="confirm_batch_number"[^>]*>', html).group(0)
+
+
+# --------------------------------------------------------------------------- A3: chụp thêm ảnh
+
+
+def test_add_images_runs_ocr_only_for_new_image_and_keeps_user_values(client, fake_engine):
+    fake_engine.lines = [{"text": "NAN OPTIPRO PLUS", "confidence": .9, "polygon": POLY_NAME}]
+    scan_id = start(client)
+    assert fake_engine.calls == 1
+    client.post(reverse("scanner:verify", args=[scan_id]), {
+        "product_name": NAN_NAME, "confirm_product_name": "on", "package_size": "800g"})
+    assert services.get_scan(scan_id).corrections["product_name"] == NAN_NAME
+
+    fake_engine.lines = [{"text": "LOT: 51700017C2", "confidence": .9, "polygon": POLY_LOT}]
+    resp = client.post(reverse("scanner:add_images", args=[scan_id]), {"images": [upload_file()]})
+    assert resp.status_code == 302 and "/xac-minh/" in resp["Location"]
+    assert fake_engine.calls == 2  # chỉ OCR ảnh mới
+
+    scan = services.get_scan(scan_id)
+    assert scan.image_count == 2 and [line["image_index"] for line in scan.ocr_lines] == [0, 1]
+    assert scan.fields["batch_number"]["value"] == "51700017C2"  # trích xuất lại trên toàn bộ dòng
+    assert scan.corrections == {"product_name": NAN_NAME, "package_size": "800g"}
+    assert scan.query["product_name"] == NAN_NAME and scan.query["batch_number"] == "51700017C2"
+
+    html = verify_html(client, scan_id)
+    assert f'value="{NAN_NAME}"' in html  # giá trị đã sửa vẫn hiện
+    assert reverse("scanner:preview", args=[scan_id, 1]) in html
+
+
+def test_add_images_respects_total_limit(client, fake_engine):
+    scan_id = start(client, [upload_file(), upload_file()])
+    resp = client.post(reverse("scanner:add_images", args=[scan_id]), {"images": [upload_file() for _ in range(3)]})
+    assert resp.status_code == 400 and "chỉ còn được thêm 2 ảnh" in resp.content.decode()
+    assert fake_engine.calls == 2
+    client.post(reverse("scanner:add_images", args=[scan_id]), {"images": [upload_file(), upload_file()]})
+    page = client.get(reverse("scanner:add_images", args=[scan_id])).content.decode()
+    assert "đã có đủ 4 ảnh" in page
+
+
+def test_manual_scan_cannot_add_images(client):
+    resp = client.post(reverse("scanner:manual"), {"product_name": NAN_NAME, "confirm_product_name": "on"})
+    scan_id = re.search(r"/kiem-tra/([0-9a-f]{32})/", resp["Location"]).group(1)
+    assert client.get(reverse("scanner:add_images", args=[scan_id])).status_code == 404

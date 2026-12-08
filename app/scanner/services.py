@@ -372,6 +372,26 @@ def analyze_upload(images: list) -> Scan:
     return scan
 
 
+def add_images(scan: Scan, images: list) -> Scan:
+    """Chụp thêm trong cùng phiên: chỉ OCR ảnh mới, trích xuất lại trên toàn bộ dòng,
+    giữ nguyên giá trị người dùng đã sửa/xác nhận và xác nhận phạm vi, rồi đối sánh lại."""
+    if scan.origin != "ocr":
+        raise ValueError("Phiên tra cứu thủ công không có ảnh.")
+    if len(images) > scan.remaining_images:
+        raise ValueError(f"Chỉ còn được thêm {scan.remaining_images} ảnh.")
+    ds = get_dataset()
+    lines, entries = _ocr_images(images, scan.image_count)
+    scan.ocr_lines = scan.ocr_lines + lines
+    scan.images = scan.images + entries
+    scan.image_count += len(entries)
+    scan.ocr_runs += len(entries)
+    scan.fields = _extract(scan.ocr_lines)
+    query, decision = _match(scan.fields, scan.corrections, scan.scope_verified, manual=False)
+    _apply_decision(scan, query, decision, ds)
+    save_scan(scan)
+    return scan
+
+
 def rematch(scan: Scan, corrections: dict[str, str], scope_verified: bool) -> Scan:
     """Đối sánh lại với thông tin người dùng sửa/xác nhận. KHÔNG chạy lại OCR."""
     ds = get_dataset()

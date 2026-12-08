@@ -85,6 +85,33 @@ def upload(request):
     return render(request, "scanner/upload.html", ctx)
 
 
+@require_http_methods(["GET", "POST"])
+def add_images(request, scan_id: str):
+    """Chụp thêm ảnh trong cùng phiên (tổng tối đa 4); chỉ OCR ảnh mới."""
+    scan = _owned_scan(request, scan_id)
+    if scan is None or scan.origin != "ocr":
+        return _expired(request)
+    remaining = scan.remaining_images
+    form = UploadForm(request.POST, request.FILES, max_files=remaining) if request.method == "POST" \
+        else UploadForm(max_files=remaining)
+    ctx = _base_context("scan", scan=scan, adding=True, **_upload_ctx(form, remaining))
+    if remaining == 0:
+        return render(request, "scanner/upload.html", {**ctx, "full": True}, status=400 if request.method == "POST" else 200)
+    if request.method == "POST":
+        try:
+            if form.is_valid():
+                try:
+                    services.add_images(scan, form.cleaned_data["images"])
+                except services.ScannerServiceError as exc:
+                    return render(request, "scanner/upload.html", {**ctx, **_error_context(exc)},
+                                  status=exc.http_status)
+                return redirect(reverse("scanner:verify", kwargs={"scan_id": scan.id}) + "#rl-ocr-view")
+        finally:
+            _close_uploads(request)
+        return render(request, "scanner/upload.html", ctx, status=400)
+    return render(request, "scanner/upload.html", ctx)
+
+
 @require_GET
 def preview_image(request, scan_id: str, index: int):
     """Ảnh xem trước của phiên; chỉ cho session đã tạo phiên. Không cache ở trình duyệt/proxy."""
