@@ -12,6 +12,7 @@
     <label for="{{ row.field.id_for_label }}">{{ row.field.label }}</label>
     {% if row.has_ocr %}<span class="rl-badge rl-badge--{{ row.state_tone }}" data-state>{{ row.state_label }}</span>{% endif %}
   </div>
+  {% if row.hint %}<p class="rl-hint" data-hint>{{ row.hint }}</p>{% endif %}
   {{ row.field }}
   {% if row.field.help_text %}<div class="form-text">{{ row.field.help_text }}</div>{% endif %}
   {% for e in row.field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}

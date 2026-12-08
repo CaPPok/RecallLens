@@ -203,6 +203,11 @@ form[aria-busy="true"] .rl-idle-label { display: none; }
 .rl-choice__btn--none { border-style: dashed; color: var(--rl-primary); font-weight: 600; }
 .rl-choice__meta { font-size: var(--rl-text-sm); color: var(--rl-text-muted); }
 
+/* ---------------------------------------------------------------- Gợi ý theo trường (A4) */
+.rl-hint { font-size: var(--rl-text-sm); color: var(--rl-uncertain); background: var(--rl-uncertain-bg); border-radius: var(--rl-radius-sm); padding: var(--rl-space-2) var(--rl-space-3); margin: 0 0 var(--rl-space-2); }
+.rl-just-filled { animation: rl-filled 1.6s ease-out; }
+@keyframes rl-filled { from { background: color-mix(in srgb, var(--rl-primary) 14%, transparent); } to { background: transparent; } }
+
 @media (min-width: 576px) {
   .rl-ocr__images { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

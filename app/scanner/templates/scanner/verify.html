@@ -5,7 +5,7 @@
 {% block content %}
 <h1 class="rl-page-title">Xác minh thông tin</h1>
 <p class="rl-lead">
-  {% if scan.origin == "ocr" %}Đã nhận dạng {{ scan.image_count }} ảnh. {% endif %}
+  {% if scan.origin == "ocr" %}Đã nhận dạng {{ scan.image_count }} ảnh trong <strong data-ocr-seconds>{{ scan.ocr_seconds|floatformat:1 }} giây</strong>. {% endif %}
   Đối chiếu từng trường với chữ in trên bao bì; sửa hoặc bổ sung nếu sai/thiếu. OCR có thể đọc nhầm ký tự (O/0, I/1…).
 </p>
 
@@ -37,7 +37,7 @@
           {% for line in img.lines %}{% if line.points %}<polygon class="rl-box rl-box--{{ line.role }}" points="{{ line.points }}" data-line="{{ line.index }}"></polygon>{% endif %}{% endfor %}
         </svg>
       </div>
-      <figcaption class="small text-body-secondary">Ảnh {{ img.number }} · {{ img.lines|length }} dòng</figcaption>
+      <figcaption class="small text-body-secondary">Ảnh {{ img.number }} · {{ img.lines|length }} dòng · {{ img.seconds|floatformat:1 }} giây</figcaption>
     </figure>
     {% endfor %}
   </div>

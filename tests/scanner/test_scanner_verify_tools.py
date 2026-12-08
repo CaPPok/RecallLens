@@ -158,3 +158,23 @@ def test_manual_scan_cannot_add_images(client):
     resp = client.post(reverse("scanner:manual"), {"product_name": NAN_NAME, "confirm_product_name": "on"})
     scan_id = re.search(r"/kiem-tra/([0-9a-f]{32})/", resp["Location"]).group(1)
     assert client.get(reverse("scanner:add_images", args=[scan_id])).status_code == 404
+    html = verify_html(client, scan_id)
+    assert "data-hint" not in html and "Không thấy" not in html  # không có OCR thì không hiện trạng thái/gợi ý OCR
+    assert "Chụp thêm mặt có số lô" not in html
+
+
+# --------------------------------------------------------------------------- A4: gợi ý + thời gian
+
+
+def test_field_hints_and_ocr_seconds(client, fake_engine):
+    fake_engine.lines = [{"text": f"Tên sản phẩm: {NAN_NAME}", "confidence": .9, "polygon": POLY_NAME},
+                         {"text": "HSD: xem trên đáy lon", "confidence": .9, "polygon": POLY_HSD}]
+    scan_id = start(client)
+    html = verify_html(client, scan_id)
+    batch = re.search(r'data-field="batch_number".*?</div>\s*</div>', html, re.S).group(0)
+    assert "thường in ở đáy lon" in batch
+    expiry = re.search(r'data-field="expiry_date".*?data-field="package_size"', html, re.S).group(0)
+    assert "Chỉ đọc được câu chỉ dẫn vị trí in" in expiry
+    name = re.search(r'data-field="product_name".*?data-field="batch_number"', html, re.S).group(0)
+    assert "data-hint" not in name  # trường đọc được thì không cần gợi ý
+    assert re.search(r"data-ocr-seconds>[\d,.]+ giây", html)

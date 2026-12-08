@@ -143,6 +143,7 @@ def _field_rows(form: VerificationForm, fields: dict) -> list[dict]:
             "state_label": state_label,
             "state_tone": state_tone,
             "has_ocr": bool(fields),
+            "hint": P.field_hint(k, state) if fields else "",
             "suggestions": list(dict.fromkeys(s for s in suggestions if s)),
             "raw": [r for r in f.get("raw") or [] if r],
         })
@@ -196,6 +197,7 @@ def verify(request, scan_id: str):
     kwargs = {} if scan.origin == "manual" else {"ocr_fields": scan.fields}
     ctx = _base_context("scan" if scan.origin == "ocr" else "lookup", scan=scan,
                         **_ocr_view(scan), **_choice_context(scan))
+    ocr_fields = scan.fields if scan.origin == "ocr" else {}  # tra cứu thủ công: không có trạng thái/gợi ý OCR
 
     if request.method == "POST":
         form = form_cls(request.POST, **kwargs)
@@ -205,7 +207,7 @@ def verify(request, scan_id: str):
             except services.ScannerServiceError as exc:
                 ctx.update(_error_context(exc))
                 return render(request, "scanner/verify.html",
-                              {**ctx, "form": form, "rows": _field_rows(form, scan.fields)}, status=exc.http_status)
+                              {**ctx, "form": form, "rows": _field_rows(form, ocr_fields)}, status=exc.http_status)
             return redirect("scanner:result", scan_id=scan.id)
         status = 400
     else:
@@ -215,7 +217,7 @@ def verify(request, scan_id: str):
         form = form_cls(initial=initial, **kwargs)
         status = 200
     return render(request, "scanner/verify.html",
-                  {**ctx, "form": form, "rows": _field_rows(form, scan.fields)}, status=status)
+                  {**ctx, "form": form, "rows": _field_rows(form, ocr_fields)}, status=status)
 
 
 # --------------------------------------------------------------------------- Kết quả

@@ -189,6 +189,33 @@ def evidence_view(row: dict) -> dict:
     }
 
 
+# --------------------------------------------------------------------------- Hướng dẫn theo trường (A4)
+
+FIELD_HINTS = {
+    "product_name": "Chụp thẳng mặt trước, nơi in tên sản phẩm cỡ chữ lớn nhất (kèm thương hiệu, phiên bản như 1/2, A2).",
+    "batch_number": "Số lô (LOT/BATCH) thường in ở đáy lon, nắp, mép hộp hoặc mép túi, cạnh NSX/HSD; chụp gần, không lóa.",
+    "manufacture_date": "NSX thường in cùng chỗ với số lô và HSD (đáy lon, nắp, mép hộp).",
+    "expiry_date": "HSD thường in cạnh số lô; nếu bao bì chỉ ghi 'xem trên nắp/đáy', hãy chụp đúng vị trí đó.",
+    "package_size": "Quy cách (khối lượng tịnh, số viên/hộp) thường ở mặt trước, góc dưới.",
+    "manufacturer": "Tên nhà sản xuất thường ở mặt sau, gần địa chỉ và số tự công bố.",
+}
+STATE_HINTS = {
+    "REFERENCE_ONLY": "Chỉ đọc được câu chỉ dẫn vị trí in, chưa thấy giá trị thật. Hãy chụp đúng vị trí được chỉ dẫn.",
+    "RELATIVE_DURATION": "Bao bì ghi hạn tương đối (vd '24 tháng kể từ NSX'), không phải ngày; nhập ngày in trên bao bì nếu có.",
+    "INVALID_DATE": "Ngày đọc được không hợp lệ (vd NSX sau HSD). Kiểm tra lại trên bao bì.",
+    "AMBIGUOUS": "Đọc được nhiều giá trị khác nhau. Chọn đúng giá trị in trên bao bì.",
+    "REVIEW_UNPARSED": "Đọc được chữ nhưng không rõ định dạng. Kiểm tra từng ký tự (O/0, I/1, S/5).",
+    "SUGGESTED": "Đây chỉ là dòng chữ lớn nhất OCR tìm thấy, chưa chắc là tên sản phẩm.",
+}
+
+
+def field_hint(key: str, state: str) -> str:
+    """Một dòng gợi ý cho trường chưa đọc được rõ; trường AVAILABLE không cần gợi ý."""
+    if state in ("AVAILABLE", ""):
+        return ""
+    return STATE_HINTS.get(state) or FIELD_HINTS.get(key, "")
+
+
 FIELD_SHORT_LABELS = {
     "product_name": "Tên",
     "batch_number": "Số lô",
