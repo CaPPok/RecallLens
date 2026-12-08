@@ -208,6 +208,23 @@ form[aria-busy="true"] .rl-idle-label { display: none; }
 .rl-just-filled { animation: rl-filled 1.6s ease-out; }
 @keyframes rl-filled { from { background: color-mix(in srgb, var(--rl-primary) 14%, transparent); } to { background: transparent; } }
 
+/* ---------------------------------------------------------------- Trang chủ (B1) */
+.rl-hero { background: var(--rl-surface); border: 1px solid var(--rl-border); border-radius: var(--rl-radius); padding: var(--rl-space-5) var(--rl-space-4); margin-bottom: var(--rl-space-4); }
+.rl-hero__title { font-size: 1.5rem; font-weight: 700; line-height: 1.25; }
+.rl-hero .btn-lg { min-height: 52px; font-weight: 600; }
+.rl-steps { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--rl-space-3); counter-reset: step; }
+.rl-step { display: flex; gap: var(--rl-space-3); align-items: flex-start; }
+.rl-step svg { flex: 0 0 64px; width: 64px; height: 64px; }
+.rl-step__title { font-weight: 600; margin-bottom: 2px; }
+.rl-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rl-space-2); margin: 0 0 var(--rl-space-3); }
+.rl-stat { background: var(--rl-surface-alt); border-radius: var(--rl-radius-sm); padding: var(--rl-space-3); }
+.rl-stat dt { font-size: .8125rem; color: var(--rl-text-muted); font-weight: 500; }
+.rl-stat dd { margin: 0; font-size: var(--rl-text-xl); font-weight: 700; }
+.rl-authorities { padding-left: 1.1rem; margin: 0; font-size: var(--rl-text-sm); }
+
 @media (min-width: 576px) {
   .rl-ocr__images { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rl-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .rl-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rl-step { flex-direction: column; }
 }

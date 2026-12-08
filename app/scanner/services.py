@@ -451,3 +451,40 @@ def ocr_line_options(scan: Scan) -> list[dict]:
             "fill": fill,
         })
     return out
+
+
+# --------------------------------------------------------------------------- Danh mục thu hồi (đọc)
+# TODO(TV3): chuyển sang read service của app recalls khi có; giữ nguyên kiểu trả về (list dict chuỗi).
+
+GROUPS = ("clean", "review", "supplement")
+_catalog: tuple[str, list[dict]] | None = None
+
+
+def recall_records() -> list[dict]:
+    """Mọi dòng hồ sơ (3 nhóm), thêm khóa ``group``. Mã lô giữ nguyên chuỗi gốc."""
+    global _catalog
+    ds = get_dataset()
+    if _catalog is None or _catalog[0] != ds.version:
+        rows = [dict(r, group=g) for g in GROUPS for r in getattr(ds, g)]
+        _catalog = (ds.version, rows)
+    return _catalog[1]
+
+
+def recall_stats() -> dict:
+    ds = get_dataset()
+    supp_scope = [r.get("recall_scope") for r in ds.supplement]
+    authorities: dict[str, int] = {}
+    for r in recall_records():
+        a = r.get("issuing_authority") or "Không nêu"
+        authorities[a] = authorities.get(a, 0) + 1
+    return {
+        "batch_rows": len(ds.clean) + len(ds.review),
+        "clean_rows": len(ds.clean),
+        "review_rows": len(ds.review),
+        "all_batches_rows": supp_scope.count("ALL_BATCHES"),
+        "conditional_rows": supp_scope.count("CONDITIONAL"),
+        "notices": len({r.get("recall_id") for r in recall_records()} - {""}),
+        "snapshot": ds.snapshot,
+        "version": ds.version,
+        "authorities": sorted(authorities.items(), key=lambda kv: (-kv[1], kv[0])),
+    }

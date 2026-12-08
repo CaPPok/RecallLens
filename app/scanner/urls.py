@@ -7,6 +7,7 @@ app_name = "scanner"
 SCAN_ID = r"(?P<scan_id>[0-9a-f]{32})"
 
 urlpatterns = [
+    path("", views.home, name="home"),
     path("kiem-tra/", views.upload, name="upload"),
     re_path(rf"^kiem-tra/{SCAN_ID}/xac-minh/$", views.verify, name="verify"),
     re_path(rf"^kiem-tra/{SCAN_ID}/ket-qua/$", views.result, name="result"),

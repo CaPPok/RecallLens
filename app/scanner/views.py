@@ -57,6 +57,20 @@ def _owned_scan(request, scan_id: str):
     return services.get_scan(scan_id)
 
 
+# --------------------------------------------------------------------------- Trang chủ
+
+
+@require_GET
+def home(request):
+    ctx = _base_context("home", disclaimer=P.disclaimer(services.engine_snapshot()))
+    try:
+        stats = services.recall_stats()
+        ctx.update(stats=stats, snapshot_label=P.format_date(stats["snapshot"]))
+    except services.ScannerServiceError as exc:
+        ctx.update(_error_context(exc))
+    return render(request, "scanner/home.html", ctx)
+
+
 # --------------------------------------------------------------------------- Upload
 
 
