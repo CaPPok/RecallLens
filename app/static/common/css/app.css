@@ -149,3 +149,49 @@ form[aria-busy="true"] .rl-idle-label { display: none; }
   .rl-card, .rl-status { padding: var(--rl-space-5); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* ---------------------------------------------------------------- Vùng OCR trên ảnh (A1) */
+:root {
+  --rl-role-product_name: #1849a9;
+  --rl-role-batch_number: #c11574;
+  --rl-role-manufacture_date: #0e9384;
+  --rl-role-expiry_date: #dc6803;
+  --rl-role-package_size: #6938ef;
+  --rl-role-suggested: #1570ef;
+  --rl-role-other: #667085;
+}
+.rl-ocr__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rl-space-2); }
+.rl-legend { display: flex; flex-wrap: wrap; gap: var(--rl-space-1) var(--rl-space-3); list-style: none; padding: 0; margin: 0 0 var(--rl-space-3); font-size: .8125rem; color: var(--rl-text-muted); }
+.rl-legend li { display: inline-flex; align-items: center; gap: var(--rl-space-1); }
+.rl-swatch { width: .875rem; height: .875rem; border-radius: 3px; border: 2px solid var(--c); background: color-mix(in srgb, var(--c) 18%, transparent); }
+.rl-ocr__images { display: grid; grid-template-columns: 1fr; gap: var(--rl-space-3); }
+.rl-ocr-figure { margin: 0; }
+.rl-ocr-stage { position: relative; border-radius: var(--rl-radius-sm); overflow: hidden; background: var(--rl-surface-alt); border: 1px solid var(--rl-border); }
+.rl-ocr-stage img { display: block; width: 100%; height: auto; }
+.rl-ocr-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rl-box { --c: var(--rl-role-other); fill: color-mix(in srgb, var(--c) 14%, transparent); stroke: var(--c); stroke-width: 3; vector-effect: non-scaling-stroke; pointer-events: all; cursor: pointer; }
+.rl-box.is-selected { stroke-width: 5; fill: color-mix(in srgb, var(--c) 35%, transparent); }
+.rl-boxes-hidden .rl-box { display: none; }
+.rl-box--product_name, .rl-swatch--product_name, .rl-ocr-line--product_name { --c: var(--rl-role-product_name); }
+.rl-box--batch_number, .rl-swatch--batch_number, .rl-ocr-line--batch_number { --c: var(--rl-role-batch_number); }
+.rl-box--manufacture_date, .rl-swatch--manufacture_date, .rl-ocr-line--manufacture_date { --c: var(--rl-role-manufacture_date); }
+.rl-box--expiry_date, .rl-swatch--expiry_date, .rl-ocr-line--expiry_date { --c: var(--rl-role-expiry_date); }
+.rl-box--package_size, .rl-swatch--package_size, .rl-ocr-line--package_size { --c: var(--rl-role-package_size); }
+.rl-box--manufacturer, .rl-ocr-line--manufacturer { --c: var(--rl-role-other); }
+.rl-box--suggested, .rl-swatch--suggested, .rl-ocr-line--suggested { --c: var(--rl-role-suggested); }
+.rl-box--suggested { stroke-dasharray: 8 6; }
+.rl-box--other, .rl-swatch--other, .rl-ocr-line--other { --c: var(--rl-role-other); }
+
+.rl-ocr-lines { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--rl-space-1); max-height: 22rem; overflow-y: auto; }
+.rl-ocr-line { --c: var(--rl-role-other); width: 100%; min-height: var(--rl-tap); text-align: left; border: 1px solid var(--rl-border); border-left: 4px solid var(--c); border-radius: var(--rl-radius-sm); background: var(--rl-surface); padding: var(--rl-space-2) var(--rl-space-3); display: flex; flex-direction: column; gap: 2px; }
+.rl-ocr-line.is-selected { background: color-mix(in srgb, var(--c) 10%, var(--rl-surface)); outline: 2px solid var(--c); }
+.rl-ocr-line__text { overflow-wrap: anywhere; font-family: var(--rl-font-mono); font-size: var(--rl-text-sm); }
+.rl-ocr-line__meta { font-size: .75rem; color: var(--rl-text-muted); }
+
+.rl-line-picker { position: sticky; bottom: var(--rl-space-2); z-index: 20; margin-top: var(--rl-space-3); padding: var(--rl-space-3); border-radius: var(--rl-radius); background: var(--rl-surface); border: 2px solid var(--rl-primary); box-shadow: 0 8px 24px rgba(16, 24, 40, .18); }
+.rl-line-picker__buttons { display: flex; flex-wrap: wrap; gap: var(--rl-space-2); }
+.rl-line-picker__buttons .btn { min-width: 4.5rem; }
+
+@media (min-width: 576px) {
+  .rl-ocr__images { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

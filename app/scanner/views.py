@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+from django.core.exceptions import ImproperlyConfigured
+from django.http import Http404, HttpResponse
 from django.shortcuts import redirect, render
-from django.views.decorators.http import require_http_methods
+from django.urls import reverse
+from django.views.decorators.http import require_GET, require_http_methods
 
 from . import presentation as P
 from . import services
 from .forms import MAX_FILE_BYTES, MAX_FILES, ManualLookupForm, UploadForm, VerificationForm
+
+SESSION_KEY = "scanner_scans"
+SESSION_LIMIT = 20
 
 
 def _base_context(nav: str, **extra) -> dict:
@@ -28,14 +34,41 @@ def _close_uploads(request) -> None:
         f.close()
 
 
+# --------------------------------------------------------------------------- Phiên thuộc về ai
+
+
+def _session(request):
+    session = getattr(request, "session", None)
+    if session is None:
+        raise ImproperlyConfigured("scanner cần django.contrib.sessions.middleware.SessionMiddleware.")
+    return session
+
+
+def _remember(request, scan_id: str) -> None:
+    session = _session(request)
+    ids = [scan_id] + [i for i in session.get(SESSION_KEY, []) if i != scan_id]
+    session[SESSION_KEY] = ids[:SESSION_LIMIT]
+
+
+def _owned_scan(request, scan_id: str):
+    """Chỉ trả phiên kiểm tra do chính session này tạo; còn lại coi như không tồn tại."""
+    if scan_id not in _session(request).get(SESSION_KEY, []):
+        return None
+    return services.get_scan(scan_id)
+
+
 # --------------------------------------------------------------------------- Upload
+
+
+def _upload_ctx(form, max_files: int) -> dict:
+    return {"form": form, "max_files": max_files, "max_bytes": MAX_FILE_BYTES,
+            "max_mb": MAX_FILE_BYTES // (1024 * 1024)}
 
 
 @require_http_methods(["GET", "POST"])
 def upload(request):
     form = UploadForm(request.POST, request.FILES) if request.method == "POST" else UploadForm()
-    ctx = _base_context("scan", form=form, max_files=MAX_FILES, max_bytes=MAX_FILE_BYTES,
-                        max_mb=MAX_FILE_BYTES // (1024 * 1024))
+    ctx = _base_context("scan", **_upload_ctx(form, MAX_FILES))
     if request.method == "POST":
         try:
             if form.is_valid():
@@ -44,11 +77,25 @@ def upload(request):
                 except services.ScannerServiceError as exc:
                     return render(request, "scanner/upload.html", {**ctx, **_error_context(exc)},
                                   status=exc.http_status)
+                _remember(request, scan.id)
                 return redirect("scanner:verify", scan_id=scan.id)
         finally:
             _close_uploads(request)
         return render(request, "scanner/upload.html", ctx, status=400)
     return render(request, "scanner/upload.html", ctx)
+
+
+@require_GET
+def preview_image(request, scan_id: str, index: int):
+    """Ảnh xem trước của phiên; chỉ cho session đã tạo phiên. Không cache ở trình duyệt/proxy."""
+    scan = _owned_scan(request, scan_id)
+    image = next((i for i in scan.images if i.index == int(index)), None) if scan else None
+    if image is None:
+        raise Http404("Không có ảnh.")
+    resp = HttpResponse(image.preview, content_type="image/jpeg")
+    resp["Cache-Control"] = "no-store, private"
+    resp["X-Content-Type-Options"] = "nosniff"
+    return resp
 
 
 # --------------------------------------------------------------------------- Xác minh
@@ -58,9 +105,10 @@ def _field_rows(form: VerificationForm, fields: dict) -> list[dict]:
     rows = []
     for k in services.FIELDS:
         f = fields.get(k) or {}
-        state_label, state_tone = P.field_state(f.get("state", "MISSING"))
+        state = f.get("state", "MISSING")
+        state_label, state_tone = P.field_state(state)
         suggestions = list(f.get("suggestions") or []) + [c["value"] for c in f.get("candidates") or []
-                                                          if f.get("state") == "AMBIGUOUS"]
+                                                          if state == "AMBIGUOUS"]
         rows.append({
             "key": k,
             "field": form[k],
@@ -74,14 +122,40 @@ def _field_rows(form: VerificationForm, fields: dict) -> list[dict]:
     return rows
 
 
+def _ocr_view(scan) -> dict:
+    """Ảnh + dòng OCR cho trang xác minh (A1)."""
+    if scan.origin != "ocr":
+        return {}
+    lines = services.ocr_line_options(scan)
+    for line in lines:
+        line["role"] = line["roles"][0] if line["roles"] else ("suggested" if line["suggested"] else "other")
+        line["role_labels"] = [P.FIELD_SHORT_LABELS[r] for r in line["roles"] if r in P.FIELD_SHORT_LABELS]
+    images = [{
+        "index": img.index,
+        "number": img.index + 1,
+        "url": reverse("scanner:preview", kwargs={"scan_id": scan.id, "index": img.index}),
+        "width": img.preview_size[0], "height": img.preview_size[1],
+        "ocr_width": img.ocr_size[0], "ocr_height": img.ocr_size[1],
+        "seconds": img.seconds,
+        "lines": [line for line in lines if line["image_index"] == img.index],
+    } for img in scan.images]
+    return {
+        "ocr_images": images,
+        "ocr_lines": lines,
+        "line_fill": {str(line["index"]): line["fill"] for line in lines},
+        "fill_short_labels": [(k, P.FIELD_SHORT_LABELS[k]) for k in services.FILLABLE_FIELDS],
+    }
+
+
 @require_http_methods(["GET", "POST"])
 def verify(request, scan_id: str):
-    scan = services.get_scan(scan_id)
+    scan = _owned_scan(request, scan_id)
     if scan is None:
         return _expired(request)
     form_cls = ManualLookupForm if scan.origin == "manual" else VerificationForm
     kwargs = {} if scan.origin == "manual" else {"ocr_fields": scan.fields}
-    ctx = _base_context("scan" if scan.origin == "ocr" else "lookup", scan=scan)
+    ctx = _base_context("scan" if scan.origin == "ocr" else "lookup", scan=scan,
+                        **_ocr_view(scan))
 
     if request.method == "POST":
         form = form_cls(request.POST, **kwargs)
@@ -96,7 +170,8 @@ def verify(request, scan_id: str):
         status = 400
     else:
         # Hiện lại giá trị đã sửa lần trước; các ô xác nhận luôn để trống.
-        initial = {k: scan.corrections.get(k, form_cls(**kwargs).ocr_values[k]) for k in services.FIELDS}
+        ocr_values = form_cls(**kwargs).ocr_values
+        initial = {k: scan.corrections.get(k, ocr_values[k]) for k in services.FIELDS}
         form = form_cls(initial=initial, **kwargs)
         status = 200
     return render(request, "scanner/verify.html",
@@ -106,7 +181,7 @@ def verify(request, scan_id: str):
 # --------------------------------------------------------------------------- Kết quả
 
 
-def _used_values(scan: services.Scan) -> list[dict]:
+def _used_values(scan) -> list[dict]:
     rows = []
     for k in services.FIELDS:
         value = str(scan.query.get(k, "") or "")
@@ -119,8 +194,9 @@ def _used_values(scan: services.Scan) -> list[dict]:
     return rows
 
 
+@require_GET
 def result(request, scan_id: str):
-    scan = services.get_scan(scan_id)
+    scan = _owned_scan(request, scan_id)
     if scan is None or scan.decision is None:
         return _expired(request)
     decision = scan.decision
@@ -157,6 +233,7 @@ def manual(request):
                 scan = services.manual_lookup(form.corrections(), form.scope_verified())
             except services.ScannerServiceError as exc:
                 return render(request, "scanner/manual.html", {**ctx, **_error_context(exc)}, status=exc.http_status)
+            _remember(request, scan.id)
             return redirect("scanner:result", scan_id=scan.id)
         return render(request, "scanner/manual.html", ctx, status=400)
     return render(request, "scanner/manual.html", ctx)

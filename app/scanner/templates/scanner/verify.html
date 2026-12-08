@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Xác minh thông tin{% endblock %}
 
 {% block content %}
@@ -10,7 +11,67 @@
 
 {% if error_status %}{% include "scanner/_error_card.html" %}{% endif %}
 
-<form method="post" class="rl-card" data-busy novalidate>
+{% if ocr_images %}
+<section class="rl-card rl-ocr" id="rl-ocr-view" data-ocr-view aria-labelledby="rl-ocr-title">
+  <div class="rl-ocr__head">
+    <h2 class="rl-card__title mb-0" id="rl-ocr-title">Ảnh và vùng chữ đọc được</h2>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-toggle-boxes aria-pressed="true">Ẩn khung</button>
+  </div>
+  <p class="small text-body-secondary mt-2">Chạm vào một khung trên ảnh hoặc một dòng chữ bên dưới để chọn điền vào ô thông tin.</p>
+  <ul class="rl-legend" aria-label="Chú thích màu khung">
+    <li><span class="rl-swatch rl-swatch--product_name"></span>Tên</li>
+    <li><span class="rl-swatch rl-swatch--batch_number"></span>Số lô</li>
+    <li><span class="rl-swatch rl-swatch--manufacture_date"></span>NSX</li>
+    <li><span class="rl-swatch rl-swatch--expiry_date"></span>HSD</li>
+    <li><span class="rl-swatch rl-swatch--package_size"></span>Quy cách</li>
+    <li><span class="rl-swatch rl-swatch--suggested"></span>Gợi ý tên</li>
+    <li><span class="rl-swatch rl-swatch--other"></span>Khác</li>
+  </ul>
+
+  <div class="rl-ocr__images">
+    {% for img in ocr_images %}
+    <figure class="rl-ocr-figure" data-image="{{ img.index }}">
+      <div class="rl-ocr-stage">
+        <img src="{{ img.url }}" alt="Ảnh {{ img.number }} đã chụp" width="{{ img.width }}" height="{{ img.height }}" decoding="async">
+        <svg class="rl-ocr-overlay" viewBox="0 0 {{ img.ocr_width }} {{ img.ocr_height }}" preserveAspectRatio="none" aria-hidden="true">
+          {% for line in img.lines %}{% if line.points %}<polygon class="rl-box rl-box--{{ line.role }}" points="{{ line.points }}" data-line="{{ line.index }}"></polygon>{% endif %}{% endfor %}
+        </svg>
+      </div>
+      <figcaption class="small text-body-secondary">Ảnh {{ img.number }} · {{ img.lines|length }} dòng</figcaption>
+    </figure>
+    {% endfor %}
+  </div>
+
+  <h3 class="h6 mt-3">Dòng chữ OCR ({{ ocr_lines|length }})</h3>
+  {% if ocr_lines %}
+  <ol class="rl-ocr-lines">
+    {% for line in ocr_lines %}
+    <li>
+      <button type="button" class="rl-ocr-line rl-ocr-line--{{ line.role }}" data-line="{{ line.index }}">
+        <span class="rl-ocr-line__text">{{ line.text }}</span>
+        <span class="rl-ocr-line__meta">Ảnh {{ line.image_index|add:1 }}{% for r in line.role_labels %} · <strong>{{ r }}</strong>{% endfor %}{% if line.suggested %} · gợi ý tên{% endif %}</span>
+      </button>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="mb-0">OCR không đọc được chữ nào. Hãy chụp lại rõ hơn hoặc nhập tay.</p>
+  {% endif %}
+
+  <div class="rl-line-picker" data-line-picker hidden role="dialog" aria-modal="false" aria-labelledby="rl-picker-title">
+    <p class="mb-2" id="rl-picker-title"><span class="small text-body-secondary">Dòng đã chọn:</span><br><q class="rl-break fw-semibold" data-picker-text></q></p>
+    <p class="small mb-2">Điền vào ô:</p>
+    <div class="rl-line-picker__buttons">
+      {% for key, label in fill_short_labels %}<button type="button" class="btn btn-sm btn-outline-primary" data-pick="{{ key }}">{{ label }}</button>{% endfor %}
+      <button type="button" class="btn btn-sm btn-link" data-pick-cancel>Hủy</button>
+    </div>
+    <p class="small text-danger mb-0 mt-2" data-picker-msg aria-live="polite"></p>
+  </div>
+  {{ line_fill|json_script:"rl-line-fill" }}
+</section>
+{% endif %}
+
+<form method="post" class="rl-card" data-busy novalidate id="rl-verify-form">
   {% csrf_token %}
   {% include "scanner/_field_rows.html" %}
   <div class="rl-actions mt-3">
@@ -37,3 +98,5 @@
 </details>
 {% endif %}
 {% endblock %}
+
+{% block extra_js %}{% if ocr_images %}<script src="{% static 'scanner/verify.js' %}" defer></script>{% endif %}{% endblock %}

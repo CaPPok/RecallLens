@@ -10,5 +10,6 @@ urlpatterns = [
     path("kiem-tra/", views.upload, name="upload"),
     re_path(rf"^kiem-tra/{SCAN_ID}/xac-minh/$", views.verify, name="verify"),
     re_path(rf"^kiem-tra/{SCAN_ID}/ket-qua/$", views.result, name="result"),
+    re_path(rf"^kiem-tra/{SCAN_ID}/anh/(?P<index>[0-3])\.jpg$", views.preview_image, name="preview"),
     path("tra-cuu/", views.manual, name="manual"),
 ]

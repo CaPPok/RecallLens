@@ -2,14 +2,19 @@
 
 Không module nào khác của web import ``src``. Chữ ký engine đang bọc (xem src/):
 
-- ``src.modeling.ocr.RapidEngine(device='cpu')`` -> ``.recognize(arr)``
-- ``src.modeling.pipeline.analyze_images(engine, matcher, images, variant='original',
-  corrections=None, scope_verified=False)`` -> ``{'ocr_lines', 'fields', 'query', 'decision'}``
+- ``src.modeling.ocr.RapidEngine(device='cpu')``;
+  ``recognize_image(engine, image, variant='original')`` -> ``[{'text', 'confidence', 'polygon'}]``
 - ``src.modeling.extraction.extract(lines)`` -> fields;
   ``to_query(fields, corrections=None, scope_verified=False)`` -> query
 - ``src.modeling.matching.RecallMatcher(clean, review, supplement)``;
   ``.match(query, method='M2')`` -> ``{'method', 'status', 'reason', 'snapshot',
   'evidence', 'candidates', 'disclaimer'}``
+- ``src.preprocessing.image_preprocessing.variants(image)``; ``src.preprocessing.
+  vifoodlabel_preprocessing.classify_date(value)`` -> ``(iso, state, fmt)``
+
+``analyze_upload`` làm đúng các bước của ``src.modeling.pipeline.analyze_images``
+(recognize_image từng ảnh -> extract -> to_query -> match M2) nhưng gọi OCR theo từng
+ảnh, để đo thời gian và để "chụp thêm" chỉ OCR ảnh mới.
 
 Lỗi kỹ thuật luôn raise ``ScannerServiceError`` (và lớp con), KHÔNG BAO GIỜ được
 biến thành NOT_MATCHED.
@@ -18,9 +23,12 @@ biến thành NOT_MATCHED.
 from __future__ import annotations
 
 import hashlib
+import io
 import logging
+import re
 import sys
 import threading
+import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -30,6 +38,7 @@ from typing import Any
 import pandas as pd
 from django.conf import settings
 from django.core.cache import cache
+from PIL import Image, ImageOps
 
 log = logging.getLogger(__name__)
 
@@ -47,6 +56,10 @@ DATA_FILES = {
 # Cột hồ sơ bổ sung vào evidence (matcher chỉ trả một phần cột).
 EXTRA_EVIDENCE_COLS = ("issuing_authority", "notice_date", "notice_date_norm", "notice_month", "recall_type",
                        "secondary_source_url", "verification_note", "quality_flag")
+MAX_IMAGES = 4
+PREVIEW_MAX_SIDE = 1280
+# Trường có thể điền từ một dòng OCR trên trang xác minh.
+FILLABLE_FIELDS = ("product_name", "batch_number", "manufacture_date", "expiry_date", "package_size")
 
 
 # --------------------------------------------------------------------------- Lỗi
@@ -191,14 +204,26 @@ def reset_caches() -> None:
 
 
 @dataclass
+class ScanImage:
+    """Ảnh xem trước (JPEG thu nhỏ) + kích thước hệ tọa độ polygon OCR. Chỉ sống trong cache."""
+
+    index: int
+    preview: bytes
+    preview_size: tuple[int, int]
+    ocr_size: tuple[int, int]  # (w, h) của ảnh đưa vào OCR: polygon tính theo hệ tọa độ này
+    seconds: float
+
+
+@dataclass
 class Scan:
-    """Kết quả một lần kiểm tra. Lưu trong Django cache, KHÔNG chứa ảnh."""
+    """Kết quả một lần kiểm tra. Lưu trong Django cache (TTL), không ghi ra đĩa."""
 
     id: str
     origin: str  # "ocr" | "manual"
     image_count: int
     ocr_lines: list[dict]
     fields: dict[str, dict]
+    images: list[ScanImage] = field(default_factory=list)
     corrections: dict[str, str] = field(default_factory=dict)
     scope_verified: bool = False
     query: dict = field(default_factory=dict)
@@ -207,13 +232,21 @@ class Scan:
     candidates: list[dict] = field(default_factory=list)
     snapshot: str = ""
     data_version: str = ""
-    ocr_runs: int = 0
+    ocr_runs: int = 0  # số lần gọi OCR cho một ảnh
     match_runs: int = 0
     updated_at: str = ""
 
     @property
     def raw_text(self) -> str:
         return "\n".join(str(line.get("text", "")) for line in self.ocr_lines)
+
+    @property
+    def ocr_seconds(self) -> float:
+        return round(sum(i.seconds for i in self.images), 2)
+
+    @property
+    def remaining_images(self) -> int:
+        return max(0, MAX_IMAGES - self.image_count)
 
 
 def _ttl() -> int:
@@ -252,31 +285,58 @@ def _apply_decision(scan: Scan, query: dict, decision: dict, ds: RecallDataset) 
     scan.match_runs += 1
 
 
-# --------------------------------------------------------------------------- API cho views
+# --------------------------------------------------------------------------- OCR
 
 
-def analyze_upload(images: list) -> Scan:
-    """OCR + trích xuất + đối sánh M2 lần đầu (chưa có xác minh của người dùng).
+def _variant() -> str:
+    return getattr(settings, "RECALLLENS_OCR_VARIANT", "original")
 
-    ``images``: list ``PIL.Image`` của cùng một sản phẩm. Ảnh không được lưu.
-    """
-    ds = get_dataset()
-    matcher = get_matcher()
+
+def _preview(image: Image.Image) -> tuple[bytes, tuple[int, int], tuple[int, int]]:
+    """JPEG xoay theo EXIF, cạnh dài <= PREVIEW_MAX_SIDE; trả kèm kích thước hệ tọa độ OCR."""
+    rotated = ImageOps.exif_transpose(image).convert("RGB")
+    variant = _variant()
+    if variant == "original":
+        ocr_size = rotated.size  # giống variants()['original']
+    else:
+        from src.preprocessing.image_preprocessing import variants
+
+        arr = variants(image)[variant]
+        ocr_size = (int(arr.shape[1]), int(arr.shape[0]))
+    small = rotated.copy()
+    small.thumbnail((PREVIEW_MAX_SIDE, PREVIEW_MAX_SIDE), Image.Resampling.LANCZOS)
+    buf = io.BytesIO()
+    small.save(buf, "JPEG", quality=80, optimize=True)
+    return buf.getvalue(), small.size, ocr_size
+
+
+def _ocr_images(images: list, start_index: int) -> tuple[list[dict], list[ScanImage]]:
+    """OCR từng ảnh bằng ``recognize_image``; image_index tiếp nối từ ``start_index``."""
     engine = get_engine()
-    variant = getattr(settings, "RECALLLENS_OCR_VARIANT", "original")
-    from src.modeling.pipeline import analyze_images
+    from src.modeling.ocr import recognize_image
 
-    try:
-        result = analyze_images(engine, matcher, images, variant)
-    except Exception as exc:  # lỗi OCR/inference: không được trả NOT_MATCHED
-        log.exception("analyze_images thất bại")
-        raise ProcessingError(str(exc)) from exc
+    lines, entries = [], []
+    for offset, im in enumerate(images):
+        idx = start_index + offset
+        try:
+            t0 = time.perf_counter()
+            found = recognize_image(engine, im, _variant())
+            seconds = time.perf_counter() - t0
+            preview, preview_size, ocr_size = _preview(im)
+        except ScannerServiceError:
+            raise
+        except Exception as exc:  # lỗi OCR/inference: không được trả NOT_MATCHED
+            log.exception("OCR thất bại ở ảnh %s", idx)
+            raise ProcessingError(str(exc)) from exc
+        lines += [dict(line, image_index=idx) for line in found]
+        entries.append(ScanImage(idx, preview, preview_size, ocr_size, round(seconds, 3)))
+    return lines, entries
 
-    scan = Scan(id=uuid.uuid4().hex, origin="ocr", image_count=len(images),
-                ocr_lines=result["ocr_lines"], fields=result["fields"], ocr_runs=1)
-    _apply_decision(scan, result["query"], result["decision"], ds)
-    save_scan(scan)
-    return scan
+
+def _extract(lines: list[dict]) -> dict:
+    from src.modeling.extraction import extract
+
+    return extract(lines)
 
 
 def _match(fields: dict, corrections: dict[str, str], scope_verified: bool, manual: bool) -> tuple[dict, dict]:
@@ -295,6 +355,23 @@ def _match(fields: dict, corrections: dict[str, str], scope_verified: bool, manu
     return query, decision
 
 
+# --------------------------------------------------------------------------- API cho views
+
+
+def analyze_upload(images: list) -> Scan:
+    """OCR từng ảnh + trích xuất + đối sánh M2 lần đầu (chưa có xác minh của người dùng)."""
+    ds = get_dataset()
+    get_matcher()
+    lines, entries = _ocr_images(images, 0)
+    fields = _extract(lines)
+    scan = Scan(id=uuid.uuid4().hex, origin="ocr", image_count=len(entries), ocr_lines=lines,
+                fields=fields, images=entries, ocr_runs=len(entries))
+    query, decision = _match(fields, {}, False, manual=False)
+    _apply_decision(scan, query, decision, ds)
+    save_scan(scan)
+    return scan
+
+
 def rematch(scan: Scan, corrections: dict[str, str], scope_verified: bool) -> Scan:
     """Đối sánh lại với thông tin người dùng sửa/xác nhận. KHÔNG chạy lại OCR."""
     ds = get_dataset()
@@ -308,7 +385,49 @@ def rematch(scan: Scan, corrections: dict[str, str], scope_verified: bool) -> Sc
 
 def manual_lookup(corrections: dict[str, str], scope_verified: bool) -> Scan:
     """Tra cứu thủ công (FR09): cùng M2, không có ảnh/OCR."""
-    from src.modeling.extraction import extract
-
-    scan = Scan(id=uuid.uuid4().hex, origin="manual", image_count=0, ocr_lines=[], fields=extract([]))
+    scan = Scan(id=uuid.uuid4().hex, origin="manual", image_count=0, ocr_lines=[], fields=_extract([]))
     return rematch(scan, corrections, scope_verified)
+
+
+_LABEL_PREFIX = re.compile(r"^[^:：#]{1,40}[:：#]\s*")
+
+
+def ocr_line_options(scan: Scan) -> list[dict]:
+    """Mỗi dòng OCR -> polygon, vai trò hiện tại (dòng đang cấp giá trị cho trường nào)
+    và giá trị gợi ý nếu người dùng chọn điền dòng đó vào từng trường."""
+    from src.preprocessing.vifoodlabel_preprocessing import classify_date
+
+    roles: dict[int, list[str]] = {}
+    for key, f in scan.fields.items():
+        for c in f.get("candidates") or []:
+            if isinstance(c.get("line_index"), int):
+                roles.setdefault(c["line_index"], []).append(key)
+    suggested = set((scan.fields.get("product_name") or {}).get("suggestions") or [])
+
+    out = []
+    for i, line in enumerate(scan.ocr_lines):
+        text = str(line.get("text", "")).strip()
+        parsed = _extract([line])
+        stripped = _LABEL_PREFIX.sub("", text).strip() or text
+        fill = {}
+        for key in FILLABLE_FIELDS:
+            value = (parsed.get(key) or {}).get("value") or ""
+            if not value:
+                value = classify_date(stripped)[0] if key in ("manufacture_date", "expiry_date") else stripped
+            fill[key] = value
+        poly = line.get("polygon") or []
+        try:
+            points = " ".join(f"{float(x):.1f},{float(y):.1f}" for x, y in poly)
+        except (TypeError, ValueError):
+            points = ""
+        out.append({
+            "index": i,
+            "image_index": int(line.get("image_index", 0) or 0),
+            "text": text,
+            "confidence": line.get("confidence"),
+            "points": points,
+            "roles": roles.get(i, []),
+            "suggested": text in suggested,
+            "fill": fill,
+        })
+    return out

@@ -187,3 +187,13 @@ def evidence_view(row: dict) -> dict:
         "name_similarity": f"{float(similarity) * 100:.0f}%" if similarity not in (None, "") else "",
         "batch_edit_distance": "" if distance in (None, "") else str(distance),
     }
+
+
+FIELD_SHORT_LABELS = {
+    "product_name": "Tên",
+    "batch_number": "Số lô",
+    "manufacture_date": "NSX",
+    "expiry_date": "HSD",
+    "package_size": "Quy cách",
+    "manufacturer": "Nhà SX",
+}

@@ -1,0 +1,94 @@
+"""A1–A4: ảnh xem trước + khung OCR, chọn mã lô gần giống, chụp thêm ảnh, gợi ý theo trường."""
+
+import io
+import json
+import re
+
+from django.core.cache import cache
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import Client
+from django.urls import reverse
+from PIL import Image
+
+from scanner import services
+
+NAN_NAME = "Nestlé NAN OPTIPRO PLUS 2 800g"
+POLY_NAME = [[10, 10], [300, 10], [300, 40], [10, 40]]
+POLY_LOT = [[10, 60], [200, 60], [200, 90], [10, 90]]
+POLY_HSD = [[10, 100], [200, 100], [200, 130], [10, 130]]
+
+
+def upload_file(size=(400, 300), fmt="PNG", exif_orientation=None, name="a.png"):
+    buf = io.BytesIO()
+    im = Image.new("RGB", size, (230, 230, 230))
+    if exif_orientation:
+        exif = Image.Exif()
+        exif[0x0112] = exif_orientation
+        im.save(buf, "JPEG", exif=exif)
+        fmt, name = "JPEG", "a.jpg"
+    else:
+        im.save(buf, fmt)
+    return SimpleUploadedFile(name, buf.getvalue(), content_type=f"image/{fmt.lower()}")
+
+
+def start(client, files=None) -> str:
+    resp = client.post(reverse("scanner:upload"), {"images": files or [upload_file()]})
+    assert resp.status_code == 302, resp.content.decode()[:500]
+    return re.search(r"/kiem-tra/([0-9a-f]{32})/", resp["Location"]).group(1)
+
+
+def verify_html(client, scan_id) -> str:
+    resp = client.get(reverse("scanner:verify", args=[scan_id]))
+    assert resp.status_code == 200
+    return resp.content.decode()
+
+
+# --------------------------------------------------------------------------- A1: xem trước + quyền
+
+
+def test_preview_is_small_jpeg_no_store_and_exif_rotated(client):
+    scan_id = start(client, [upload_file((2000, 1000)), upload_file((200, 100), exif_orientation=6)])
+    for index, expected in ((0, (1280, 640)), (1, (100, 200))):
+        resp = client.get(reverse("scanner:preview", args=[scan_id, index]))
+        assert resp.status_code == 200 and resp["Content-Type"] == "image/jpeg"
+        assert "no-store" in resp["Cache-Control"]
+        assert Image.open(io.BytesIO(resp.content)).size == expected
+    scan = services.get_scan(scan_id)
+    assert scan.images[1].ocr_size == (100, 200)  # hệ tọa độ polygon = ảnh đã xoay
+
+
+def test_preview_and_scan_pages_are_private_to_session(client):
+    scan_id = start(client)
+    other = Client()
+    assert other.get(reverse("scanner:preview", args=[scan_id, 0])).status_code == 404
+    assert other.get(reverse("scanner:verify", args=[scan_id])).status_code == 404
+    assert other.get(reverse("scanner:result", args=[scan_id])).status_code == 404
+
+
+def test_preview_expired_or_missing_index_is_404(client):
+    scan_id = start(client)
+    assert client.get(reverse("scanner:preview", args=[scan_id, 1])).status_code == 404
+    cache.clear()  # hết TTL
+    assert client.get(reverse("scanner:preview", args=[scan_id, 0])).status_code == 404
+    assert client.get(reverse("scanner:verify", args=[scan_id])).status_code == 404
+
+
+def test_overlay_polygons_roles_and_fill_values(client, fake_engine):
+    fake_engine.lines = [
+        {"text": f"Tên sản phẩm: {NAN_NAME}", "confidence": .9, "polygon": POLY_NAME},
+        {"text": "LOT: 51700017C2", "confidence": .9, "polygon": POLY_LOT},
+        {"text": "HSD: 09/06/2027", "confidence": .9, "polygon": POLY_HSD},
+    ]
+    scan_id = start(client)
+    html = verify_html(client, scan_id)
+    assert 'viewBox="0 0 400 300"' in html
+    assert re.search(r'<polygon class="rl-box rl-box--batch_number" points="10\.0,60\.0 200\.0,60\.0', html)
+    assert 'class="rl-box rl-box--product_name"' in html and 'class="rl-box rl-box--expiry_date"' in html
+    fills = json.loads(re.search(r'<script id="rl-line-fill" type="application/json">(.*?)</script>', html, re.S).group(1))
+    assert fills["1"]["batch_number"] == "51700017C2"
+    assert fills["2"]["expiry_date"] == "2027-06-09"
+    assert fills["0"]["product_name"] == NAN_NAME
+    assert "data-toggle-boxes" in html
+    # Ô xác nhận vẫn không tick sẵn
+    for name in ("confirm_product_name", "confirm_batch_number", "confirm_scope"):
+        assert "checked" not in re.search(rf'<input[^>]*name="{name}"[^>]*>', html).group(0)

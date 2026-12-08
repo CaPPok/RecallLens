@@ -151,8 +151,9 @@ def test_unknown_or_expired_scan_returns_404(client):
     assert client.get(reverse("scanner:verify", args=["0" * 32])).status_code == 404
 
 
-def test_scan_cache_holds_no_image_data(client):
+def test_scan_cache_holds_only_small_previews(client):
     scan_id = start_scan(client)
     scan = services.get_scan(scan_id)
-    assert scan.image_count == 1
-    assert not any(isinstance(v, (bytes, bytearray)) for v in vars(scan).values())
+    assert scan.image_count == 1 and len(scan.images) == 1
+    assert not any(isinstance(v, (bytes, bytearray)) for v in vars(scan).values())  # không giữ ảnh gốc
+    assert scan.images[0].preview[:2] == b"\xff\xd8"  # chỉ bản xem trước JPEG
