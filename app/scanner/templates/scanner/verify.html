@@ -71,6 +71,28 @@
 </section>
 {% endif %}
 
+{% if batch_choices %}
+<section class="rl-card rl-choice" id="rl-batch-choice" aria-labelledby="rl-choice-title">
+  <h2 class="rl-card__title" id="rl-choice-title">
+    {% if batch_current %}Mã lô trên hộp là <code class="rl-code">{% for ch, diff in batch_current_diff %}{% if diff %}<mark>{{ ch }}</mark>{% else %}{{ ch }}{% endif %}{% endfor %}</code>
+    hay {% for v in batch_choice_values %}<code class="rl-code">{{ v }}</code>{% if not forloop.last %}{% if forloop.revcounter == 2 %} hay {% else %}, {% endif %}{% endif %}{% endfor %}?
+    {% else %}Mã lô trên hộp có phải một trong các mã dưới đây?{% endif %}
+  </h2>
+  <p class="small text-body-secondary">Dữ liệu có hồ sơ với mã gần giống. Nhìn kỹ bao bì rồi chọn; ký tự khác nhau được tô nổi. Chọn xong vẫn cần tự tick xác nhận số lô.</p>
+  <div class="rl-choice__list">
+    {% for c in batch_choices %}
+    <button type="button" class="rl-choice__btn" data-fill-target="id_batch_number" data-fill-value="{{ c.value }}" data-confirm-target="id_confirm_batch_number">
+      <code class="rl-code rl-code--lg">{% for ch, diff in c.diff %}{% if diff %}<mark>{{ ch }}</mark>{% else %}{{ ch }}{% endif %}{% endfor %}</code>
+      <span class="rl-choice__meta rl-break">{{ c.product_name }}{% if c.package_size %} · {{ c.package_size }}{% endif %} · {{ c.document_number }}</span>
+    </button>
+    {% endfor %}
+    <button type="button" class="rl-choice__btn rl-choice__btn--none" data-focus-target="id_batch_number" data-confirm-target="id_confirm_batch_number">
+      Không có mã nào khớp, nhập tay
+    </button>
+  </div>
+</section>
+{% endif %}
+
 <form method="post" class="rl-card" data-busy novalidate id="rl-verify-form">
   {% csrf_token %}
   {% include "scanner/_field_rows.html" %}

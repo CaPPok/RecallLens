@@ -92,3 +92,25 @@ def test_overlay_polygons_roles_and_fill_values(client, fake_engine):
     # Ô xác nhận vẫn không tick sẵn
     for name in ("confirm_product_name", "confirm_batch_number", "confirm_scope"):
         assert "checked" not in re.search(rf'<input[^>]*name="{name}"[^>]*>', html).group(0)
+
+
+# --------------------------------------------------------------------------- A2: chọn mã lô gần giống
+
+
+def test_near_batch_choices_are_buttons_that_do_not_confirm(client):
+    resp = client.post(reverse("scanner:manual"), {
+        "product_name": NAN_NAME, "batch_number": "51700017C9",
+        "confirm_product_name": "on", "confirm_batch_number": "on"})
+    scan_id = re.search(r"/kiem-tra/([0-9a-f]{32})/", resp["Location"]).group(1)
+    result = client.get(resp["Location"]).content.decode()
+    assert 'data-status="UNCERTAIN"' in result and "#rl-batch-choice" in result
+
+    html = verify_html(client, scan_id)
+    section = re.search(r'<section class="rl-card rl-choice".*?</section>', html, re.S).group(0)
+    assert "Mã lô trên hộp là" in section and "51700017C<mark>9</mark>" in section
+    buttons = re.findall(r"<button[^>]*>", section)
+    assert buttons and all('type="button"' in b for b in buttons)  # không tự gửi form
+    assert 'data-fill-value="51700017C2"' in section and 'data-confirm-target="id_confirm_batch_number"' in section
+    assert "51700017C<mark>2</mark>" in section
+    assert "nhập tay" in section
+    assert "checked" not in re.search(r'<input[^>]*name="confirm_batch_number"[^>]*>', html).group(0)

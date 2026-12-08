@@ -192,6 +192,17 @@ form[aria-busy="true"] .rl-idle-label { display: none; }
 .rl-line-picker__buttons { display: flex; flex-wrap: wrap; gap: var(--rl-space-2); }
 .rl-line-picker__buttons .btn { min-width: 4.5rem; }
 
+/* ---------------------------------------------------------------- Chọn mã lô (A2) */
+.rl-code { font-family: var(--rl-font-mono); background: var(--rl-surface-alt); border: 1px solid var(--rl-border); border-radius: 4px; padding: 0 .3em; color: var(--rl-text); letter-spacing: .04em; overflow-wrap: anywhere; }
+.rl-code mark { background: #fec84b; color: #101828; padding: 0 1px; border-radius: 2px; text-decoration: underline; text-underline-offset: 2px; }
+.rl-code--lg { font-size: 1.25rem; font-weight: 700; }
+.rl-choice { border-color: var(--rl-uncertain-border); }
+.rl-choice__list { display: grid; gap: var(--rl-space-2); }
+.rl-choice__btn { display: flex; flex-direction: column; align-items: flex-start; gap: var(--rl-space-1); width: 100%; min-height: var(--rl-tap); text-align: left; padding: var(--rl-space-3); border: 1px solid var(--rl-primary); border-radius: var(--rl-radius-sm); background: var(--rl-surface); color: var(--rl-text); }
+.rl-choice__btn:active, .rl-choice__btn:focus-visible { background: color-mix(in srgb, var(--rl-primary) 8%, var(--rl-surface)); }
+.rl-choice__btn--none { border-style: dashed; color: var(--rl-primary); font-weight: 600; }
+.rl-choice__meta { font-size: var(--rl-text-sm); color: var(--rl-text-muted); }
+
 @media (min-width: 576px) {
   .rl-ocr__images { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

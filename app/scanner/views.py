@@ -147,6 +147,19 @@ def _ocr_view(scan) -> dict:
     }
 
 
+def _choice_context(scan) -> dict:
+    """Câu hỏi chọn mã lô khi kết quả UNCERTAIN có ứng viên gần giống (A2)."""
+    if not scan.decision or scan.decision.get("status") != "UNCERTAIN":
+        return {}
+    current = str(scan.query.get("batch_number") or "")
+    choices = P.batch_choices(current, scan.candidates)
+    if not choices:
+        return {}
+    return {"batch_choices": choices, "batch_current": current,
+            "batch_current_diff": choices[0]["current_diff"] if current else [],
+            "batch_choice_values": list(dict.fromkeys(c["value"] for c in choices))}
+
+
 @require_http_methods(["GET", "POST"])
 def verify(request, scan_id: str):
     scan = _owned_scan(request, scan_id)
@@ -155,7 +168,7 @@ def verify(request, scan_id: str):
     form_cls = ManualLookupForm if scan.origin == "manual" else VerificationForm
     kwargs = {} if scan.origin == "manual" else {"ocr_fields": scan.fields}
     ctx = _base_context("scan" if scan.origin == "ocr" else "lookup", scan=scan,
-                        **_ocr_view(scan))
+                        **_ocr_view(scan), **_choice_context(scan))
 
     if request.method == "POST":
         form = form_cls(request.POST, **kwargs)
@@ -213,6 +226,7 @@ def result(request, scan_id: str):
         fields_to_check=P.fields_to_check(decision.get("reason")),
         evidence=[P.evidence_view(r) for r in scan.evidence],
         candidates=[P.evidence_view(r) for r in candidates],
+        has_batch_choices=bool(_choice_context(scan)),
         used_values=_used_values(scan),
         disclaimer=P.disclaimer(scan.snapshot),
         snapshot_label=P.format_date(scan.snapshot),

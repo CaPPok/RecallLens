@@ -197,3 +197,43 @@ FIELD_SHORT_LABELS = {
     "package_size": "Quy cách",
     "manufacturer": "Nhà SX",
 }
+
+
+# --------------------------------------------------------------------------- Ứng viên số lô (A2)
+
+
+def char_diff(a: str, b: str) -> tuple[list[tuple[str, bool]], list[tuple[str, bool]]]:
+    """Đánh dấu ký tự khác nhau giữa hai mã: trả (phần của a, phần của b), mỗi phần là
+    list (ký tự, khác_nhau). Không chuẩn hóa O/0, I/1: đó chính là chỗ cần người dùng nhìn."""
+    from difflib import SequenceMatcher
+
+    left, right = [], []
+    for tag, i1, i2, j1, j2 in SequenceMatcher(None, a, b, autojunk=False).get_opcodes():
+        left += [(ch, tag != "equal") for ch in a[i1:i2]]
+        right += [(ch, tag != "equal") for ch in b[j1:j2]]
+    return left, right
+
+
+def batch_choices(current: str, candidates: list[dict], limit: int = 6) -> list[dict]:
+    """Ứng viên có số lô khác mã hiện tại -> lựa chọn hiển thị dạng nút."""
+    current = current or ""
+    out, seen = [], set()
+    for c in candidates:
+        value = c.get("batch_number") or ""
+        key = (value, c.get("record_id"))
+        if not value or value == current or key in seen:
+            continue
+        seen.add(key)
+        mine, theirs = char_diff(current, value)
+        out.append({
+            "value": value,
+            "diff": theirs,
+            "current_diff": mine,
+            "product_name": c.get("product_name", ""),
+            "package_size": c.get("package_size", ""),
+            "document_number": c.get("document_number", "") or "không nêu số",
+            "record_id": c.get("record_id", ""),
+        })
+        if len(out) >= limit:
+            break
+    return out
