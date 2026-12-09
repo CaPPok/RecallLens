@@ -79,7 +79,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 
 ## 09/12 (Thứ Tư)
 
-### [ ] T3.02 · Django skeleton — Tây · Hạn 09/12 08:30
+### [x] T3.02 · Django skeleton — Tây · Hạn 09/12 08:30
 - Phụ thuộc: T2.01. Đọc trước: AGENTS.md mục 4–6, `docs/ENV.md`.
 - Việc:
   1. Cài gói đã chốt (`django`, `python-dotenv`, `pillow`, `pytest`, `pytest-django`, gói engine theo `docs/ENV.md`) và pin vào `requirements.txt` bằng đúng phiên bản đã chạy được.
@@ -133,7 +133,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 - Nghiệm thu: lệnh sau in `[]`:
   `python -c "import pathlib as p;t=open('artifacts/README.md',encoding='utf-8').read();print([f.name for d in ('artifacts/figures','artifacts/metrics') for f in p.Path(d).glob('*') if f.is_file() and f.name not in t])"`
 
-### [ ] T3.03 · Schema dữ liệu, models, import dry-run — Tây · Hạn 09/12 12:00
+### [~] T3.03 · Schema dữ liệu, models, import dry-run — Tây · Hạn 09/12 12:00
 - Phụ thuộc: T3.02. Đọc trước: `data/processed/*.csv` (header và vài dòng), `docs/APP_INTEGRATION.md` v0.2 (mục 5, 5.1, 8.3).
 - Việc:
   1. Đọc header ba tệp `recall_batch_clean.csv`, `recall_batch_review.csv`, `recall_supplement.csv` (đọc `dtype=str`). Ghi `docs/DATA_SCHEMA.md`: tên cột, ý nghĩa, ví dụ không chứa dữ liệu cá nhân, cột nào là định danh nguồn ổn định. Không xác định được định danh ổn định thì DỪNG và hỏi; không tự tạo khóa từ tên + mã lô.
@@ -148,6 +148,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 ### [ ] T1.03 · Bộ CSV kiểm thử import — Hội · Hạn 09/12 15:00
 - Phụ thuộc: T3.03 (cần `docs/DATA_SCHEMA.md`). Đọc trước: `docs/DATA_SCHEMA.md`.
 - Việc: tạo `data/test_fixtures/import/<kịch bản>/` với ba tệp đúng tên chuẩn (`recall_batch_clean.csv`, `recall_batch_review.csv`, `recall_supplement.csv`; tệp không dùng chỉ có header). Header copy y hệt tệp thật. Kịch bản: `leading_zero` (lô "0001", "0725"), `duplicates` (trùng định danh nguồn), `bad_rows` (ngày sai, thiếu mã lô, thiếu nguồn; theo hợp đồng v0.2 mục 5.1, thiếu mã lô chỉ là lỗi ở dòng clean `SPECIFIC_BATCH`, dòng supplement `ALL_BATCHES` thiếu mã lô vẫn hợp lệ), `same_name_diff_lot`, `o_vs_0` ("O725" cạnh "0725"). Dữ liệu rõ ràng là giả. Thêm `data/test_fixtures/import/expected.json` (theo kịch bản và theo tệp: số dòng đọc, hợp lệ, trùng, lỗi) và `README.md` mô tả.
+- Ghi chú từ TV3 (Tây): Importer có thêm 2 mã lỗi `derived_error` và `scope_error` (xem `docs/DATA_SCHEMA.md` mục 4.2). Khi sửa cột gốc trong fixture, cần tính lại đúng 8 cột dẫn xuất bị kiểm tra (`product_key`, `batch_key`, `batch_candidate_key`, `manufacturer_key`, `package_key`, `manufacture_date_norm`, `expiry_date_norm`, `notice_date_norm`) để tránh bị loại nhầm bởi `derived_error`; gợi ý tái sử dụng hàm `with_derived()` trong `tests/recalls/recall_fixtures.py`.
 - Nghiệm thu: mỗi CSV có header trùng tệp thật; mọi kịch bản có mục trong `expected.json`; sau T3.03, `python app/manage.py import_recalls --dry-run --data-dir data/test_fixtures/import/<kịch bản>` khớp `expected.json`.
 
 ### [ ] T2.05 · Wrapper engine và adapter CSV — Kim · Hạn 09/12 15:00
@@ -165,7 +166,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 - Việc: trang `/research/` và `/research/data-quality/`: ngày snapshot 06/12/2026; số dòng đếm trực tiếp từ `data/processed/*.csv` lúc chạy (kỳ vọng 227 clean, 11 review, 48 supplement gồm 47 toàn sản phẩm và 1 có điều kiện); mô tả tiền xử lý. Nguồn mô tả tiền xử lý là báo cáo DSC hoặc notebook; không có nguồn thì ghi "chưa có mô tả", không bịa. Mỗi hình có tiêu đề, đơn vị, nguồn.
 - Nghiệm thu: `python -m pytest tests/research -q`; test so số đếm với 227, 11, 48 trên snapshot thật.
 
-### [ ] T3.04 · Import thật và `load_recall_dataset()` v1 — Tây · Hạn 09/12 18:00
+### [~] T3.04 · Import thật và `load_recall_dataset()` v1 — Tây · Hạn 09/12 18:00
 - Phụ thuộc: T3.03, T1.03. Đọc trước: `docs/DATA_SCHEMA.md`.
 - Việc:
   1. `import_recalls` (không `--dry-run`): `transaction.atomic`; upsert theo `record_id` nguồn; tạo hoặc cập nhật `Product`, `RecallNotice`, `RecallRecord`; ghi `ImportRun`. `DatasetState.version` tăng đúng 1 lần, trong cùng transaction, và chỉ khi dữ liệu đối sánh thực sự thay đổi (R6). `--backup` sao chép `db.sqlite3` vào `backups/` trước khi ghi.
@@ -280,6 +281,13 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 | T2.02 + T3.01 | 09/12 07:40 | Đọc chữ ký bằng `inspect.signature`, trích mã state/reason từ `matching.py`, đọc header và đếm dòng `data/processed/*.csv` | `docs/APP_INTEGRATION.md` v0.1: 18 dòng bảng xác minh, 0 ô `?`; 3 trạng thái, 19 mã lý do, 62 cột; `record_id` duy nhất, không trùng giữa ba tệp. Còn chờ: Tây xác nhận mục 5. Không sửa `src/` | bec0f47 |
 | T2.02 + T3.01 | 09/12 | Đọc `data/benchmark/matching_controlled.csv` (split, `source_record_id`, `scope_verified`); `PYTHONPATH=src python -m pytest -q tests/webapp` | v0.2 theo văn bản nhóm. Benchmark: 2.270 ca, split `test` 1.800 ca, chỉ tham chiếu 180 hồ sơ clean (0 review, 0 supplement), mọi ca `scope_verified=True`, nên cần ca bổ sung. `tests/webapp`: 26 passed khi có `src` trên path, xác nhận lỗi chỉ ở `conftest.py` (KI-02). Thêm `docs/KNOWN_ISSUES.md` (KI-01, KI-02). Không sửa `src/` | b8ca9b4 |
 | KI-02 | 09/12 | Sửa `tests/webapp/conftest.py` (`parents[1]` → `parents[2]`); `python -m pytest -q` | 44 passed, thoát 0 (trước đó: 1 error khi thu thập test). Kèm cập nhật mô tả T1.03, T3.03–T3.06, T4.03, T4.05 theo hợp đồng v0.2 (Claude, theo cho phép của Kim) | da6f360 |
+| T3.02 | 09/12 | `python -m pytest tests/test_smoke.py -q` (venv Python 3.12.8, Windows 11; máy này không có 3.14) | `/`, `/research/`, `/admin/login/` trả 200; settings đọc `.env`, `REPO_ROOT` trên `sys.path`, SQLite tại `REPO_ROOT/db.sqlite3`. Chưa commit, chưa push, chưa tag `skeleton-v0`; chưa thử từ clone sạch | 9902bb1 (chưa commit) |
+| T3.03 | 09/12 | `python app/manage.py makemigrations --check`; `migrate`; `import_recalls --dry-run` | Không có thay đổi migration; dry-run: đọc/hợp lệ 227/227, 11/11, 48/48 (48 supplement mã lô rỗng đều hợp lệ), 0 lỗi; `docs/DATA_SCHEMA.md` đã viết | 9902bb1 (chưa commit) |
+| T3.04 | 09/12 | `import_recalls --backup` rồi `import_recalls`; `python -m pytest tests/recalls -q` | Lần 1: tạo 286, version 0 → 1; lần 2: không đổi 286, version giữ 1; `load_recall_dataset()` → 227/11/48, `2026-12-06#1`, 62 khóa `str`, 170/7 mã lô bắt đầu bằng `0`. 24 test TV3 pass (TC07, hợp đồng 8.3: idempotent, `0001`, validation theo nhóm/scope, trùng, rollback, version). Chờ fixture T1.03 để đối chiếu `expected.json` | 9902bb1 (chưa commit) |
+| T3.02–T3.04 | 09/12 | `pip install -r requirements.txt` (venv Python 3.12.8); `python -m pytest -q` | `pip check` không lỗi; 68 passed (44 test cũ + 24 test TV3), thoát 0 | 9902bb1 (chưa commit) |
+| T3.02–T3.04 | 09/12 19:30 | Tạo `.venv` mới bằng Python 3.14.10 (`uv`); `pip check`; `pytest -q`; `manage.py check`; `makemigrations --check`; `import_recalls --dry-run`; `scripts/smoke_env.py` | `pip check` không lỗi; **69 passed** (44 cũ + 25 TV3); `import_recalls --dry-run` 227/11/48, 0 lỗi; `SMOKE: PASS` (OCR đọc `0725`, các lần sau median 0.88 s, model đã tải sẵn trong `.venv`) | 9902bb1 (chưa commit) |
+| T3.02 | 09/12 20:00 | Worktree sạch từ commit skeleton: `migrate`; `runserver` (DEBUG=False, `--insecure`); GET `/`, `/research/`, `/admin/login/`; `python -m pytest -q` | 3 trang trả 200, không lỗi 500; pytest pass trên commit skeleton. Đẩy thẳng `main` và tag `skeleton-v0` (ngoại lệ T3.02). Stub `scanner/__init__.py`, `apps.py` giống hệt nhánh `feature/tv4-scanner` để giảm xung đột | tag `skeleton-v0` |
+| T3.03 + T3.04 | 09/12 20:00 | Đẩy nhánh `feature/tv3-db-admin` (models, migration, `import_recalls`, `repository.py`, `tests/recalls`, `docs/DATA_SCHEMA.md`) | Chờ review (TV1) trước khi merge; T3.04 còn chờ fixture T1.03 để đối chiếu `expected.json` | nhánh `feature/tv3-db-admin` |
 
 ## Blocker đang mở
 
@@ -290,3 +298,4 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 | KI-02 | Cả nhóm | ~~Sửa `conftest.py`~~. Đã sửa 09/12 (44 passed). Còn lại: chỉ định chủ cho `tests/webapp`, `src/recallguard`, `app/streamlit_app.py` trong AGENTS.md mục 3 (nguồn: commit `92ebae9`, Tiên) | 09/12 |
 | T3.03–T3.06 | Tây (TV3) | ~~Cập nhật mô tả task theo hợp đồng v0.2~~. Claude đã cập nhật 09/12 theo cho phép của Kim. Còn lại: Tây đọc lại T3.03–T3.06 và báo nếu có điểm không đồng ý | 09/12 |
 | T4.03, T4.05 | Tiên (TV4) | ~~Cập nhật mô tả task theo hợp đồng v0.2~~. Claude đã cập nhật 09/12 theo cho phép của Kim. Còn lại: Tiên đọc lại T4.03, T4.05 | 09/12 |
+| T1.03 | Hội (TV1) | TV3 báo 2 mã lỗi mới của importer (`derived_error`, `scope_error`): khi tạo fixture cần tính lại 8 cột dẫn xuất (`product_key`, `batch_key`, `batch_candidate_key`, `manufacturer_key`, `package_key`, `manufacture_date_norm`, `expiry_date_norm`, `notice_date_norm`); gợi ý dùng `with_derived()` ở `tests/recalls/recall_fixtures.py` | 09/12 |
