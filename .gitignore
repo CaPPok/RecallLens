@@ -24,6 +24,6 @@ data/external/*
 *.pth
 *.onnx
 .streamlit/secrets.toml
-
+.role
 # Temporary office files
 ~$*
