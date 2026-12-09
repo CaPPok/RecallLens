@@ -65,7 +65,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
   4. Báo kết quả vào nhóm.
 - Nghiệm thu: `python scripts/smoke_env.py` in `SMOKE: PASS` và thoát mã 0; `docs/ENV.md` có phiên bản và lệnh.
 
-### [ ] T2.02 + T3.01 · Chốt hợp đồng ba hàm — Kim, Tây · Hạn 08/12 23:59 (ghi vào tài liệu trước 09/12 09:00)
+### [~] T2.02 + T3.01 · Chốt hợp đồng ba hàm — Kim, Tây · Hạn 08/12 23:59 (ghi vào tài liệu trước 09/12 09:00)
 - Phụ thuộc: không. Đọc trước: `docs/APP_INTEGRATION.md`, `src/modeling/pipeline.py`, `matching.py`, `extraction.py`.
 - Việc:
   1. Kim: đối chiếu bản nháp hợp đồng với code thật; điền bảng "Xác minh với code thật" (chữ ký `analyze_images`, hàm tạo và `match` của `RecallMatcher`, kiểu của `images`, danh sách mã state và mã reason có thật); sửa chỗ nháp lệch với code; nâng tài liệu lên v0.1.
@@ -272,9 +272,11 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 | T2.01 | 09/12 07:10 | `python scripts/smoke_env.py` (venv Python 3.14.0, Windows 11) | `SMOKE: PASS`, thoát 0; mọi gói bắt buộc import được; OCR đọc "0725" trên ảnh tổng hợp; khởi tạo ~1.9 s, OCR ~1.1–1.7 s | 0c73210 (chưa commit) |
 | T2.01 | 09/12 07:12 | `python scripts/smoke_env.py --image <ảnh tổng hợp 4000×3000> --runs 3` | `SMOKE: PASS`; lần đầu 3.27 s, sau 2.62 s. Ảnh bao bì thật: chưa đo (chưa có ảnh) | 0c73210 (chưa commit) |
 | T2.01 | 09/12 07:13 | `python -m pytest -q --ignore=tests/webapp` | 18 passed; `tests/webapp` lỗi import có sẵn (conftest sai đường dẫn `src`), xem `docs/ENV.md` | 0c73210 |
+| T2.02 + T3.01 | 09/12 07:40 | Đọc chữ ký bằng `inspect.signature`, trích mã state/reason từ `matching.py`, đọc header và đếm dòng `data/processed/*.csv` | `docs/APP_INTEGRATION.md` v0.1: 18 dòng bảng xác minh, 0 ô `?`; 3 trạng thái, 19 mã lý do, 62 cột; `record_id` duy nhất, không trùng giữa ba tệp. Còn chờ: Tây xác nhận mục 5, commit. Không sửa `src/` | 0f93bc0 (chưa commit) |
 
 ## Blocker đang mở
 
 | Task | Chờ ai | Cần gì | Ghi lúc |
 | --- | --- | --- | --- |
-| | | | |
+| T2.02 + T3.01 | Tây (TV3) | Xác nhận bằng văn bản mục 5 `docs/APP_INTEGRATION.md` (định dạng `load_recall_dataset()`, 62 cột, DB phải giữ các cột `*_key`, `*_norm`), rồi tích ô xác nhận ở đầu tài liệu | 09/12 07:40 |
+| T2.02 + T3.01 | Cả nhóm | Thống nhất 2 thay đổi so với code cũ: `decide` lấy cờ xác nhận chỉ từ `confirmations`; chốt chặn dòng review không ra `MATCHED` | 09/12 07:40 |
