@@ -3,7 +3,7 @@
 **Phiên bản v0.3** · 09/12/2026 · Chủ tài liệu: Kim (TV2)
 
 - Căn cứ: văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC" (09/12/2026), thống nhất R1–R6, hai thay đổi wrapper và các yêu cầu bổ sung (mục 9).
-- Xác nhận cá nhân: Kim (TV2) ☑ (09/12/2026) · Tây (TV3) ☑ (09/12/2026, Kim tích hộ; Tây chưa tự tích). Mỗi người tự tích sau khi đọc bản v0.2. Không merge module phụ thuộc hợp đồng trước khi cả hai ô được tích.
+- Xác nhận cá nhân: Kim (TV2) ☑ (09/12/2026) · Tây (TV3) ☑ (09/12/2026, Tây đã xác nhận; Kim ghi vào tài liệu). Mỗi người tự tích sau khi đọc bản v0.2. Không merge module phụ thuộc hợp đồng trước khi cả hai ô được tích.
 - v0.3 (T2.03) chỉ bổ sung: chỗ đặt `EngineError` (mục 6) và mock, fixtures (mục 7). Chữ ký, mã trạng thái, mã lý do và R1–R6 không đổi so với v0.2.
 
 Tài liệu này chốt chữ ký ba hàm app dùng: `extract_images`, `decide` (engine, TV2) và `load_recall_dataset` (dữ liệu, TV3). Mọi chi tiết về code hiện có đã đối chiếu với code thật ở git `0f93bc0` (`src/` không đổi từ `0c73210`). Những điểm ghi "v0.2" là hành vi mới của wrapper, chưa có trong code (làm ở T2.03, T2.05).
