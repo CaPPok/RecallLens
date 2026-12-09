@@ -1,42 +1,51 @@
 # APP_INTEGRATION.md — Hợp đồng engine ↔ app
 
-**Phiên bản v0.1** · 09/12/2026 · Chủ tài liệu: Kim (TV2) · Xác nhận: Kim (TV2) ☐, Tây (TV3) ☐ (đánh dấu khi đã xác nhận bằng văn bản trong nhóm)
+**Phiên bản v0.2** · 09/12/2026 · Chủ tài liệu: Kim (TV2)
 
-Tài liệu này chốt chữ ký ba hàm app dùng: `extract_images`, `decide` (engine, TV2) và `load_recall_dataset` (dữ liệu, TV3). Mọi chi tiết dưới đây đã đối chiếu với code thật ở git `0f93bc0`. Không tìm thấy bản nháp trước đó trong repo hay trên nhánh nào, nên v0.1 viết thẳng từ code và từ mô tả task trong `PLAN.md` (T2.05, T3.04).
+- Căn cứ: văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC" (09/12/2026), thống nhất R1–R6, hai thay đổi wrapper và các yêu cầu bổ sung (mục 9).
+- Xác nhận cá nhân: Kim (TV2) ☐ · Tây (TV3) ☐. Mỗi người tự tích sau khi đọc bản v0.2. Không merge module phụ thuộc hợp đồng trước khi cả hai ô được tích.
 
-App chỉ gọi engine qua `app/scanner/engine_client.py` (AGENTS.md mục 6). `src/` không import Django.
+Tài liệu này chốt chữ ký ba hàm app dùng: `extract_images`, `decide` (engine, TV2) và `load_recall_dataset` (dữ liệu, TV3). Mọi chi tiết về code hiện có đã đối chiếu với code thật ở git `0f93bc0` (`src/` không đổi từ `0c73210`). Những điểm ghi "v0.2" là hành vi mới của wrapper, chưa có trong code (làm ở T2.03, T2.05).
+
+## 0. Kiến trúc
+
+- Django + SQLite, Modular Monolith: một tiến trình Django.
+- Không tách FE, BE và AI Service thành các server riêng; không có REST API riêng.
+- Pipeline nghiên cứu DSC trong `src/` giữ nguyên. Lớp tích hợp SSIIC gồm `src/modeling/app_api.py`, `app_api_mock.py` và `csv_dataset.py`.
+- App chỉ gọi engine qua `app/scanner/engine_client.py` (AGENTS.md mục 6). `src/` không import Django.
 
 ## 1. Xác minh với code thật
 
-| Mục | Đề xuất (PLAN.md) | Code thật | Kết luận cho v0.1 |
+| Mục | Đề xuất (PLAN.md) | Code thật | Kết luận |
 | --- | --- | --- | --- |
 | Hàm phân tích hiện có | `analyze_images` | `src/modeling/pipeline.py`: `analyze_images(engine, matcher, images, variant='original', corrections=None, scope_verified=False)` → `{ocr_lines, fields, query, decision}` | Giữ nguyên hành vi (T2.05 có test hồi quy). App không gọi trực tiếp. |
-| Kiểu của `images` | danh sách ảnh | `list[PIL.Image.Image]`. `recognize_image` → `variants()` gọi `ImageOps.exif_transpose(image).convert('RGB')`, nên ảnh phải là đối tượng PIL; không nhận path hay bytes | `extract_images` nhận `list[PIL.Image.Image]`. App tự mở file bằng Pillow (kiểm loại và nội dung ảnh ở Form). |
+| Kiểu của `images` | danh sách ảnh | `list[PIL.Image.Image]`. `recognize_image` → `variants()` gọi `ImageOps.exif_transpose(image).convert('RGB')`, nên ảnh phải là đối tượng PIL; không nhận path hay bytes | `extract_images` nhận `list[PIL.Image.Image]`. App tự mở file bằng Pillow (kiểm loại và nội dung ở Form). |
 | Biến thể ảnh | `variant="original"` | `src/preprocessing/image_preprocessing.py`: `original`, `gray_resize`, `clahe`, `adaptive_threshold` | Mặc định `original`; giá trị khác chỉ để thử nghiệm. |
-| Engine OCR | singleton | `src/modeling/ocr.py`: `RapidEngine(device='cpu')`, chỉ CPU; tạo mới mỗi lần mất ~1,7–2 s (`docs/ENV.md`) | `app_api` tạo lười một lần, dùng lại cho mọi request. |
+| Engine OCR | singleton | `src/modeling/ocr.py`: `RapidEngine(device='cpu')`, chỉ CPU; tạo mới ~1,7–2 s (`docs/ENV.md`) | `app_api` tạo lười một lần, dùng lại cho mọi request. |
 | Hàm tạo `RecallMatcher` | nhận dataset | `src/modeling/matching.py`: `RecallMatcher(clean, review, supplement)`, mỗi đối số là iterable các `dict` theo tên cột CSV; `RecallMatcher.from_root(root)` đọc `data/processed/*.csv` | `decide` dựng matcher từ `dataset["clean"|"review"|"supplement"]`, cache theo `dataset["version"]`. |
 | `RecallMatcher.match` | M2 | `match(query, method='M2')`, `method` ∈ `M0`, `M1`, `M2` | App luôn dùng `M2`. |
-| Cột matcher đọc trên mỗi bản ghi | tên cột CSV | Bắt buộc: `record_id`, `product_key`, `batch_key`, `recall_scope`. Đọc khi có: `manufacturer_key`, `package_key`, `responsible_company`, `manufacture_date_norm`, `expiry_date_norm`. Evidence trả về 16 cột (mục 4.3) | `load_recall_dataset()` phải trả đủ các cột này, kể cả các cột dẫn xuất `*_key`, `*_norm` (mục 5). |
-| Trích xuất trường | `extract_images` → `fields` | `src/modeling/extraction.py`: `extract(lines)` → dict 6 trường; `to_query(fields, corrections=None, scope_verified=False)` → query | `extract_images` = OCR mọi ảnh + `extract`. `decide` = `to_query` + ghi đè cờ từ `confirmations` + `match`. |
-| Cờ xác nhận | `confirmations` do người dùng chọn | `to_query` đặt `identity_verified=True` khi có `corrections["product_name"]`, `batch_verified=True` khi có `corrections["batch_number"]`; `scope_verified` là tham số riêng | **Khác đề xuất.** `decide` lấy ba cờ CHỈ từ `confirmations` (quy tắc 5), không suy ra từ việc người dùng sửa trường. `analyze_images` cũ không đổi. |
-| Mã trạng thái | ba trạng thái | `MATCHED`, `NOT_MATCHED`, `UNCERTAIN` (mỗi nhánh của `match`) | Khớp. |
-| Mã lý do | — | 19 mã, liệt kê ở mục 4.4 (trích tự động từ `matching.py`) | Danh sách chốt cho `app/scanner/messages.py`. |
+| Cột matcher đọc trên mỗi bản ghi | tên cột CSV | Bắt buộc: `record_id`, `product_key`, `batch_key`, `recall_scope`. Đọc khi có: `manufacturer_key`, `package_key`, `responsible_company`, `manufacture_date_norm`, `expiry_date_norm`. Evidence trả về 16 cột (mục 4.3) | `load_recall_dataset()` trả đủ 62 khóa, kể cả cột dẫn xuất `*_key`, `*_norm` (mục 5, R1). |
+| Trích xuất trường | `extract_images` → `fields` | `src/modeling/extraction.py`: `extract(lines)` → dict 6 trường; `to_query(fields, corrections=None, scope_verified=False)` → query | `extract_images` = OCR mọi ảnh + `extract`. `decide` = `to_query` + ghi đè cờ từ `confirmations` + `match` + chốt chặn review. |
+| Cờ xác nhận | `confirmations` do người dùng chọn | `to_query` đặt `identity_verified=True` khi có `corrections["product_name"]`, `batch_verified=True` khi có `corrections["batch_number"]`; `scope_verified` là tham số riêng | **Đã thống nhất (v0.2):** `decide` lấy ba cờ CHỈ từ `confirmations`, không suy ra từ `corrections`. `analyze_images` cũ không đổi. |
+| Nguồn nhập | OCR hoặc nhập tay | `to_query` luôn đặt `input_source='OCR'`; `match` bỏ qua hai bước "xác nhận OCR" khi nguồn khác `OCR` | **v0.2:** `decide(..., *, input_source="OCR")`, keyword-only, nhận `"OCR"` hoặc `"MANUAL"`. Mock và engine thật cùng chữ ký. |
+| Mã trạng thái | ba trạng thái | `MATCHED`, `NOT_MATCHED`, `UNCERTAIN` | Khớp. |
+| Mã lý do | — | 19 mã (mục 4.4, trích tự động từ `matching.py`) | Danh sách chốt cho `app/scanner/messages.py`. |
 | Trạng thái trường | — | `AVAILABLE`, `AMBIGUOUS`, `MISSING`, `REVIEW_UNPARSED`, `SUGGESTED`, `INVALID_DATE`, `REFERENCE_ONLY`, `RELATIVE_DURATION` | Mục 3.2. |
-| Lỗi kỹ thuật | `EngineError(code, message)` | Chưa có. Code hiện ném `RuntimeError` (thiếu gói OCR), `ValueError` (ảnh sai kiểu, sai `method`) | T2.05 thêm `EngineError`; mã ở mục 6. |
-| Quy tắc 6 (review, có điều kiện) | không bao giờ `MATCHED` | Bản ghi `CONDITIONAL` → `UNCERTAIN CONDITIONAL_SCOPE_REVIEW` ✔. Bản ghi review khớp chính xác → `UNCERTAIN SOURCE_REVIEW_REQUIRED` ✔. **Lỗ hổng:** nhánh phạm vi toàn sản phẩm lấy bản ghi từ cả ba nhóm, nên một dòng review có `recall_scope=ALL_BATCHES` có thể ra `MATCHED ALL_BATCHES_SCOPE_VERIFIED`. Snapshot hiện tại: 11/11 dòng review là `SPECIFIC_BATCH` nên chưa xảy ra | `decide` thêm chốt chặn: nếu kết quả `MATCHED` mà evidence có `record_id` thuộc nhóm review thì trả `UNCERTAIN SOURCE_REVIEW_REQUIRED`. Có test ở T2.05. |
-| Ngày snapshot trong kết quả | ngày hoặc phiên bản dữ liệu thật | `matching.SNAPSHOT = '2026-12-06'` cố định trong code | `decide` thêm khóa `dataset_version` lấy từ `dataset["version"]`; UI hiển thị cả hai. |
-| Định dạng `load_recall_dataset()` | dict nhóm + `version` | `RecallMatcher.from_root` đọc CSV bằng `read_csv` (`dtype=str`, `keep_default_na=False`, `utf-8-sig`) rồi `.to_dict('records')` | Mục 5. TV3 xác nhận. |
+| Lỗi kỹ thuật | `EngineError(code, message)` | Chưa có. Code hiện ném `RuntimeError` (thiếu gói OCR), `ValueError` (ảnh sai kiểu, sai `method`) | T2.05 thêm `EngineError` với 6 mã (mục 6), có thêm `DATASET_INVALID` và `DATASET_LOAD_FAILED`. |
+| Quy tắc 6 (review, có điều kiện) | không bao giờ `MATCHED` | `CONDITIONAL` → `UNCERTAIN CONDITIONAL_SCOPE_REVIEW` ✔. Review khớp chính xác → `UNCERTAIN SOURCE_REVIEW_REQUIRED` ✔. **Lỗi gốc:** nhánh phạm vi toàn sản phẩm lấy bản ghi từ cả ba nhóm, nên dòng review có `recall_scope=ALL_BATCHES` có thể ra `MATCHED ALL_BATCHES_SCOPE_VERIFIED`. Snapshot hiện tại: 11/11 dòng review là `SPECIFIC_BATCH`, nên chưa xảy ra | **Đã thống nhất (v0.2):** chốt chặn trong `decide` (mục 4.5), test review `ALL_BATCHES`. Lỗi gốc ghi ở `docs/KNOWN_ISSUES.md`; `matching.py` không sửa. |
+| Ngày snapshot trong kết quả | ngày hoặc phiên bản dữ liệu thật | `matching.SNAPSHOT = '2026-12-06'` cố định | `decide` thêm khóa `dataset_version` từ `dataset["version"]`; UI hiển thị cả hai. |
+| Định dạng `load_recall_dataset()` | dict nhóm + `version` | `RecallMatcher.from_root` đọc CSV bằng `read_csv` (`dtype=str`, `keep_default_na=False`, `utf-8-sig`) rồi `.to_dict('records')` | Mục 5 (R1–R6 đã thống nhất). |
 
 ## 2. Tổng quan luồng
 
 ```
 ảnh (PIL) ──extract_images──► {ocr_lines, fields} ──(người dùng sửa, xác nhận)──►
-decide(fields, corrections, confirmations, dataset) ──► decision {status, reason, evidence, ...}
-                                                ▲
-                       load_recall_dataset() ───┘  (csv: src/modeling/csv_dataset.py · db: app/recalls/repository.py)
+decide(fields, corrections, confirmations, dataset, *, input_source) ──► decision
+                                     ▲
+           load_recall_dataset() ────┘  (csv: src/modeling/csv_dataset.py · db: app/recalls/repository.py)
 ```
 
-Module: `src/modeling/app_api.py` (thật, T2.05) và `src/modeling/app_api_mock.py` (mock, T2.03) có cùng chữ ký.
+Module: `src/modeling/app_api.py` (thật, T2.05) và `src/modeling/app_api_mock.py` (mock, T2.03) có cùng chữ ký, kể cả tham số keyword-only.
 
 ## 3. `extract_images`
 
@@ -46,7 +55,7 @@ def extract_images(images: list[PIL.Image.Image], variant: str = "original") -> 
 
 - Đầu vào: 1–4 ảnh (`RECALLLENS_MAX_IMAGES`), mỗi ảnh ≤ 10 MB (`RECALLLENS_MAX_IMAGE_MB`). Engine kiểm lại, không chỉ dựa vào UI.
 - Đầu ra: `{"ocr_lines": [...], "fields": {...}}`.
-- Lỗi: `EngineError("INVALID_IMAGE" | "OCR_FAILED", ...)`. Không bao giờ trả decision.
+- Lỗi: `EngineError("INVALID_IMAGE" | "OCR_FAILED" | "ARTIFACTS_MISSING", ...)`. Không bao giờ trả decision.
 
 ### 3.1 `ocr_lines`
 
@@ -79,40 +88,46 @@ Sáu khóa: `product_name`, `batch_number`, `manufacture_date`, `expiry_date`, `
 ## 4. `decide`
 
 ```python
-def decide(fields: dict, corrections: dict | None, confirmations: dict, dataset: dict) -> dict
+def decide(fields: dict, corrections: dict | None, confirmations: dict, dataset: dict,
+           *, input_source: str = "OCR") -> dict
 ```
 
 ### 4.1 Đầu vào
 
 - `fields`: lấy nguyên từ `extract_images`, hoặc dựng tay cho tra cứu thủ công (T4.05).
-- `corrections`: `{tên trường: str}`, chỉ gồm trường người dùng đã sửa. Giá trị sửa không được tính là của OCR.
-- `confirmations`: `{"identity_verified": bool, "batch_verified": bool, "scope_verified": bool}`. Chỉ True khi người dùng tích ô sau khi xem văn bản OCR (quy tắc 5); thiếu khóa coi là False.
-- `dataset`: kết quả `load_recall_dataset()` (mục 5).
-- Tùy chọn `input_source`: `"OCR"` (mặc định) hoặc `"MANUAL"` cho `/lookup/`.
+- `corrections`: `{tên trường: str}`, chỉ gồm trường người dùng đã sửa. Giá trị sửa không được tính là của OCR và **không làm bật cờ xác nhận nào**.
+- `confirmations`: `{"identity_verified": bool, "batch_verified": bool, "scope_verified": bool}`. Chỉ True khi người dùng tích ô sau khi xem văn bản OCR (quy tắc 5). Thiếu khóa, hoặc giá trị không phải `True` kiểu bool, đều coi là False.
+- `dataset`: kết quả `load_recall_dataset()` (mục 5). Sai định dạng thì ném `EngineError("DATASET_INVALID")`; cả ba nhóm rỗng thì ném `EngineError("DATASET_EMPTY")`.
+- `input_source` (keyword-only): `"OCR"` (mặc định, luồng quét ảnh) hoặc `"MANUAL"` (`/lookup/`). Giá trị khác là lỗi lập trình: ném `ValueError` và test phải bắt được, không đưa thành decision.
 
 ### 4.2 Query gửi `match`
 
-`decide` dựng query bằng `to_query(fields, corrections, scope_verified)`, rồi ghi đè `identity_verified`, `batch_verified`, `scope_verified` bằng giá trị trong `confirmations`, và đặt `input_source`. Các khóa của query: `input_source`, `market` (`"VN"`), `product_name`, `batch_number`, `manufacture_date`, `expiry_date`, `package_size`, `manufacturer`, `suggested_product_names`, `product_state`, `batch_state`, ba cờ xác nhận.
+`decide` làm theo thứ tự:
+1. Dựng query bằng `to_query(fields, corrections, False)`.
+2. Ghi đè `identity_verified`, `batch_verified`, `scope_verified` bằng giá trị trong `confirmations`.
+3. Đặt `input_source`.
+
+Các khóa của query: `input_source`, `market` (`"VN"`), `product_name`, `batch_number`, `manufacture_date`, `expiry_date`, `package_size`, `manufacturer`, `suggested_product_names`, `product_state`, `batch_state`, ba cờ xác nhận.
 
 ### 4.3 Decision
 
 ```json
 {"method": "M2", "status": "UNCERTAIN", "reason": "VERIFY_OCR_IDENTITY_AND_BATCH",
- "snapshot": "2026-12-06", "dataset_version": "csv-2026-12-06",
+ "snapshot": "2026-12-06", "dataset_version": "csv-2026-12-06", "input_source": "OCR",
  "evidence": [{...}], "candidates": [{...}], "disclaimer": "..."}
 ```
 
 - `evidence`: danh sách bản ghi, mỗi bản ghi 16 khóa: `record_id`, `recall_id`, `product_name`, `batch_number`, `manufacturer`, `responsible_company`, `package_size`, `manufacture_date_norm`, `expiry_date_norm`, `recall_scope`, `geographic_scope`, `document_number`, `source_url`, `source_locator`, `status_as_of_snapshot`, `recall_reason`.
 - `candidates`: tối đa 10 bản ghi gần đúng, có 16 khóa trên cộng `name_similarity` (float) và `batch_edit_distance` (int hoặc null). Ứng viên không bao giờ là bằng chứng khớp.
-- `dataset_version`: khóa mới do `decide` thêm (code hiện chưa có).
-- `disclaimer`: chuỗi tiếng Việt của engine, dạng phủ định. UI dùng thông điệp bắt buộc trong `app/scanner/messages.py`, không hiển thị chuỗi này thay cho thông điệp đó.
+- `dataset_version`, `input_source`: khóa mới do `decide` thêm.
+- `disclaimer`: chuỗi của engine, dạng phủ định. UI dùng thông điệp bắt buộc trong `app/scanner/messages.py`, không dùng chuỗi này thay thế.
 
 ### 4.4 Mã trạng thái và lý do (M2)
 
 | `status` | `reason` | Khi nào |
 | --- | --- | --- |
 | `MATCHED` | `EXACT_IDENTITY_BATCH_SCOPE` | Tên và mã lô khớp chính xác một bản ghi clean, không xung đột thuộc tính, đã xác nhận phạm vi (và tên, lô nếu nguồn là OCR) |
-| `MATCHED` | `ALL_BATCHES_SCOPE_VERIFIED` | Đúng một bản ghi thu hồi toàn sản phẩm, đã xác nhận tên và phạm vi |
+| `MATCHED` | `ALL_BATCHES_SCOPE_VERIFIED` | Đúng một bản ghi thu hồi toàn sản phẩm (không thuộc review, xem mục 4.5), đã xác nhận tên và phạm vi |
 | `NOT_MATCHED` | `VERIFIED_LOT_ABSENT_FROM_SNAPSHOT` | Tên có trong snapshot, mã lô đã xác nhận nhưng không có trong snapshot |
 | `NOT_MATCHED` | `NO_EXACT_RECORD_IN_SNAPSHOT` | Không có bản ghi chính xác, không có ứng viên gần |
 | `UNCERTAIN` | `MISSING_OR_UNVERIFIED_PRODUCT` | Chưa có tên sản phẩm |
@@ -122,7 +137,7 @@ def decide(fields: dict, corrections: dict | None, confirmations: dict, dataset:
 | `UNCERTAIN` | `VERIFY_PRODUCT_AND_LOCAL_SCOPE` | Có bản ghi toàn sản phẩm, chưa xác nhận tên hoặc phạm vi |
 | `UNCERTAIN` | `MULTIPLE_SCOPE_RECORDS` | Nhiều bản ghi toàn sản phẩm cùng tên |
 | `UNCERTAIN` | `MISSING_BATCH` | Thiếu mã lô |
-| `UNCERTAIN` | `SOURCE_REVIEW_REQUIRED` | Khớp bản ghi nhóm review |
+| `UNCERTAIN` | `SOURCE_REVIEW_REQUIRED` | Khớp bản ghi nhóm review, kể cả khi chốt chặn mục 4.5 hạ cấp từ `MATCHED` |
 | `UNCERTAIN` | `ATTRIBUTE_CONFLICT` | Khớp tên và lô nhưng NSX, HSD, nhà sản xuất hoặc quy cách mâu thuẫn |
 | `UNCERTAIN` | `MULTIPLE_EXACT_RECORDS` | Nhiều bản ghi khớp chính xác |
 | `UNCERTAIN` | `VERIFY_NOTICE_SCOPE` | Khớp chính xác, chưa xác nhận phạm vi |
@@ -132,46 +147,123 @@ def decide(fields: dict, corrections: dict | None, confirmations: dict, dataset:
 
 Mã thứ 19, `NAME_ONLY_BASELINE`, chỉ có ở M0 (dùng cho đánh giá); app không gặp mã này.
 
+### 4.5 Chốt chặn hồ sơ review (v0.2)
+
+Sau `match`, nếu `status == "MATCHED"` và `evidence` có ít nhất một `record_id` thuộc `dataset["review"]`, thì `decide` trả `UNCERTAIN` với reason `SOURCE_REVIEW_REQUIRED`. Kết quả giữ nguyên `evidence` và `candidates` để người dùng xem nguồn.
+
+Hồ sơ review không bao giờ là căn cứ cho `MATCHED`, bất kể `recall_scope`. Test bắt buộc: một dòng review có `recall_scope=ALL_BATCHES`, đủ ba cờ xác nhận → `UNCERTAIN SOURCE_REVIEW_REQUIRED`.
+
 ## 5. `load_recall_dataset` (T3.01 · TV3)
 
 ```python
 def load_recall_dataset() -> dict   # {"clean": [...], "review": [...], "supplement": [...], "version": str}
 ```
 
-- Mỗi nhóm là `list[dict]`, mỗi dict có đúng **62 khóa** là tên cột của `data/processed/recall_batch_*.csv` (ba tệp cùng header). Mọi giá trị là `str` (rỗng thay cho null), giống `read_csv(dtype=str, keep_default_na=False)`. Mã lô giữ số 0 đầu (snapshot có 170/227 mã lô clean và 7/11 mã lô review bắt đầu bằng `0`).
-- Cột matcher bắt buộc phải có giá trị đúng như CSV: `record_id`, `product_key`, `batch_key`, `recall_scope`; nên có thêm `manufacturer_key`, `package_key`, `responsible_company`, `manufacture_date_norm`, `expiry_date_norm` và 16 cột evidence. Các cột `*_key`, `*_norm` là cột dẫn xuất do tiền xử lý tạo ra. DB phải lưu chúng, hoặc tính lại bằng đúng `src.utils.data_utils.name_key` / `batch_key`. Không tự viết lại quy tắc chuẩn hóa.
-- `record_id` là định danh nguồn ổn định: duy nhất trong từng tệp và không trùng giữa ba tệp (`VN-B…` cho clean và review, `VN-S…` cho supplement).
-- `recall_scope` trong snapshot: clean và review chỉ có `SPECIFIC_BATCH`; supplement có `ALL_BATCHES` (47 dòng) và `CONDITIONAL` (1 dòng). `batch_key` của supplement luôn rỗng.
-- `version`:
-  - `csv-<snapshot>` cho adapter CSV (`csv-2026-12-06`), theo T2.05;
-  - `<snapshot_label>#<DatasetState.version>` cho DB, theo T3.06.
-  - Engine chỉ so sánh bằng chuỗi, không phân tích cấu trúc.
-- Lọc theo T3.04: `clean` và `supplement` chỉ lấy `is_active=True`; `review` lấy mọi dòng trừ `rejected`.
-- Số dòng snapshot 06/12/2026: clean 227, review 11, supplement 48.
+Định dạng chung cho cả hai adapter: CSV (`src/modeling/csv_dataset.py`, TV2) và DB (`app/recalls/repository.py`, TV3).
 
-Danh sách 62 cột, theo thứ tự trong CSV:
+- **R3 · Khóa và kiểu.** Mỗi nhóm là `list[dict]`, mỗi dict có đúng 62 khóa là tên cột của `data/processed/recall_batch_*.csv` (ba tệp cùng header, danh sách ở cuối mục). Mọi giá trị là `str`, ô thiếu là `""`, không có `None`.
+- **R2 · Mã lô.** `batch_number`, `batch_key` luôn là chuỗi, giữ số 0 đầu. DB không dùng `IntegerField`. Snapshot có 170/227 mã lô clean và 7/11 mã lô review bắt đầu bằng `0`.
+- **R1 · Cột dẫn xuất.** Giữ nguyên các cột `*_key`, `*_norm` từ CSV DSC. Khi thêm hoặc sửa hồ sơ, tính lại bằng đúng logic chuẩn hóa có trong repo (`src/utils/data_utils.py`: `name_key`, `batch_key`, `iso_date`; `src/preprocessing/recall_preprocessing.py`). Không tự viết lại normalization.
+- **R4 · Định danh.** `record_id` nguồn là định danh unique và là khóa upsert khi import. ID Django chỉ dùng nội bộ, không xuất hiện trong dict. Snapshot: `record_id` duy nhất trong từng tệp và không trùng giữa ba tệp (`VN-B…` cho clean và review, `VN-S…` cho supplement).
+- **R5 · Phân nhóm.**
+  - `clean` và `supplement` chỉ lấy dòng đang hoạt động (`is_active`).
+  - `review` lấy mọi dòng chưa `rejected`.
+  - Không tự động chuyển review sang clean.
+  - Hồ sơ review không bao giờ là căn cứ `MATCHED` (mục 4.5).
+- **R6 · Phiên bản.**
+  - `DatasetState.version` là số nguyên tăng dần.
+  - Adapter CSV trả `csv-<snapshot>` (`csv-2026-12-06`); adapter DB trả `<snapshot_label>#<DatasetState.version>`.
+  - Version chỉ đổi khi dữ liệu đối sánh thay đổi thành công, và được cập nhật cùng transaction với thay đổi đó.
+  - Engine cache matcher theo version, so sánh như chuỗi, không phân tích cấu trúc.
+- **Phạm vi trong snapshot.** Clean và review chỉ có `SPECIFIC_BATCH`. Supplement có `ALL_BATCHES` (47 dòng) và `CONDITIONAL` (1 dòng). `batch_key` của supplement luôn rỗng, và điều đó là hợp lệ.
+- **Số dòng snapshot 06/12/2026:** clean 227, review 11, supplement 48.
+
+### 5.1 Yêu cầu với import và Admin (TV3)
+
+- **Validation import** xét theo nhóm (`clean`, `review`, `supplement`) và theo `recall_scope`.
+  - "Thiếu mã lô" chỉ là lỗi với dòng `SPECIFIC_BATCH` thuộc clean.
+  - Không bỏ dòng review, hay dòng `ALL_BATCHES` / `CONDITIONAL`, chỉ vì thiếu mã lô.
+- **Admin** không tự động đưa hồ sơ chưa đủ điều kiện vào clean. Thao tác "Duyệt đưa vào clean" phải:
+  - qua kiểm tra nghiệp vụ (danh sách cụ thể do TV3 chốt ở T3.05, ghi vào `docs/DATA_SCHEMA.md`);
+  - tính lại cột dẫn xuất theo R1;
+  - tăng `DatasetState.version` trong cùng transaction.
+
+### 5.2 Danh sách 62 cột (thứ tự trong CSV)
 
 `record_id`, `recall_id`, `product_name`, `product_category`, `brand`, `package_size`, `batch_number`, `manufacture_date`, `expiry_date`, `date_label`, `manufacturer`, `responsible_company`, `declaration_number`, `declaration_date_raw`, `barcode`, `recall_scope`, `market`, `geographic_scope`, `notice_date`, `notice_month`, `document_number`, `issuing_authority`, `recall_type`, `recall_reason`, `recall_start_date`, `recall_end_date`, `status_as_of_snapshot`, `source_url`, `secondary_source_url`, `source_locator`, `verification_note`, `matching_eligible`, `retrieved_at`, `source_file`, `source_row`, `source_description_raw`, `manufacture_date_raw`, `expiry_date_raw`, `quality_flag`, `source_table`, `product_key`, `batch_key`, `batch_candidate_key`, `manufacturer_key`, `package_key`, `manufacture_date_norm`, `manufacture_date_state`, `expiry_date_norm`, `expiry_date_state`, `notice_date_norm`, `notice_date_state`, `notice_month_norm`, `batch_length`, `batch_pattern`, `leading_zero`, `date_order_issue`, `mfg_after_notice`, `source_eligible`, `duplicate_candidate`, `same_product_batch_multiple_rows`, `preprocessing_review_reason`, `matching_eligible_clean`
 
-Cách lưu từng cột trong DB (model nào, có giữ cột cờ tiền xử lý không) do T3.03 quyết và ghi ở `docs/DATA_SCHEMA.md`. Hợp đồng chỉ yêu cầu dict trả ra có đủ 62 khóa trên.
+Cách lưu các cột trong DB (model nào, bảng nào) do T3.03 quyết và ghi ở `docs/DATA_SCHEMA.md`. Hợp đồng chỉ ràng buộc dict mà hàm trả ra.
 
 ## 6. `EngineError`
 
-`EngineError(code: str, message: str)`, ở `src/modeling/app_api.py` (T2.05). App bắt lỗi này và hiển thị trang lỗi riêng, không bao giờ hiển thị thành một trong ba trạng thái.
+`EngineError(code: str, message: str)`, ở `src/modeling/app_api.py` (T2.05). App bắt lỗi này và hiển thị trang lỗi riêng. Lỗi kỹ thuật **không bao giờ** được chuyển thành `NOT_MATCHED` hay bất kỳ trạng thái nào khác (quy tắc 1).
 
-| `code` | Khi nào |
-| --- | --- |
-| `INVALID_IMAGE` | Ảnh không mở được, sai kiểu, quá 10 MB, hoặc quá 4 ảnh |
-| `OCR_FAILED` | Engine OCR không khởi tạo được hoặc lỗi khi chạy |
-| `DATASET_EMPTY` | Cả ba nhóm rỗng |
-| `ARTIFACTS_MISSING` | Thiếu model hoặc tệp engine cần |
+| `code` | Khi nào | Ai ném |
+| --- | --- | --- |
+| `INVALID_IMAGE` | Ảnh không mở được, sai kiểu, quá 10 MB, hoặc quá 4 ảnh | `extract_images` |
+| `OCR_FAILED` | Engine OCR lỗi khi chạy | `extract_images` |
+| `ARTIFACTS_MISSING` | Thiếu model hoặc tệp engine cần (ví dụ máy offline chưa tải model) | `extract_images`, `decide` |
+| `DATASET_EMPTY` | Dataset đúng định dạng nhưng cả ba nhóm rỗng | `decide` |
+| `DATASET_INVALID` (v0.2) | Dataset sai hợp đồng mục 5: thiếu nhóm hoặc thiếu khóa, giá trị không phải `str`, `version` rỗng, `record_id` trùng | `decide`; kiểm một lần cho mỗi `version` |
+| `DATASET_LOAD_FAILED` (v0.2) | Không đọc được dữ liệu: lỗi IO hoặc CSV hỏng (adapter CSV), lỗi truy vấn DB (adapter DB) | Adapter CSV ném trực tiếp. Với DB: `app/scanner/engine_client.py` (TV4) bọc mọi exception của `recalls.repository.load_recall_dataset()` thành mã này, vì `app/recalls` không import `src.modeling` |
 
 ## 7. Mock và fixtures
 
-Chưa có. T2.03 tạo `src/modeling/app_api_mock.py` (cùng chữ ký mục 3–4, mọi decision có `"mock": true`) và `tests/fixtures/engine/*.json`; khi đó cập nhật mục này.
+Chưa có. T2.03 tạo `src/modeling/app_api_mock.py` với cùng chữ ký mục 3–4, kể cả `*, input_source="OCR"`. Mọi decision mock có `"mock": true`. Fixtures đặt ở `tests/fixtures/engine/*.json`. Khi tạo xong, cập nhật mục này.
 
-## 8. Lịch sử
+## 8. Kiểm thử bắt buộc
+
+Hai loại kiểm thử dưới đây tách riêng file và riêng lệnh chạy: (a) kiểm tra tương đương CSV–DB, (b) kiểm tra hành vi mới của wrapper. Kết quả mới ghi vào thư mục có hậu tố phiên bản; không ghi đè artifacts DSC (quy tắc 8).
+
+### 8.1 Contract test — TV2, `tests/modeling/`
+
+Chạy được trên bất kỳ dict nào do `load_recall_dataset()` trả ra: adapter CSV ở T2.05, adapter DB ở T2.07.
+- Đủ 3 nhóm và `version`; mỗi bản ghi đủ 62 khóa, đúng tên.
+- Mọi giá trị kiểu `str`; ô thiếu là `""`, không có `None`.
+- Mã lô có số 0 đầu được giữ nguyên (đếm khớp 170 clean, 7 review; lô `"0001"` nếu có).
+- `record_id` unique trong và giữa các nhóm.
+- Cột dẫn xuất (`*_key`, `*_norm`) bằng đúng giá trị CSV với cùng `record_id`.
+- Số dòng theo nhóm khớp snapshot (227 / 11 / 48); `recall_scope` đúng nhóm.
+- `version` đúng định dạng của adapter.
+
+### 8.2 Kiểm tra hành vi wrapper — TV2, `tests/modeling/` (file riêng)
+
+- Cờ chỉ lấy từ `confirmations`: có `corrections` nhưng không có `confirmations` thì kết quả không được là `MATCHED`.
+- Chốt chặn review (mục 4.5): dòng review `ALL_BATCHES` đủ cờ → `UNCERTAIN SOURCE_REVIEW_REQUIRED`.
+- `input_source="MANUAL"`; giá trị lạ → `ValueError`.
+- Mỗi mã `EngineError` ở mục 6 có ít nhất một test; dataset hỏng → `DATASET_INVALID`, không bao giờ là `NOT_MATCHED`.
+- Hồi quy `analyze_images` cũ cho cùng kết quả trên 2–3 ca.
+
+### 8.3 Repository và import — TV3, `tests/recalls/`
+
+Import hai lần không nhân đôi; upsert theo `record_id`; mã lô giữ số 0 đầu; validation theo nhóm và `recall_scope` (mục 5.1); version tăng đúng một lần mỗi thay đổi thành công và không tăng khi rollback; duyệt review sang clean qua kiểm tra nghiệp vụ.
+
+### 8.4 Tương đương CSV–DB — T2.07
+
+- **Điều kiện so sánh:** cùng bộ query, cùng phiên bản engine (cùng git SHA), dataset lấy từ CSV và từ DB (snapshot thật đã import).
+- **Bộ ca:**
+  - toàn bộ 1.800 ca split `test` trong `data/benchmark/matching_controlled.csv`;
+  - ca bổ sung cho các nhánh benchmark không phủ: 1.800 ca test chỉ tham chiếu 180 hồ sơ clean, 0 hồ sơ review, 0 hồ sơ supplement, và mọi ca đều `scope_verified=True`.
+  - Ca bổ sung tối thiểu: khớp chính xác dòng review; dòng supplement `ALL_BATCHES` có và không có xác nhận; dòng `CONDITIONAL`; ca thiếu cờ xác nhận.
+- **Tiêu chí:** không có sai lệch nghiệp vụ do nguồn dữ liệu. Với mọi ca, hai bên phải trùng `status`, `reason`, tập `record_id` trong `evidence` và danh sách `record_id` trong `candidates`. Mỗi sai lệch được liệt kê theo `case_id`.
+- **Đầu ra:** `artifacts/metrics/equivalence_csv_db_v1/` (mới).
+
+## 9. Quyết định nhóm 09/12/2026 (tóm tắt)
+
+| Mục | Quyết định |
+| --- | --- |
+| Kiến trúc | Django + SQLite, Modular Monolith; giữ pipeline DSC, thêm lớp tích hợp |
+| R1–R6 | Như mục 5 |
+| Cờ xác nhận | Chỉ từ `confirmations`; `analyze_images` cũ giữ nguyên |
+| Chốt chặn review | Mục 4.5; lỗi gốc ghi ở `docs/KNOWN_ISSUES.md` |
+| Mã lỗi mới | `DATASET_INVALID`, `DATASET_LOAD_FAILED` |
+| `input_source` | Keyword-only, mặc định `OCR`, hỗ trợ `MANUAL`; mock và thật cùng chữ ký |
+| `tests/webapp` | Lỗi import do `conftest.py`; xác định chủ và cách xử lý, không xóa hay bỏ qua test (xem `docs/KNOWN_ISSUES.md`) |
+| Triển khai | Cập nhật tài liệu trước khi sửa code; giữ phạm vi vai; chỉ tick task khi có bằng chứng và SHA; không xác nhận thay người khác |
+
+## 10. Lịch sử
 
 | Phiên bản | Ngày | Thay đổi |
 | --- | --- | --- |
-| v0.1 | 09/12/2026 | Bản đầu, viết từ code tại `0f93bc0` (T2.02 + T3.01). Chờ Tây xác nhận mục 5. |
+| v0.1 | 09/12/2026 | Bản đầu, viết từ code tại `0c73210` (T2.02 + T3.01). |
+| v0.2 | 09/12/2026 | Theo văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC": R1–R6 đã thống nhất (mục 5); `decide` thêm `*, input_source`, cờ chỉ từ `confirmations`, chốt chặn review (mục 4.5); thêm `DATASET_INVALID`, `DATASET_LOAD_FAILED` (mục 6); yêu cầu import và Admin (mục 5.1); kế hoạch kiểm thử (mục 8); mục kiến trúc (mục 0). |
