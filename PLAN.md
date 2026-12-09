@@ -71,8 +71,9 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
   1. Kim: đối chiếu bản nháp hợp đồng với code thật; điền bảng "Xác minh với code thật" (chữ ký `analyze_images`, hàm tạo và `match` của `RecallMatcher`, kiểu của `images`, danh sách mã state và mã reason có thật); sửa chỗ nháp lệch với code; nâng tài liệu lên v0.1.
   2. Tây: xác nhận định dạng `load_recall_dataset()` (danh sách dict đúng tên cột CSV đã xử lý, thêm `version`). Chưa biết tên cột: ghi "chờ T3.03".
   3. Hai người xác nhận bằng văn bản trong nhóm.
+  4. (09/12) Nâng lên v0.2 theo văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC": R1–R6, cờ chỉ từ `confirmations`, chốt chặn review, `DATASET_INVALID`/`DATASET_LOAD_FAILED`, `*, input_source`, kế hoạch kiểm thử. Kim và Tây tự tích ô xác nhận ở đầu tài liệu.
 - Không sửa `src/` ở bước này.
-- Nghiệm thu: bảng xác minh không còn ô `?`; commit chỉ gồm `docs/APP_INTEGRATION.md`.
+- Nghiệm thu: bảng xác minh không còn ô `?`; commit chỉ gồm `docs/APP_INTEGRATION.md`; hai ô xác nhận v0.2 đã tích (do chính Kim và Tây).
 
 ---
 
@@ -96,7 +97,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 - Việc:
   1. Tạo `tests/fixtures/engine/`: `ocr_fields_matched.json`, `decision_matched.json`, `decision_not_matched.json`, `decision_uncertain_0725_o725.json`, `decision_uncertain_missing_batch.json`, `decision_uncertain_review_record.json`, `decision_uncertain_conditional.json`, `engine_error_ocr_failed.json`, `dataset_min.json` (nhóm clean, review, supplement nhỏ, gồm lô "0725" và "0001", `version` = `fixture-1`).
   2. Dữ liệu fixture phải rõ ràng là giả (tên "SẢN PHẨM MẪU A", số văn bản "VB-MẪU-001"); mọi decision mock có `"mock": true`.
-  3. Tạo `src/modeling/app_api_mock.py` với cùng chữ ký `extract_images`, `decide` như hợp đồng. Quy tắc tất định theo `batch_number`: `0725` → MATCHED, `O725` → UNCERTAIN, `9999` → NOT_MATCHED, rỗng → UNCERTAIN thiếu mã, `ERR` → raise `EngineError`.
+  3. Tạo `src/modeling/app_api_mock.py` với cùng chữ ký `extract_images`, `decide` như hợp đồng v0.2, kể cả `decide(..., *, input_source="OCR")` nhận `OCR`/`MANUAL`. `dataset_min.json` đúng hợp đồng mục 5 (đủ 62 khóa, mọi giá trị `str`). Quy tắc tất định theo `batch_number`: `0725` → MATCHED, `O725` → UNCERTAIN, `9999` → NOT_MATCHED, rỗng → UNCERTAIN thiếu mã, `ERR` → raise `EngineError`.
   4. Cập nhật `docs/APP_INTEGRATION.md` (liệt kê fixture thật đã có). Báo nhóm để TV4 và TV1 chạy mock.
 - Nghiệm thu: `python -m pytest tests/modeling/test_fixtures.py -q` pass (test kiểm mỗi fixture đúng schema trong hợp đồng: `status` thuộc ba trạng thái, `batch_number` là `str`, `evidence` đủ khóa).
 
@@ -133,26 +134,30 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
   `python -c "import pathlib as p;t=open('artifacts/README.md',encoding='utf-8').read();print([f.name for d in ('artifacts/figures','artifacts/metrics') for f in p.Path(d).glob('*') if f.is_file() and f.name not in t])"`
 
 ### [ ] T3.03 · Schema dữ liệu, models, import dry-run — Tây · Hạn 09/12 12:00
-- Phụ thuộc: T3.02. Đọc trước: `data/processed/*.csv` (header và vài dòng), `docs/APP_INTEGRATION.md`.
+- Phụ thuộc: T3.02. Đọc trước: `data/processed/*.csv` (header và vài dòng), `docs/APP_INTEGRATION.md` v0.2 (mục 5, 5.1, 8.3).
 - Việc:
   1. Đọc header ba tệp `recall_batch_clean.csv`, `recall_batch_review.csv`, `recall_supplement.csv` (đọc `dtype=str`). Ghi `docs/DATA_SCHEMA.md`: tên cột, ý nghĩa, ví dụ không chứa dữ liệu cá nhân, cột nào là định danh nguồn ổn định. Không xác định được định danh ổn định thì DỪNG và hỏi; không tự tạo khóa từ tên + mã lô.
-  2. `app/recalls/models.py` (đề xuất): `Product`, `RecallNotice`, `RecallRecord` (có `source_group` ∈ clean|review|supplement, `review_status`, `is_active`, `batch_number`, `batch_key` là `CharField`, ngày raw và chuẩn hóa, `recall_scope`, `geographic_scope`, `status_as_of_snapshot`, `version`), `ImportRun`, `DatasetState` (một dòng: `snapshot_label`, `version`, `updated_at`). Mọi cột `RecallMatcher` cần phải có (đối chiếu `DATA_SCHEMA.md`). `record_id` nguồn là unique.
-  3. Migration. Lệnh `import_recalls` (`app/recalls/management/commands/import_recalls.py`) với `--dry-run`, `--data-dir`, `--backup`. Dry-run in, theo từng tệp: số dòng đọc, hợp lệ, trùng, lỗi nguồn, lỗi mã hoặc ngày; không ghi DB.
-- Nghiệm thu: `python app/manage.py makemigrations --check` không báo thay đổi; `python app/manage.py migrate`; `python app/manage.py import_recalls --dry-run` in số dòng đọc khớp số dòng thật của CSV; `python -m pytest tests/recalls -q`.
+  2. `app/recalls/models.py` (đề xuất): `Product`, `RecallNotice`, `RecallRecord` (có `source_group` ∈ clean|review|supplement, `review_status`, `is_active`, `batch_number`, `batch_key` là `CharField`, ngày raw và chuẩn hóa, `recall_scope`, `geographic_scope`, `status_as_of_snapshot`, `version`), `ImportRun`, `DatasetState` (một dòng: `snapshot_label`, `version`, `updated_at`). Mọi cột `RecallMatcher` cần phải có (đối chiếu `DATA_SCHEMA.md`). `record_id` nguồn là unique và là khóa upsert; ID Django chỉ dùng nội bộ (R4). Hợp đồng v0.2:
+     - R1: lưu nguyên các cột dẫn xuất `*_key`, `*_norm` từ CSV; khi thêm hoặc sửa thì tính lại bằng logic có sẵn trong repo (`src/utils/data_utils.py`, `src/preprocessing/recall_preprocessing.py`), không tự viết normalization.
+     - R2: mã lô là `CharField`, không `IntegerField`.
+     - R3: mọi trường văn bản mặc định `""`, không `null`, để `load_recall_dataset()` trả đủ 62 khóa kiểu `str`.
+     - R6: `DatasetState.version` là số nguyên tăng dần.
+  3. Migration. Lệnh `import_recalls` (`app/recalls/management/commands/import_recalls.py`) với `--dry-run`, `--data-dir`, `--backup`. Dry-run in, theo từng tệp: số dòng đọc, hợp lệ, trùng, lỗi nguồn, lỗi mã hoặc ngày; không ghi DB. Validation theo nhóm và `recall_scope` (hợp đồng mục 5.1): "thiếu mã lô" chỉ là lỗi với dòng `SPECIFIC_BATCH` thuộc clean; không bỏ dòng review, hay dòng `ALL_BATCHES`/`CONDITIONAL`, vì thiếu mã lô.
+- Nghiệm thu: `python app/manage.py makemigrations --check` không báo thay đổi; `python app/manage.py migrate`; `python app/manage.py import_recalls --dry-run` in số dòng đọc khớp số dòng thật của CSV, và cả 48 dòng supplement (mã lô rỗng) được tính là hợp lệ; `python -m pytest tests/recalls -q`.
 
 ### [ ] T1.03 · Bộ CSV kiểm thử import — Hội · Hạn 09/12 15:00
 - Phụ thuộc: T3.03 (cần `docs/DATA_SCHEMA.md`). Đọc trước: `docs/DATA_SCHEMA.md`.
-- Việc: tạo `data/test_fixtures/import/<kịch bản>/` với ba tệp đúng tên chuẩn (`recall_batch_clean.csv`, `recall_batch_review.csv`, `recall_supplement.csv`; tệp không dùng chỉ có header). Header copy y hệt tệp thật. Kịch bản: `leading_zero` (lô "0001", "0725"), `duplicates` (trùng định danh nguồn), `bad_rows` (ngày sai, thiếu mã lô, thiếu nguồn), `same_name_diff_lot`, `o_vs_0` ("O725" cạnh "0725"). Dữ liệu rõ ràng là giả. Thêm `data/test_fixtures/import/expected.json` (theo kịch bản và theo tệp: số dòng đọc, hợp lệ, trùng, lỗi) và `README.md` mô tả.
+- Việc: tạo `data/test_fixtures/import/<kịch bản>/` với ba tệp đúng tên chuẩn (`recall_batch_clean.csv`, `recall_batch_review.csv`, `recall_supplement.csv`; tệp không dùng chỉ có header). Header copy y hệt tệp thật. Kịch bản: `leading_zero` (lô "0001", "0725"), `duplicates` (trùng định danh nguồn), `bad_rows` (ngày sai, thiếu mã lô, thiếu nguồn; theo hợp đồng v0.2 mục 5.1, thiếu mã lô chỉ là lỗi ở dòng clean `SPECIFIC_BATCH`, dòng supplement `ALL_BATCHES` thiếu mã lô vẫn hợp lệ), `same_name_diff_lot`, `o_vs_0` ("O725" cạnh "0725"). Dữ liệu rõ ràng là giả. Thêm `data/test_fixtures/import/expected.json` (theo kịch bản và theo tệp: số dòng đọc, hợp lệ, trùng, lỗi) và `README.md` mô tả.
 - Nghiệm thu: mỗi CSV có header trùng tệp thật; mọi kịch bản có mục trong `expected.json`; sau T3.03, `python app/manage.py import_recalls --dry-run --data-dir data/test_fixtures/import/<kịch bản>` khớp `expected.json`.
 
 ### [ ] T2.05 · Wrapper engine và adapter CSV — Kim · Hạn 09/12 15:00
 - Phụ thuộc: T2.02, T2.03. Đọc trước: `docs/APP_INTEGRATION.md`, `src/modeling/pipeline.py`, `matching.py`, `extraction.py`.
 - Việc:
-  1. `src/modeling/app_api.py`: `EngineError(code, message)` với code `INVALID_IMAGE`, `OCR_FAILED`, `DATASET_EMPTY`, `ARTIFACTS_MISSING`; `extract_images(images, variant="original")` → `{ocr_lines, fields}`; `decide(fields, corrections, confirmations, dataset)` → decision. Giữ `analyze_images` cũ nguyên hành vi.
+  1. `src/modeling/app_api.py`: `EngineError(code, message)` với code `INVALID_IMAGE`, `OCR_FAILED`, `ARTIFACTS_MISSING`, `DATASET_EMPTY`, `DATASET_INVALID`, `DATASET_LOAD_FAILED`; `extract_images(images, variant="original")` → `{ocr_lines, fields}`; `decide(fields, corrections, confirmations, dataset, *, input_source="OCR")` → decision. Ba cờ xác nhận chỉ lấy từ `confirmations`; chốt chặn review (hợp đồng v0.2 mục 4.5, KI-01); kiểm dataset một lần mỗi `version` (`DATASET_INVALID`). Giữ `analyze_images` cũ nguyên hành vi.
   2. Engine OCR tạo lười một lần (singleton). `RecallMatcher` cache theo `dataset["version"]`.
   3. Giới hạn tối đa 4 ảnh, mỗi ảnh tối đa 10 MB (kiểm cả ở đây, không chỉ ở UI). Bảo toàn số 0 đầu mã lô. Lỗi kỹ thuật ném `EngineError`, không trả decision.
   4. `src/modeling/csv_dataset.py`: `load_recall_dataset_from_csv(data_dir)` → `{clean, review, supplement, version}` đọc `dtype=str`; `version` dạng `csv-<snapshot>`; không tự đặt snapshot mới.
-  5. Unit test trong `tests/modeling/` dùng fixture T2.03; test hồi quy: `analyze_images` cũ cho cùng kết quả trên 2–3 ca.
+  5. Unit test trong `tests/modeling/` dùng fixture T2.03, tách hai file theo hợp đồng v0.2 mục 8: contract test dataset (8.1, chạy trên adapter CSV) và hành vi wrapper (8.2: cờ chỉ từ `confirmations`, review `ALL_BATCHES` → `UNCERTAIN SOURCE_REVIEW_REQUIRED`, `MANUAL`, mọi mã `EngineError`); test hồi quy: `analyze_images` cũ cho cùng kết quả trên 2–3 ca.
 - Nghiệm thu: `python -m pytest tests/modeling -q` pass.
 
 ### [ ] T1.04 · Research: Data Overview, Data Quality — Hội · Hạn 09/12 18:00
@@ -163,11 +168,11 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 ### [ ] T3.04 · Import thật và `load_recall_dataset()` v1 — Tây · Hạn 09/12 18:00
 - Phụ thuộc: T3.03, T1.03. Đọc trước: `docs/DATA_SCHEMA.md`.
 - Việc:
-  1. `import_recalls` (không `--dry-run`): `transaction.atomic`; upsert theo định danh nguồn; tạo hoặc cập nhật `Product`, `RecallNotice`, `RecallRecord`; ghi `ImportRun`; tăng `DatasetState.version`. `--backup` sao chép `db.sqlite3` vào `backups/` trước khi ghi.
-  2. Rollback toàn bộ khi lỗi nghiêm trọng (thiếu cột bắt buộc, lỗi IO, vi phạm ràng buộc DB). Dòng lỗi mềm (ngày sai, thiếu mã lô, thiếu nguồn) được bỏ qua và ghi vào `ImportRun.errors`.
+  1. `import_recalls` (không `--dry-run`): `transaction.atomic`; upsert theo `record_id` nguồn; tạo hoặc cập nhật `Product`, `RecallNotice`, `RecallRecord`; ghi `ImportRun`. `DatasetState.version` tăng đúng 1 lần, trong cùng transaction, và chỉ khi dữ liệu đối sánh thực sự thay đổi (R6). `--backup` sao chép `db.sqlite3` vào `backups/` trước khi ghi.
+  2. Rollback toàn bộ khi lỗi nghiêm trọng (thiếu cột bắt buộc, lỗi IO, vi phạm ràng buộc DB); khi rollback, version không tăng. Dòng lỗi mềm được bỏ qua và ghi vào `ImportRun.errors`: ngày sai; thiếu nguồn; thiếu mã lô ở dòng `SPECIFIC_BATCH` thuộc clean. Không bỏ dòng review hay dòng `ALL_BATCHES`/`CONDITIONAL` vì thiếu mã lô (hợp đồng mục 5.1).
   3. Nhóm review nhập với `review_status='needs_review'`; không có đường nào đưa dòng review vào nhóm clean khi import.
-  4. `app/recalls/repository.py`: `load_recall_dataset()` → `{clean, review, supplement, version}`: danh sách dict đúng tên cột CSV đã xử lý, mã lô là `str`. `clean` và `supplement` chỉ lấy `is_active=True`; `review` lấy cả nhóm review (trừ `rejected`) vì nhóm này chỉ để yêu cầu xác minh.
-- Nghiệm thu: import hai lần không nhân đôi bản ghi; số bản ghi theo nhóm khớp CSV (kỳ vọng 227, 11, 48); lô "0001" giữ nguyên; file lỗi nghiêm trọng không ghi gì; `python -m pytest tests/recalls -q` (có TC07).
+  4. `app/recalls/repository.py`: `load_recall_dataset()` → `{clean, review, supplement, version}` đúng hợp đồng v0.2 mục 5. Mỗi dict có đủ 62 khóa đúng tên cột CSV, mọi giá trị `str`, ô thiếu là `""`; ID Django không xuất hiện. `clean` và `supplement` chỉ lấy `is_active=True`; `review` lấy cả nhóm review (trừ `rejected`) vì nhóm này chỉ để yêu cầu xác minh.
+- Nghiệm thu: import hai lần không nhân đôi bản ghi và không tăng version lần hai; số bản ghi theo nhóm khớp CSV (kỳ vọng 227, 11, 48); lô "0001" giữ nguyên; cột `*_key`, `*_norm` bằng đúng CSV theo `record_id`; file lỗi nghiêm trọng không ghi gì và không tăng version; `python -m pytest tests/recalls -q` (có TC07 và các ca hợp đồng mục 8.3).
 
 ### [ ] T4.02 · Upload, camera, preview, form xác nhận — Tiên · Hạn 09/12 18:00
 - Phụ thuộc: T4.01, T2.03 (mock). Đọc trước: `docs/APP_INTEGRATION.md`.
@@ -183,7 +188,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 - Phụ thuộc: T4.02, T2.05. Đọc trước: `docs/APP_INTEGRATION.md`.
 - Việc:
   1. `app/scanner/engine_client.py`: nơi duy nhất import `src.modeling`. Chọn engine theo `RECALLLENS_ENGINE` (`real` → `app_api`, `mock` → `app_api_mock`) và dữ liệu theo `RECALLLENS_DATASET` (`csv` → `csv_dataset`, `db` → `recalls.repository`).
-  2. View: gửi ảnh → `extract_images` → trang review; gửi review → ghép `corrections` và `confirmations` từ thao tác người dùng → `decide` → trang kết quả. Bắt `EngineError` và hiển thị trang lỗi riêng.
+  2. View: gửi ảnh → `extract_images` → trang review; gửi review → ghép `corrections` và `confirmations` từ thao tác người dùng → `decide(..., input_source="OCR")` → trang kết quả. Bắt `EngineError` (mọi mã ở hợp đồng v0.2 mục 6) và hiển thị trang lỗi riêng; không bao giờ hiển thị lỗi kỹ thuật thành `NOT_MATCHED`. Với `RECALLLENS_DATASET=db`, `engine_client.py` bọc mọi exception của `recalls.repository.load_recall_dataset()` thành `EngineError("DATASET_LOAD_FAILED")`.
   3. Trang kết quả ở bước này hiển thị thô: status, reason, danh sách evidence.
   4. Thử trên điện thoại thật: `python app/manage.py runserver 0.0.0.0:8000`, thêm IP LAN vào `DJANGO_ALLOWED_HOSTS`, kiểm tra tường lửa.
 - Nghiệm thu (Cổng 1): điện thoại thật qua LAN chụp một ảnh → thấy trường OCR → xác nhận → nhận một trong ba trạng thái; lưu ảnh chụp màn hình vào `docs/evidence/gate1/`; `python -m pytest tests/scanner -q` pass.
@@ -200,19 +205,19 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 - Phụ thuộc: T3.04. Đọc trước: `docs/DATA_SCHEMA.md`.
 - Việc:
   1. Đăng ký `Product`, `RecallNotice`, `RecallRecord`, `ImportRun` trong `app/recalls/admin.py`. `RecallRecord`: `list_display`, `list_filter` (`source_group`, `review_status`, `is_active`, `recall_scope`), `search_fields` (tên sản phẩm, mã lô, số văn bản). `ImportRun` chỉ đọc.
-  2. Nhóm quyền `DataAdmin` (CRUD các model recalls). Action trong Admin: "Vô hiệu hóa" và "Kích hoạt" (đặt `is_active`); "Duyệt đưa vào clean" cho dòng review (đặt `source_group='clean'`, `review_status='approved'`) chỉ cho người có quyền, không kích hoạt dòng mơ hồ.
-  3. Mỗi lần sửa hồ sơ tăng `DatasetState.version` (signal hoặc `save_model`). Nhật ký tối thiểu dùng `LogEntry` có sẵn của Django Admin.
+  2. Nhóm quyền `DataAdmin` (CRUD các model recalls). Action trong Admin: "Vô hiệu hóa" và "Kích hoạt" (đặt `is_active`); "Duyệt đưa vào clean" cho dòng review (đặt `source_group='clean'`, `review_status='approved'`) chỉ cho người có quyền, không kích hoạt dòng mơ hồ. Theo hợp đồng mục 5.1, không có đường tự động nào đưa review vào clean. Thao tác duyệt phải: (a) qua kiểm tra nghiệp vụ (danh sách cụ thể chốt và ghi ở `docs/DATA_SCHEMA.md`, tối thiểu có mã lô, tên, nguồn văn bản và `recall_scope` hợp lệ); (b) tính lại cột dẫn xuất bằng logic có sẵn (R1); (c) tăng version trong cùng transaction. Không đạt thì từ chối và báo lý do.
+  3. Mỗi lần sửa hồ sơ làm thay đổi dữ liệu đối sánh thì tăng `DatasetState.version` trong cùng transaction (signal hoặc `save_model`); sửa thất bại thì không tăng. Nhật ký tối thiểu dùng `LogEntry` có sẵn của Django Admin.
   4. Không đặt mật khẩu mặc định trong repo. README ghi: tạo admin bằng `python app/manage.py createsuperuser`.
 - Nghiệm thu: `python -m pytest tests/recalls tests/accounts -q` (TC08: khách vào `/admin/` bị chuyển tới đăng nhập, khách vẫn vào được `/` và `/lookup/`; sửa hồ sơ làm tăng `version`).
 
 ### [ ] T3.06 · Read service và adapter DB kèm version — Tây · Hạn 10/12 12:00
 - Phụ thuộc: T3.04, T3.05.
-- Việc: trong `app/recalls/repository.py` thêm `list_records(filters, page)` (lọc theo tên, mã lô, nguồn), `get_record(id)`, `get_dataset_state()`; `load_recall_dataset()` trả `version` dạng `<snapshot_label>#<DatasetState.version>`; cache kết quả theo `DatasetState.version` và vô hiệu khi version đổi.
+- Việc: trong `app/recalls/repository.py` thêm `list_records(filters, page)` (lọc theo tên, mã lô, nguồn), `get_record(id)`, `get_dataset_state()`; `load_recall_dataset()` trả `version` dạng `<snapshot_label>#<DatasetState.version>` (R6, `DatasetState.version` là số nguyên); cache kết quả theo `DatasetState.version` và vô hiệu khi version đổi. Dữ liệu trả ra vẫn đúng hợp đồng v0.2 mục 5 (62 khóa, `str`, `""`).
 - Nghiệm thu: test cho thấy sửa một hồ sơ trong Admin thì lần gọi `load_recall_dataset()` kế tiếp trả `version` mới và dữ liệu mới; `python -m pytest tests/recalls -q` pass.
 
 ### [ ] T2.07 · Nối `decide()` với DB thật — Kim · Hạn 10/12 12:00
 - Phụ thuộc: T3.06. Đọc trước: `app/recalls/repository.py`.
-- Việc: chạy engine với `RECALLLENS_DATASET=db`. Hồi quy: cùng bộ truy vấn fixture cho kết quả giống nhau giữa dataset CSV và dataset DB. Test: dòng thuộc nhóm review → `UNCERTAIN`, không bao giờ `MATCHED`; hồ sơ có điều kiện → yêu cầu xác minh; DB rỗng → `EngineError(DATASET_EMPTY)`; thiếu artifacts → `EngineError(ARTIFACTS_MISSING)`; `version` đổi → matcher dựng lại.
+- Việc: chạy engine với `RECALLLENS_DATASET=db`. Chạy contract test 8.1 trên adapter DB. Tương đương CSV–DB theo hợp đồng v0.2 mục 8.4 (file test riêng, tách khỏi test hành vi wrapper): cùng git SHA engine, 1.800 ca split `test` của `data/benchmark/matching_controlled.csv` cộng ca bổ sung review, supplement `ALL_BATCHES`/`CONDITIONAL` và thiếu cờ; so `status`, `reason`, `record_id` của `evidence` và `candidates`; kết quả ghi `artifacts/metrics/equivalence_csv_db_v1/`; nghiệm thu khi 0 sai lệch. Test: dòng thuộc nhóm review → `UNCERTAIN`, không bao giờ `MATCHED`; hồ sơ có điều kiện → yêu cầu xác minh; DB rỗng → `EngineError(DATASET_EMPTY)`; thiếu artifacts → `EngineError(ARTIFACTS_MISSING)`; `version` đổi → matcher dựng lại.
 - Nghiệm thu: `python -m pytest tests/modeling -q` pass (có TC02–TC04 và TC06 trên dữ liệu DB).
 
 ### [ ] T4.04 · Trang kết quả hoàn chỉnh — Tiên · Hạn 10/12 12:00
@@ -238,7 +243,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 - Phụ thuộc: T3.06, T4.03. Đọc trước: `app/recalls/repository.py`.
 - Việc:
   1. Trang chủ: hướng dẫn ba bước, phạm vi snapshot (ngày và số dòng lấy từ dataset thật), nguồn.
-  2. `/lookup/`: nhập tên và mã lô, tạo query với `input_source="MANUAL"`, ba ô xác nhận do người dùng chọn, gọi `decide` cùng quy tắc M2, dùng chung trang kết quả.
+  2. `/lookup/`: nhập tên và mã lô, ba ô xác nhận do người dùng chọn, gọi `decide(fields, corrections, confirmations, dataset, input_source="MANUAL")` (tham số keyword-only, hợp đồng v0.2 mục 4) cùng quy tắc M2, dùng chung trang kết quả.
   3. `/catalog/` (tìm và lọc theo tên, mã lô, nguồn) và `/catalog/<id>/` qua read service của Tây.
 - Nghiệm thu: `python -m pytest tests/scanner -q` (TC05: nhập tay và sửa trường không chạy lại OCR); mở PR trước 17:00.
 
@@ -272,11 +277,16 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 | T2.01 | 09/12 07:10 | `python scripts/smoke_env.py` (venv Python 3.14.0, Windows 11) | `SMOKE: PASS`, thoát 0; mọi gói bắt buộc import được; OCR đọc "0725" trên ảnh tổng hợp; khởi tạo ~1.9 s, OCR ~1.1–1.7 s | 0c73210 (chưa commit) |
 | T2.01 | 09/12 07:12 | `python scripts/smoke_env.py --image <ảnh tổng hợp 4000×3000> --runs 3` | `SMOKE: PASS`; lần đầu 3.27 s, sau 2.62 s. Ảnh bao bì thật: chưa đo (chưa có ảnh) | 0c73210 (chưa commit) |
 | T2.01 | 09/12 07:13 | `python -m pytest -q --ignore=tests/webapp` | 18 passed; `tests/webapp` lỗi import có sẵn (conftest sai đường dẫn `src`), xem `docs/ENV.md` | 0c73210 |
-| T2.02 + T3.01 | 09/12 07:40 | Đọc chữ ký bằng `inspect.signature`, trích mã state/reason từ `matching.py`, đọc header và đếm dòng `data/processed/*.csv` | `docs/APP_INTEGRATION.md` v0.1: 18 dòng bảng xác minh, 0 ô `?`; 3 trạng thái, 19 mã lý do, 62 cột; `record_id` duy nhất, không trùng giữa ba tệp. Còn chờ: Tây xác nhận mục 5, commit. Không sửa `src/` | 0f93bc0 (chưa commit) |
+| T2.02 + T3.01 | 09/12 07:40 | Đọc chữ ký bằng `inspect.signature`, trích mã state/reason từ `matching.py`, đọc header và đếm dòng `data/processed/*.csv` | `docs/APP_INTEGRATION.md` v0.1: 18 dòng bảng xác minh, 0 ô `?`; 3 trạng thái, 19 mã lý do, 62 cột; `record_id` duy nhất, không trùng giữa ba tệp. Còn chờ: Tây xác nhận mục 5. Không sửa `src/` | 7577ccc |
+| T2.02 + T3.01 | 09/12 | Đọc `data/benchmark/matching_controlled.csv` (split, `source_record_id`, `scope_verified`); `PYTHONPATH=src python -m pytest -q tests/webapp` | v0.2 theo văn bản nhóm. Benchmark: 2.270 ca, split `test` 1.800 ca, chỉ tham chiếu 180 hồ sơ clean (0 review, 0 supplement), mọi ca `scope_verified=True`, nên cần ca bổ sung. `tests/webapp`: 26 passed khi có `src` trên path, xác nhận lỗi chỉ ở `conftest.py` (KI-02). Thêm `docs/KNOWN_ISSUES.md` (KI-01, KI-02). Không sửa `src/` | 7d2d2f9 (chưa commit) |
+| KI-02 | 09/12 | Sửa `tests/webapp/conftest.py` (`parents[1]` → `parents[2]`); `python -m pytest -q` | 44 passed, thoát 0 (trước đó: 1 error khi thu thập test). Kèm cập nhật mô tả T1.03, T3.03–T3.06, T4.03, T4.05 theo hợp đồng v0.2 (Claude, theo cho phép của Kim) | 7d2d2f9 (chưa commit) |
 
 ## Blocker đang mở
 
 | Task | Chờ ai | Cần gì | Ghi lúc |
 | --- | --- | --- | --- |
-| T2.02 + T3.01 | Tây (TV3) | Xác nhận bằng văn bản mục 5 `docs/APP_INTEGRATION.md` (định dạng `load_recall_dataset()`, 62 cột, DB phải giữ các cột `*_key`, `*_norm`), rồi tích ô xác nhận ở đầu tài liệu | 09/12 07:40 |
-| T2.02 + T3.01 | Cả nhóm | Thống nhất 2 thay đổi so với code cũ: `decide` lấy cờ xác nhận chỉ từ `confirmations`; chốt chặn dòng review không ra `MATCHED` | 09/12 07:40 |
+| T2.02 + T3.01 | Kim (TV2), Tây (TV3) | Đọc `docs/APP_INTEGRATION.md` v0.2 và tự tích ô xác nhận ở đầu tài liệu. Chưa tích thì chưa merge module phụ thuộc hợp đồng | 09/12 (cập nhật cho v0.2) |
+| T2.02 + T3.01 | Cả nhóm | ~~Thống nhất 2 thay đổi so với code cũ~~. Đã giải quyết 09/12 bằng văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC" mục 3 | 09/12 07:40 |
+| KI-02 | Cả nhóm | ~~Sửa `conftest.py`~~. Đã sửa 09/12 (44 passed). Còn lại: chỉ định chủ cho `tests/webapp`, `src/recallguard`, `app/streamlit_app.py` trong AGENTS.md mục 3 (nguồn: commit `92ebae9`, Tiên) | 09/12 |
+| T3.03–T3.06 | Tây (TV3) | ~~Cập nhật mô tả task theo hợp đồng v0.2~~. Claude đã cập nhật 09/12 theo cho phép của Kim. Còn lại: Tây đọc lại T3.03–T3.06 và báo nếu có điểm không đồng ý | 09/12 |
+| T4.03, T4.05 | Tiên (TV4) | ~~Cập nhật mô tả task theo hợp đồng v0.2~~. Claude đã cập nhật 09/12 theo cho phép của Kim. Còn lại: Tiên đọc lại T4.03, T4.05 | 09/12 |
