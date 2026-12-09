@@ -1,0 +1,52 @@
+{
+  "method": "M2",
+  "status": "UNCERTAIN",
+  "reason": "CONDITIONAL_SCOPE_REVIEW",
+  "snapshot": "mock",
+  "evidence": [
+    {
+      "record_id": "VN-S-MAU-002",
+      "recall_id": "RC-MAU-102",
+      "product_name": "KẸO DẺO MẪU E",
+      "batch_number": "",
+      "manufacturer": "CÔNG TY MẪU",
+      "responsible_company": "CÔNG TY MẪU",
+      "package_size": "500 g",
+      "manufacture_date_norm": "",
+      "expiry_date_norm": "",
+      "recall_scope": "CONDITIONAL",
+      "geographic_scope": "Toàn quốc (mẫu)",
+      "document_number": "VB-MẪU-102",
+      "source_url": "https://example.invalid/vb-mẫu-102",
+      "source_locator": "Mục 1 (mẫu)",
+      "status_as_of_snapshot": "UNKNOWN_CURRENT_STATUS",
+      "recall_reason": "Lý do mẫu"
+    }
+  ],
+  "candidates": [
+    {
+      "record_id": "VN-S-MAU-002",
+      "recall_id": "RC-MAU-102",
+      "product_name": "KẸO DẺO MẪU E",
+      "batch_number": "",
+      "manufacturer": "CÔNG TY MẪU",
+      "responsible_company": "CÔNG TY MẪU",
+      "package_size": "500 g",
+      "manufacture_date_norm": "",
+      "expiry_date_norm": "",
+      "recall_scope": "CONDITIONAL",
+      "geographic_scope": "Toàn quốc (mẫu)",
+      "document_number": "VB-MẪU-102",
+      "source_url": "https://example.invalid/vb-mẫu-102",
+      "source_locator": "Mục 1 (mẫu)",
+      "status_as_of_snapshot": "UNKNOWN_CURRENT_STATUS",
+      "recall_reason": "Lý do mẫu",
+      "name_similarity": 1.0,
+      "batch_edit_distance": null
+    }
+  ],
+  "disclaimer": "Kết quả mô phỏng từ dữ liệu mẫu, không phải đối chiếu với hồ sơ thu hồi thật; không xác nhận tình trạng an toàn của sản phẩm.",
+  "dataset_version": "fixture-1",
+  "input_source": "OCR",
+  "mock": true
+}

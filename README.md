@@ -7,6 +7,28 @@ HUIT Data Science Challenge 2026 (DSC) · HUIT SSIIC 2026
 
 Tham khảo lệnh chạy từ [RUN_GUIDE.md](docs/RUN_GUIDE.md).
 
+## Chạy web app Django (SSIIC) từ clone sạch
+
+Chạy mọi lệnh từ gốc repo. Python 3.14 theo [docs/ENV.md](docs/ENV.md).
+
+```powershell
+py -3.14 -m venv .venv
+.venv\Scripts\Activate.ps1                 # Linux/macOS: source .venv/bin/activate
+pip install -r requirements.txt
+copy .env.example .env                     # rồi đặt DJANGO_SECRET_KEY riêng; chạy thử: DJANGO_DEBUG=True
+python app/manage.py migrate               # tạo db.sqlite3 ở gốc repo (không commit)
+python app/manage.py import_recalls --dry-run   # kiểm tra 3 tệp data/processed, không ghi DB
+python app/manage.py import_recalls --backup    # nhập thật; --backup sao lưu DB vào backups/ trước
+python app/manage.py createsuperuser       # tạo tài khoản admin; repo không có mật khẩu mặc định
+python app/manage.py runserver 0.0.0.0:8000
+python -m pytest -q
+```
+
+- Trang: `/` (quét ảnh, TV4), `/research/` (TV1), `/admin/` (quản trị dữ liệu).
+- Điện thoại qua LAN: thêm IP máy vào `DJANGO_ALLOWED_HOSTS` trong `.env`. Không mở `runserver` ra Internet.
+- Demo với `DJANGO_DEBUG=False`: `runserver` không tự phục vụ static, chạy `python app/manage.py runserver 0.0.0.0:8000 --insecure` (chỉ trong LAN).
+- Biến cấu hình: xem `.env.example`. Schema dữ liệu và quy tắc import: [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md).
+
 ## 1. Giới thiệu
 
 RecallLens hướng đến hỗ trợ người tiêu dùng tại Việt Nam kiểm tra thông tin trên bao bì thực phẩm đóng gói có trùng với hồ sơ thu hồi đã công bố hay không. Hệ thống dự kiến sử dụng OCR tiền huấn luyện để trích xuất thông tin, chuẩn hóa và đối sánh tên sản phẩm, số lô cùng những điều kiện cần thiết như ngày sản xuất, hạn sử dụng, quy cách. Khi thông tin chưa rõ, người dùng có thể chụp thêm hoặc nhập tay.

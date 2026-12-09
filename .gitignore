@@ -24,6 +24,12 @@ data/external/*
 *.pth
 *.onnx
 .streamlit/secrets.toml
-
+.role
 # Temporary office files
 ~$*
+# Django local state (AGENTS.md section 7)
+db.sqlite3
+*.sqlite3
+backups/
+tmp/
+staticfiles/
