@@ -288,12 +288,13 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 | T3.02–T3.04 | 09/12 19:30 | Tạo `.venv` mới bằng Python 3.14.10 (`uv`); `pip check`; `pytest -q`; `manage.py check`; `makemigrations --check`; `import_recalls --dry-run`; `scripts/smoke_env.py` | `pip check` không lỗi; **69 passed** (44 cũ + 25 TV3); `import_recalls --dry-run` 227/11/48, 0 lỗi; `SMOKE: PASS` (OCR đọc `0725`, các lần sau median 0.88 s, model đã tải sẵn trong `.venv`) | 9902bb1 (chưa commit) |
 | T3.02 | 09/12 20:00 | Worktree sạch từ commit skeleton: `migrate`; `runserver` (DEBUG=False, `--insecure`); GET `/`, `/research/`, `/admin/login/`; `python -m pytest -q` | 3 trang trả 200, không lỗi 500; pytest pass trên commit skeleton. Đẩy thẳng `main` và tag `skeleton-v0` (ngoại lệ T3.02). Stub `scanner/__init__.py`, `apps.py` giống hệt nhánh `feature/tv4-scanner` để giảm xung đột | tag `skeleton-v0` |
 | T3.03 + T3.04 | 09/12 20:00 | Đẩy nhánh `feature/tv3-db-admin` (models, migration, `import_recalls`, `repository.py`, `tests/recalls`, `docs/DATA_SCHEMA.md`) | Chờ review (TV1) trước khi merge; T3.04 còn chờ fixture T1.03 để đối chiếu `expected.json` | nhánh `feature/tv3-db-admin` |
+| T2.02 + T3.01 | 09/12 20:30 | Tây đọc `docs/APP_INTEGRATION.md` v0.2, tích ô xác nhận TV3 | Ô Tây đã tích; còn chờ Kim. Ghi chú gửi Kim: `record_id` thực tế có thêm tiền tố `VN-V…`; DB rỗng trả `empty#0` và ba danh sách rỗng để `decide` ném `DATASET_EMPTY` | nhánh `feature/tv3-db-admin` |
 
 ## Blocker đang mở
 
 | Task | Chờ ai | Cần gì | Ghi lúc |
 | --- | --- | --- | --- |
-| T2.02 + T3.01 | Kim (TV2), Tây (TV3) | Đọc `docs/APP_INTEGRATION.md` v0.2 và tự tích ô xác nhận ở đầu tài liệu. Chưa tích thì chưa merge module phụ thuộc hợp đồng | 09/12 (cập nhật cho v0.2) |
+| T2.02 + T3.01 | Kim (TV2) | ~~Tây tích ô~~ (đã tích 09/12). Còn lại: Kim đọc `docs/APP_INTEGRATION.md` v0.2 và tự tích ô xác nhận ở đầu tài liệu. Chưa tích thì chưa merge module phụ thuộc hợp đồng | 09/12 (cập nhật cho v0.2) |
 | T2.02 + T3.01 | Cả nhóm | ~~Thống nhất 2 thay đổi so với code cũ~~. Đã giải quyết 09/12 bằng văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC" mục 3 | 09/12 07:40 |
 | KI-02 | Cả nhóm | ~~Sửa `conftest.py`~~. Đã sửa 09/12 (44 passed). Còn lại: chỉ định chủ cho `tests/webapp`, `src/recallguard`, `app/streamlit_app.py` trong AGENTS.md mục 3 (nguồn: commit `92ebae9`, Tiên) | 09/12 |
 | T3.03–T3.06 | Tây (TV3) | ~~Cập nhật mô tả task theo hợp đồng v0.2~~. Claude đã cập nhật 09/12 theo cho phép của Kim. Còn lại: Tây đọc lại T3.03–T3.06 và báo nếu có điểm không đồng ý | 09/12 |
