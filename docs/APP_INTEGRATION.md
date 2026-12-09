@@ -1,9 +1,10 @@
 # APP_INTEGRATION.md — Hợp đồng engine ↔ app
 
-**Phiên bản v0.2** · 09/12/2026 · Chủ tài liệu: Kim (TV2)
+**Phiên bản v0.3** · 09/12/2026 · Chủ tài liệu: Kim (TV2)
 
 - Căn cứ: văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC" (09/12/2026), thống nhất R1–R6, hai thay đổi wrapper và các yêu cầu bổ sung (mục 9).
 - Xác nhận cá nhân: Kim (TV2) ☐ · Tây (TV3) ☐. Mỗi người tự tích sau khi đọc bản v0.2. Không merge module phụ thuộc hợp đồng trước khi cả hai ô được tích.
+- v0.3 (T2.03) chỉ bổ sung: chỗ đặt `EngineError` (mục 6) và mock, fixtures (mục 7). Chữ ký, mã trạng thái, mã lý do và R1–R6 không đổi so với v0.2.
 
 Tài liệu này chốt chữ ký ba hàm app dùng: `extract_images`, `decide` (engine, TV2) và `load_recall_dataset` (dữ liệu, TV3). Mọi chi tiết về code hiện có đã đối chiếu với code thật ở git `0f93bc0` (`src/` không đổi từ `0c73210`). Những điểm ghi "v0.2" là hành vi mới của wrapper, chưa có trong code (làm ở T2.03, T2.05).
 
@@ -31,7 +32,7 @@ Tài liệu này chốt chữ ký ba hàm app dùng: `extract_images`, `decide` 
 | Mã trạng thái | ba trạng thái | `MATCHED`, `NOT_MATCHED`, `UNCERTAIN` | Khớp. |
 | Mã lý do | — | 19 mã (mục 4.4, trích tự động từ `matching.py`) | Danh sách chốt cho `app/scanner/messages.py`. |
 | Trạng thái trường | — | `AVAILABLE`, `AMBIGUOUS`, `MISSING`, `REVIEW_UNPARSED`, `SUGGESTED`, `INVALID_DATE`, `REFERENCE_ONLY`, `RELATIVE_DURATION` | Mục 3.2. |
-| Lỗi kỹ thuật | `EngineError(code, message)` | Chưa có. Code hiện ném `RuntimeError` (thiếu gói OCR), `ValueError` (ảnh sai kiểu, sai `method`) | T2.05 thêm `EngineError` với 6 mã (mục 6), có thêm `DATASET_INVALID` và `DATASET_LOAD_FAILED`. |
+| Lỗi kỹ thuật | `EngineError(code, message)` | Chưa có. Code hiện ném `RuntimeError` (thiếu gói OCR), `ValueError` (ảnh sai kiểu, sai `method`) | **v0.3 (T2.03):** `EngineError` với 6 mã (mục 6), có thêm `DATASET_INVALID` và `DATASET_LOAD_FAILED`, đặt ở `src/modeling/app_contract.py`. |
 | Quy tắc 6 (review, có điều kiện) | không bao giờ `MATCHED` | `CONDITIONAL` → `UNCERTAIN CONDITIONAL_SCOPE_REVIEW` ✔. Review khớp chính xác → `UNCERTAIN SOURCE_REVIEW_REQUIRED` ✔. **Lỗi gốc:** nhánh phạm vi toàn sản phẩm lấy bản ghi từ cả ba nhóm, nên dòng review có `recall_scope=ALL_BATCHES` có thể ra `MATCHED ALL_BATCHES_SCOPE_VERIFIED`. Snapshot hiện tại: 11/11 dòng review là `SPECIFIC_BATCH`, nên chưa xảy ra | **Đã thống nhất (v0.2):** chốt chặn trong `decide` (mục 4.5), test review `ALL_BATCHES`. Lỗi gốc ghi ở `docs/KNOWN_ISSUES.md`; `matching.py` không sửa. |
 | Ngày snapshot trong kết quả | ngày hoặc phiên bản dữ liệu thật | `matching.SNAPSHOT = '2026-12-06'` cố định | `decide` thêm khóa `dataset_version` từ `dataset["version"]`; UI hiển thị cả hai. |
 | Định dạng `load_recall_dataset()` | dict nhóm + `version` | `RecallMatcher.from_root` đọc CSV bằng `read_csv` (`dtype=str`, `keep_default_na=False`, `utf-8-sig`) rồi `.to_dict('records')` | Mục 5 (R1–R6 đã thống nhất). |
@@ -45,7 +46,7 @@ decide(fields, corrections, confirmations, dataset, *, input_source) ──► d
            load_recall_dataset() ────┘  (csv: src/modeling/csv_dataset.py · db: app/recalls/repository.py)
 ```
 
-Module: `src/modeling/app_api.py` (thật, T2.05) và `src/modeling/app_api_mock.py` (mock, T2.03) có cùng chữ ký, kể cả tham số keyword-only.
+Module: `src/modeling/app_api.py` (thật, T2.05) và `src/modeling/app_api_mock.py` (mock, T2.03, đã có) có cùng chữ ký, kể cả tham số keyword-only. Hằng số hợp đồng, `EngineError`, `validate_dataset` và `apply_review_guard` nằm chung ở `src/modeling/app_contract.py` (đã có) để hai engine dùng chung.
 
 ## 3. `extract_images`
 
@@ -196,7 +197,7 @@ Cách lưu các cột trong DB (model nào, bảng nào) do T3.03 quyết và gh
 
 ## 6. `EngineError`
 
-`EngineError(code: str, message: str)`, ở `src/modeling/app_api.py` (T2.05). App bắt lỗi này và hiển thị trang lỗi riêng. Lỗi kỹ thuật **không bao giờ** được chuyển thành `NOT_MATCHED` hay bất kỳ trạng thái nào khác (quy tắc 1).
+`EngineError(code: str, message: str)`, định nghĩa một lần ở `src/modeling/app_contract.py`; `app_api` và `app_api_mock` cùng dùng lớp này, nên `engine_client.py` chỉ cần `from src.modeling.app_contract import EngineError` và bắt một lớp duy nhất dù đang chạy engine nào. `EngineError` có `.code`, `.message`, `.to_dict()`; mã ngoài bảng dưới bị từ chối (`ValueError`). App bắt lỗi này và hiển thị trang lỗi riêng. Lỗi kỹ thuật **không bao giờ** được chuyển thành `NOT_MATCHED` hay bất kỳ trạng thái nào khác (quy tắc 1).
 
 | `code` | Khi nào | Ai ném |
 | --- | --- | --- |
@@ -209,7 +210,49 @@ Cách lưu các cột trong DB (model nào, bảng nào) do T3.03 quyết và gh
 
 ## 7. Mock và fixtures
 
-Chưa có. T2.03 tạo `src/modeling/app_api_mock.py` với cùng chữ ký mục 3–4, kể cả `*, input_source="OCR"`. Mọi decision mock có `"mock": true`. Fixtures đặt ở `tests/fixtures/engine/*.json`. Khi tạo xong, cập nhật mục này.
+Đã có từ T2.03. Chỉ dùng khi `RECALLLENS_ENGINE=mock`; UI phải hiển thị nhãn "DỮ LIỆU MÔ PHỎNG" (quy tắc 9).
+
+### 7.1 Mock engine — `src/modeling/app_api_mock.py`
+
+Cùng chữ ký mục 3–4. Không nạp model OCR, chạy tức thì, kết quả tất định.
+
+- `extract_images(images, variant="original")`: kiểm 1–4 ảnh PIL (sai → `EngineError("INVALID_IMAGE")`), bỏ qua nội dung ảnh. Trả về `{ocr_lines, fields, "mock": true}`, trong đó `fields` do hàm `extract` thật tạo từ 6 dòng OCR giả cố định: "SẢN PHẨM MẪU A", lô `0725`, NSX 2026-01-01, HSD 2027-01-01, 500 g, CÔNG TY MẪU.
+- `decide(...)`: đi đúng các bước của wrapper thật (`to_query`, cờ chỉ từ `confirmations`, `RecallMatcher` M2 thật, chốt chặn review mục 4.5). Khác bản thật ở ba điểm:
+  - luôn đối sánh với bộ dữ liệu mẫu `MOCK_DATASET` (= `dataset_min.json`);
+  - `dataset` truyền vào chỉ được kiểm hợp lệ (`DATASET_INVALID`, `DATASET_EMPTY`), không dùng để đối sánh;
+  - `snapshot` = `"mock"`, `dataset_version` = `"fixture-1"`, mọi decision có `"mock": true`.
+- Mã lô `ERR` (sau khi sửa) → `EngineError("OCR_FAILED")`, để thử trang lỗi.
+
+Dữ liệu mẫu và kết quả theo thao tác người dùng (OCR, chưa sửa tên trừ khi ghi rõ):
+
+| Tên sản phẩm | Mã lô | Nhóm, phạm vi | Đủ 3 cờ xác nhận | Thiếu cờ |
+| --- | --- | --- | --- | --- |
+| SẢN PHẨM MẪU A | `0725` | clean, `SPECIFIC_BATCH` | `MATCHED EXACT_IDENTITY_BATCH_SCOPE` | `UNCERTAIN VERIFY_NOTICE_SCOPE` / `VERIFY_OCR_IDENTITY_AND_BATCH` |
+| SẢN PHẨM MẪU A | `O725` | — | `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT` | `UNCERTAIN NEAR_CANDIDATES_VERIFY` (ứng viên `0725`) |
+| SẢN PHẨM MẪU A | `9999` | — | `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT` | `UNCERTAIN VERIFY_OCR_FIELDS` |
+| SẢN PHẨM MẪU A | rỗng | — | `UNCERTAIN MISSING_BATCH` | như bên trái |
+| BÁNH QUY MẪU B | `0001` | clean, `SPECIFIC_BATCH` | `MATCHED EXACT_IDENTITY_BATCH_SCOPE` | như dòng `0725` |
+| SỮA BỘT MẪU C | `0042` | review | `UNCERTAIN SOURCE_REVIEW_REQUIRED` | như bên trái |
+| NƯỚC TƯƠNG MẪU D | (không cần) | supplement, `ALL_BATCHES` | `MATCHED ALL_BATCHES_SCOPE_VERIFIED` | `UNCERTAIN VERIFY_PRODUCT_AND_LOCAL_SCOPE` |
+| KẸO DẺO MẪU E | (không cần) | supplement, `CONDITIONAL` | `UNCERTAIN CONDITIONAL_SCOPE_REVIEW` | như bên trái |
+
+Với `input_source="MANUAL"`, không cần cờ tên và lô, chỉ cần `scope_verified`, như engine thật.
+
+### 7.2 Fixtures — `tests/fixtures/engine/`
+
+Toàn bộ là dữ liệu giả: tên chứa "MẪU", số văn bản `VB-MẪU-…`, URL `https://example.invalid/…`. Sinh lại bằng `python tests/fixtures/engine/generate.py`; `tests/modeling/test_fixtures.py` báo lỗi nếu tệp lệch mock hoặc lệch hợp đồng.
+
+| Tệp | Nội dung |
+| --- | --- |
+| `dataset_min.json` | Dataset đúng mục 5: clean 2 dòng (lô `0725`, `0001`), review 1 dòng (`0042`), supplement 2 dòng (`ALL_BATCHES`, `CONDITIONAL`); `version` = `fixture-1` |
+| `ocr_fields_matched.json` | Kết quả `extract_images` mock |
+| `decision_matched.json` | `0725`, đủ cờ → `MATCHED EXACT_IDENTITY_BATCH_SCOPE` |
+| `decision_not_matched.json` | `9999`, đủ cờ → `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT` |
+| `decision_uncertain_0725_o725.json` | `O725`, chưa xác nhận → `UNCERTAIN NEAR_CANDIDATES_VERIFY`, ứng viên `0725` (khoảng cách 1) |
+| `decision_uncertain_missing_batch.json` | lô rỗng → `UNCERTAIN MISSING_BATCH` |
+| `decision_uncertain_review_record.json` | SỮA BỘT MẪU C, `0042` → `UNCERTAIN SOURCE_REVIEW_REQUIRED` |
+| `decision_uncertain_conditional.json` | KẸO DẺO MẪU E → `UNCERTAIN CONDITIONAL_SCOPE_REVIEW` |
+| `engine_error_ocr_failed.json` | `{"code": "OCR_FAILED", "message": ..., "mock": true}` |
 
 ## 8. Kiểm thử bắt buộc
 
@@ -267,3 +310,4 @@ Import hai lần không nhân đôi; upsert theo `record_id`; mã lô giữ số
 | --- | --- | --- |
 | v0.1 | 09/12/2026 | Bản đầu, viết từ code tại `0c73210` (T2.02 + T3.01). |
 | v0.2 | 09/12/2026 | Theo văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC": R1–R6 đã thống nhất (mục 5); `decide` thêm `*, input_source`, cờ chỉ từ `confirmations`, chốt chặn review (mục 4.5); thêm `DATASET_INVALID`, `DATASET_LOAD_FAILED` (mục 6); yêu cầu import và Admin (mục 5.1); kế hoạch kiểm thử (mục 8); mục kiến trúc (mục 0). |
+| v0.3 | 09/12/2026 | T2.03: `EngineError` và hằng số hợp đồng đặt chung ở `src/modeling/app_contract.py` (mục 6); mock engine và 9 fixture (mục 7). Không đổi chữ ký, mã trạng thái, mã lý do hay R1–R6. |
