@@ -71,5 +71,5 @@ Linux/macOS: `python3.14 -m venv .venv` rồi `source .venv/bin/activate`; các 
 
 ## Test hiện có trên Python 3.14
 
-- `python -m pytest -q --ignore=tests/webapp`: 18 passed.
-- `tests/webapp/test_contracts.py` lỗi khi thu thập test (`ModuleNotFoundError: recallguard`): `tests/webapp/conftest.py` thêm `parents[1] / "src"` (= `tests/src`) vào `sys.path` thay vì `src/`. Lỗi có sẵn, không liên quan phiên bản Python; thư mục này chưa có chủ trong AGENTS.md mục 3.
+- Lúc đo ban đầu: `python -m pytest -q --ignore=tests/webapp` cho 18 passed. `tests/webapp` lỗi khi thu thập test vì `conftest.py` trỏ sai đường dẫn `src`. Lỗi có sẵn, không liên quan phiên bản Python.
+- Sau khi sửa `conftest.py` (KI-02 trong `docs/KNOWN_ISSUES.md`): `python -m pytest -q` toàn repo cho 44 passed.
