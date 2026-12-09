@@ -5,7 +5,7 @@ from pathlib import Path
 
 from django.urls import reverse
 
-from scanner import presentation as P
+from scanner import messages as P
 
 MATCHING_SRC = Path(__file__).resolve().parents[2] / "src" / "modeling" / "matching.py"
 

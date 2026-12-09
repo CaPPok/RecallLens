@@ -24,7 +24,7 @@ from django.conf import settings
 from PIL import Image, ImageOps
 
 from . import engine_client
-from . import presentation as P
+from . import messages as P
 
 FIELDS = ("product_name", "batch_number", "manufacture_date", "expiry_date", "package_size", "manufacturer")
 # Cột hồ sơ bổ sung vào evidence (decision chỉ trả 16 cột hợp đồng).

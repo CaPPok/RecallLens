@@ -11,7 +11,7 @@ from scanner_mock_data import (A_ID, A_LOT, A_NAME, ALL_BATCHES_ID, ALL_BATCHES_
                                REVIEW_ID, REVIEW_LOT, REVIEW_NAME, stored_review)
 
 from scanner import engine_client
-from scanner import presentation as P
+from scanner import messages as P
 from src.modeling.app_contract import EngineError
 
 DISCLAIMER_START = "Đối chiếu với dữ liệu thu hồi đã thu thập đến "
@@ -187,7 +187,7 @@ def test_engine_error_in_decide_is_error_page_not_not_matched(client, monkeypatc
     html = resp.content.decode()
     assert resp.status_code == P.engine_error_display(code)[0]
     assert 'data-status="ERROR"' in html
-    for label in ("Chưa tìm thấy", "Trùng hồ sơ", "Chưa đủ căn cứ"):
+    for label in ("Khớp hồ sơ thu hồi", "Chưa thấy trong dữ liệu đã thu thập", "Cần xác minh"):
         assert label not in html
 
 

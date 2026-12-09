@@ -45,7 +45,7 @@ Không dùng `MICHI CALCI Extra` + `0725` cho ca 3a. Tên này có 2 hồ sơ c�
   3. Chỉ ra rằng 3 ô xác nhận đang **chưa tick**, rồi tick cả 3.
   4. Bấm **Đối chiếu**.
 - **Kết quả mong đợi:**
-  - Thẻ đỏ "Trùng hồ sơ thu hồi" với lý do "Tên, số lô và phạm vi đã xác nhận trùng hồ sơ thu hồi."
+  - Thẻ đỏ "Khớp hồ sơ thu hồi" với lý do "Tên, số lô và phạm vi đã xác nhận trùng hồ sơ thu hồi."
   - Hồ sơ VN-B015, cơ quan Ủy ban Cạnh tranh Quốc gia, có nút "Mở văn bản nguồn".
 - **Câu nói gợi ý:** "App không tự tick thay người dùng. Chỉ khi người dùng xác nhận tên, số lô và phạm vi khớp với bao bì thì mới kết luận trùng, và luôn kèm văn bản nguồn để tự kiểm tra."
 
@@ -56,7 +56,7 @@ Không dùng `MICHI CALCI Extra` + `0725` cho ca 3a. Tên này có 2 hồ sơ c�
   2. Nhập cùng tên với ca 1, số lô `60010017A1`, tick cả 3.
   3. Bấm **Đối chiếu**.
 - **Kết quả mong đợi:**
-  - Thẻ "Chưa tìm thấy" với lý do "Tên có trong dữ liệu nhưng số lô đã xác nhận không thuộc các lô được công bố…".
+  - Thẻ "Chưa thấy trong dữ liệu đã thu thập" với lý do "Tên có trong dữ liệu nhưng số lô đã xác nhận không thuộc các lô được công bố…".
   - Có dòng lưu ý về snapshot.
 - **Câu nói gợi ý:** "Cùng sản phẩm nhưng khác lô thì không bị gộp vào thu hồi. Đây là lý do app so theo lô chứ không chỉ theo tên. Và app nói 'chưa tìm thấy', không bao giờ nói 'an toàn'."
 
@@ -70,7 +70,7 @@ Không dùng `MICHI CALCI Extra` + `0725` cho ca 3a. Tên này có 2 hồ sơ c�
   5. Ô số lô được điền và trang cuộn tới ô "đối chiếu số lô", ô này **vẫn chưa tick**.
   6. Tick tên, lô và phạm vi, rồi bấm **Đối chiếu**.
 - **Kết quả mong đợi:**
-  - Lần đầu: thẻ vàng "Chưa đủ căn cứ" với lý do "Có hồ sơ gần giống…". Có danh sách hồ sơ gần giống VN-VP002 và VN-VP032 (lô 0725, 402/ATTP-SP; 403/ATTP-SP).
+  - Lần đầu: thẻ vàng "Cần xác minh" với lý do "Có hồ sơ gần giống…". Có danh sách hồ sơ gần giống VN-VP002 và VN-VP032 (lô 0725, 402/ATTP-SP; 403/ATTP-SP).
   - Trong câu hỏi chọn mã, ký tự khác nhau (`O` và `0`) được tô nổi. Mỗi nút ghi kèm tên, quy cách và số văn bản. Có nút "Không có mã nào khớp, nhập tay".
   - Lần hai: **MATCHED**, hồ sơ VN-VP002.
 - **Câu nói gợi ý:** "OCR rất hay nhầm chữ O với số 0. App không tự sửa mà hỏi lại người dùng bằng một câu cụ thể, tô đúng ký tự khác nhau. Chọn xong vẫn phải tự tick xác nhận, app không tự gửi."
@@ -106,7 +106,7 @@ Không dùng `MICHI CALCI Extra` + `0725` cho ca 3a. Tên này có 2 hồ sơ c�
 - **Kết quả mong đợi:**
   - Kết quả giữ nguyên số 0 đầu (`0725`) và hiện số hồ sơ tìm thấy. Trên điện thoại kết quả là thẻ, trên máy tính là bảng.
   - Trang chi tiết có cảnh báo "Cần rà soát, không dùng làm căn cứ xác nhận", có văn bản nguồn và các hồ sơ cùng tên hoặc cùng mã lô.
-- **Câu nói gợi ý:** "Mọi kết luận đều truy được về văn bản gốc. Người dùng có thể tự duyệt danh mục, và hồ sơ cần rà soát được đánh dấu rõ. Tóm lại, RecallLens trả lời 'trùng', 'chưa tìm thấy' hoặc 'chưa đủ căn cứ', và luôn nói rõ vì sao."
+- **Câu nói gợi ý:** "Mọi kết luận đều truy được về văn bản gốc. Người dùng có thể tự duyệt danh mục, và hồ sơ cần rà soát được đánh dấu rõ. Tóm lại, RecallLens trả lời 'khớp hồ sơ thu hồi', 'chưa thấy trong dữ liệu đã thu thập' hoặc 'cần xác minh', và luôn nói rõ vì sao."
 
 ## Phụ lục: demo bằng ảnh (tùy chọn)
 

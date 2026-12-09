@@ -6,7 +6,7 @@ import pytest
 from django.contrib.staticfiles import finders
 from django.urls import reverse
 
-from scanner import presentation as P
+from scanner import messages as P
 from scanner import services
 
 

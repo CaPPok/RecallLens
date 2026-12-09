@@ -9,5 +9,10 @@
   <div class="rl-status__body">
     <p>{{ error_message }}</p>
     <p>{{ error_status.advice }}</p>
+    {% if error_code %}<p class="small text-body-secondary mb-2">Mã lỗi kỹ thuật: <code>{{ error_code }}</code></p>{% endif %}
+    <div class="rl-actions">
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'scanner:manual' %}">Tra cứu thủ công</a>
+      <a class="btn btn-outline-secondary btn-sm" href="{% url 'scanner:home' %}">Trang chủ</a>
+    </div>
   </div>
 </section>

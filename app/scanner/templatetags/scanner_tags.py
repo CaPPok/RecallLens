@@ -3,7 +3,7 @@
 from django import template
 from django.conf import settings
 
-from .. import presentation as P
+from .. import messages as P
 from .. import services
 
 register = template.Library()

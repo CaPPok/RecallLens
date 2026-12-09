@@ -27,20 +27,37 @@
   {% if has_batch_choices %}
   <a class="btn btn-primary" href="{% url 'scanner:verify' review_id=scan.id %}#rl-batch-choice">Chọn mã lô đúng</a>
   {% endif %}
-  <a class="btn {% if has_batch_choices %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% url 'scanner:verify' review_id=scan.id %}">Sửa / xác nhận thông tin</a>
+  <a class="btn {% if has_batch_choices %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% url 'scanner:verify' review_id=scan.id %}">{% if status.code == "UNCERTAIN" %}Xác minh lại{% else %}Sửa / xác nhận thông tin{% endif %}</a>
   {% if status.code == "UNCERTAIN" and scan.origin == "ocr" and scan.remaining_images %}
   <a class="btn btn-outline-primary" href="{% url 'scanner:add_images' review_id=scan.id %}">Bổ sung ảnh (mặt có số lô)</a>
   {% endif %}
   {% if scan.origin == "ocr" %}
   <a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Chụp lại</a>
-  {% else %}
-  <a class="btn btn-outline-secondary" href="{% url 'scanner:manual' %}">Tra cứu mới</a>
+  {% endif %}
+  {% if status.code == "UNCERTAIN" or scan.origin != "ocr" %}
+  <a class="btn btn-outline-secondary" href="{% url 'scanner:manual' %}">{% if status.code == "UNCERTAIN" %}Nhập tay{% else %}Tra cứu mới{% endif %}</a>
   {% endif %}
 </div>
 
 {% if evidence %}
 <section class="rl-card" aria-labelledby="rl-evidence">
   <h2 class="rl-card__title" id="rl-evidence">{% if status.code == "MATCHED" %}Hồ sơ thu hồi trùng khớp{% else %}Hồ sơ liên quan cần đọc{% endif %}</h2>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle rl-evidence-table" data-evidence-table>
+      <thead><tr><th scope="col">Số văn bản</th><th scope="col">Nguồn</th><th scope="col">Vị trí</th><th scope="col">Phạm vi</th><th scope="col">Điều kiện</th></tr></thead>
+      <tbody>
+        {% for r in evidence %}
+        <tr data-record="{{ r.record_id }}">
+          <td class="rl-break">{{ r.document_number|default:"không nêu số" }}</td>
+          <td>{% if r.source_url %}<a href="{{ r.source_url }}" target="_blank" rel="noopener noreferrer">Mở văn bản</a>{% else %}—{% endif %}</td>
+          <td class="rl-break">{{ r.source_locator|default:"—" }}</td>
+          <td>{{ r.scope_label|default:"—" }}</td>
+          <td class="rl-break">{{ r.conditions|default:"—" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
   {% for r in evidence %}{% include "scanner/_record.html" with r=r %}{% endfor %}
 </section>
 {% endif %}

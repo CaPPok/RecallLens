@@ -121,7 +121,7 @@ def test_engine_errors_show_error_page_not_a_decision(client, fake_engine, setti
     html = resp.content.decode()
     assert resp.status_code == status
     assert 'data-status="ERROR"' in html
-    for label in ("MATCHED", "NOT_MATCHED", "UNCERTAIN", "Chưa tìm thấy", "Trùng hồ sơ", "Chưa đủ căn cứ"):
+    for label in ("MATCHED", "NOT_MATCHED", "UNCERTAIN", "Khớp hồ sơ thu hồi", "Chưa thấy trong dữ liệu đã thu thập", "Cần xác minh"):
         assert label not in html
     assert "chi tiết kỹ thuật" not in html  # chi tiết kỹ thuật không lộ ra người dùng
     assert not any(settings.RECALLLENS_TMP_DIR.iterdir())  # ảnh tạm bị xóa khi lỗi

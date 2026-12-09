@@ -190,3 +190,7 @@ form[aria-busy="true"] .rl-idle-label { display: none; }
 
 /* ---------------------------------------------------------------- Banner dữ liệu mô phỏng (T4.01) */
 .rl-mock-banner { background: var(--rl-uncertain-bg); color: var(--rl-uncertain); border-bottom: 2px solid var(--rl-uncertain-border); padding: var(--rl-space-2) var(--rl-space-4); font-size: var(--rl-text-sm); text-align: center; overflow-wrap: anywhere; }
+
+/* Bảng evidence trên trang kết quả: gọn để vừa màn 360 px */
+.rl-evidence-table { font-size: .85rem; }
+.rl-evidence-table th, .rl-evidence-table td { padding: .35rem .3rem; }

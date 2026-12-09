@@ -1,4 +1,4 @@
-"""MỌI chuỗi hiển thị tiếng Việt cho trạng thái/lý do/trường nằm ở đây (một chỗ duy nhất).
+"""MỌI chuỗi hiển thị tiếng Việt cho trạng thái/lý do/trường nằm ở đây (một chỗ duy nhất, AGENTS.md mục 6).
 
 Quy tắc ngôn từ: không dùng "an toàn" cho NOT_MATCHED; không khẳng định thu hồi còn hiệu lực.
 """
@@ -21,20 +21,20 @@ class StatusDisplay:
 
 STATUS_DISPLAY: dict[str, StatusDisplay] = {
     "MATCHED": StatusDisplay(
-        "MATCHED", "Trùng hồ sơ thu hồi",
+        "MATCHED", "Khớp hồ sơ thu hồi",
         "Thông tin sản phẩm trùng với hồ sơ thu hồi đã công bố.",
         "Đọc văn bản nguồn bên dưới và làm theo hướng dẫn của cơ quan/đơn vị công bố; "
         "liên hệ nơi bán hoặc doanh nghiệp nếu cần.",
         "matched", "!",
     ),
     "NOT_MATCHED": StatusDisplay(
-        "NOT_MATCHED", "Chưa tìm thấy",
+        "NOT_MATCHED", "Chưa thấy trong dữ liệu đã thu thập",
         "Chưa tìm thấy hồ sơ thu hồi trùng trong dữ liệu đã thu thập.",
         "Kết quả chỉ phản ánh dữ liệu đã thu thập. Nếu nghi ngờ, hãy kiểm tra thông báo mới từ cơ quan chức năng.",
         "not-matched", "i",
     ),
     "UNCERTAIN": StatusDisplay(
-        "UNCERTAIN", "Chưa đủ căn cứ",
+        "UNCERTAIN", "Cần xác minh",
         "Chưa đủ căn cứ để kết luận, cần kiểm tra thêm.",
         "Xem các trường cần kiểm tra, chụp thêm ảnh rõ hơn hoặc sửa/xác nhận thông tin rồi đối chiếu lại.",
         "uncertain", "?",
@@ -185,6 +185,22 @@ def _safe_url(url: str) -> str:
     return url if url.lower().startswith(("https://", "http://")) else ""
 
 
+def scope_conditions(row: dict) -> str:
+    """Điều kiện áp dụng của hồ sơ để hiện trong bảng evidence. Chỉ ghép giá trị có trong hồ sơ, không suy diễn.
+
+    Hồ sơ CONDITIONAL: NSX, HSD, quy cách và địa bàn; các phạm vi khác: địa bàn nếu có."""
+    parts = []
+    if row.get("recall_scope") == "CONDITIONAL":
+        for label, key in (("NSX", "manufacture_date_norm"), ("HSD", "expiry_date_norm")):
+            if row.get(key):
+                parts.append(f"{label}: {format_date(row[key])}")
+        if row.get("package_size"):
+            parts.append(f"Quy cách: {row['package_size']}")
+    if row.get("geographic_scope"):
+        parts.append(f"Địa bàn: {row['geographic_scope']}")
+    return "; ".join(parts)
+
+
 def evidence_view(row: dict) -> dict:
     """Một hồ sơ (evidence hoặc ứng viên) -> giá trị hiển thị. Ô trống giữ trống, không tự điền."""
     scope = row.get("recall_scope", "")
@@ -208,6 +224,7 @@ def evidence_view(row: dict) -> dict:
         "recall_reason": row.get("recall_reason", ""),
         "source_url": _safe_url(row.get("source_url", "")),
         "source_locator": row.get("source_locator", ""),
+        "conditions": scope_conditions(row),
         "name_similarity": f"{float(similarity) * 100:.0f}%" if similarity not in (None, "") else "",
         "batch_edit_distance": "" if distance in (None, "") else str(distance),
     }
