@@ -62,7 +62,8 @@ python -m pytest tests/scanner -q
 ```
 
 - Test scanner chạy trên `config.settings` (qua `pytest.ini`) với `RECALLLENS_ENGINE=mock`, nên trang nào cũng có banner mô phỏng.
-- Nếu chưa cài `rapidocr`/`onnxruntime`, trang upload báo "Lỗi kỹ thuật" (trạng thái ERROR). Tra cứu thủ công và danh mục vẫn chạy.
+- `RECALLLENS_ENGINE=real` mà chưa có `src/modeling/app_api.py` (T2.05) hoặc thiếu gói OCR/artifacts: mọi bước cần engine báo trang lỗi `ARTIFACTS_MISSING` (503), không bao giờ thành `NOT_MATCHED`. Với `RECALLLENS_DATASET=csv` mà chưa có `csv_dataset`: `DATASET_LOAD_FAILED`.
+- Thử trên điện thoại qua LAN (Cổng 1): đặt trong `.env` `DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1,<IP LAN của máy>` (xem bằng `ipconfig`), chạy `python app/manage.py runserver 0.0.0.0:8000`, cho phép cổng 8000 qua tường lửa Windows (mạng Private), rồi mở `http://<IP LAN>:8000/` trên điện thoại cùng Wi-Fi hoặc hotspot. Không mở ra Internet. Camera trên trình duyệt di động cần HTTPS; qua HTTP thường vẫn dùng được "Chụp ảnh" (mở ứng dụng camera của máy) và "Chọn từ thư viện".
 - Kịch bản demo: `docs/DEMO_SCRIPT.md`.
 
 ## Thiết kế
