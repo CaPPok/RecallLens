@@ -8,37 +8,19 @@ Django app cho luồng FR02–FR09 và các trang công khai đi kèm:
 
 ## Tích hợp vào project (skeleton của TV3 đã có trên main)
 
-```python
-# app/config/settings.py
-INSTALLED_APPS = [..., "django.contrib.sessions", "django.contrib.staticfiles", "scanner"]
-MIDDLEWARE = [..., "django.contrib.sessions.middleware.SessionMiddleware", ...,
-              "django.middleware.csrf.CsrfViewMiddleware", ...]
+`config/settings.py` đã có `scanner`, `django.contrib.sessions`, `SessionMiddleware` và `config/urls.py` đã `include("scanner.urls")` ở gốc `/`. Chạy `python app/manage.py migrate` (bảng session, recalls).
 
-# app/config/urls.py
-path("", include("scanner.urls")),
-```
+- **Cấu hình dùng** (đều của TV3 trong settings/`.env.example`, scanner không tự thêm biến):
 
-Các thiết lập Django thông thường mà app này dựa vào (thêm nếu settings chưa có):
+| Setting | Dùng cho |
+| --- | --- |
+| `RECALLLENS_ENGINE` | `real` (`src.modeling.app_api`) hoặc `mock` (`src.modeling.app_api_mock`, hiện banner "DỮ LIỆU MÔ PHỎNG") |
+| `RECALLLENS_DATASET` | `db` (`recalls.repository.load_recall_dataset`) hoặc `csv` (`src.modeling.csv_dataset`; mock dùng `MOCK_DATASET` khi chưa có module này) |
+| `RECALLLENS_MAX_IMAGES`, `RECALLLENS_MAX_IMAGE_MB` | Giới hạn upload, kiểm tra ở cả client và server |
+| `RECALLLENS_TMP_DIR` | Ảnh tạm của review: `<TMP_DIR>/<review_id>/` |
+| `RECALLLENS_UPLOAD_TTL_MIN` | Thời gian giữ review và ảnh tạm (xóa lười khi có request, kể cả thư mục không còn session) |
 
-```python
-TEMPLATES[0]["DIRS"] = [BASE_DIR / "templates"]   # app/templates/base.html
-TEMPLATES[0]["APP_DIRS"] = True
-STATICFILES_DIRS = [BASE_DIR / "static"]          # app/static/common/
-```
-
-- `BASE_DIR` là thư mục `app/`.
-- `scanner/services.py` tự thêm thư mục gốc repo vào `sys.path` để import `src`.
-- **Session là bắt buộc.** Mỗi lượt quét chỉ phiên đã tạo ra nó mới xem được: trang xác minh, kết quả, chụp thêm và ảnh xem trước. Thiếu `SessionMiddleware` thì view raise `ImproperlyConfigured`.
-- Backend session nào cũng dùng được. Dev/test dùng `signed_cookies`; DB session cần `migrate`.
-
-Thiết lập tùy chọn:
-
-| Setting | Mặc định | Ý nghĩa |
-| --- | --- | --- |
-| `RECALLLENS_DATA_DIR` | `<repo>/data/processed` | Thư mục 3 CSV clean/review/supplement |
-| `RECALLLENS_OCR_VARIANT` | `"original"` | Biến thể ảnh cho OCR. TV2 chọn theo `artifacts/metrics/ocr_smoke_10/summary.json` |
-| `RECALLLENS_SCAN_TTL` | `1800` | Số giây giữ lượt quét, gồm dòng OCR, trường và ảnh xem trước |
-| `CACHES["default"]` | LocMem | Nơi giữ lượt quét. Chạy nhiều worker/process thì cần cache chung (DB/file/Redis), xem lưu ý bên dưới |
+- **Session là bắt buộc.** Trạng thái review nằm trong session Django (JSON: `fields`, `ocr_lines`, tên file ảnh tạm, giá trị sửa, ba cờ xác nhận, decision), tối đa 5 review mỗi session. Mỗi review chỉ session đã tạo ra nó mới xem được (trang review, kết quả, bổ sung ảnh, ảnh xem trước). Không lưu DB.
 
 ### URL
 
@@ -85,43 +67,20 @@ python -m pytest tests/scanner -q
 
 ## Thiết kế
 
-- **`services.py`** là nơi duy nhất import `src`. Engine OCR (`RapidEngine("cpu")`), dữ liệu và `RecallMatcher` được khởi tạo một lần mỗi process.
-- **OCR từng ảnh:**
-  - App gọi `recognize_image(engine, image, variant)` cho từng ảnh, cùng các bước như `analyze_images`, để biết dòng nào thuộc ảnh nào (`image_index`) và đo thời gian.
-  - Sau đó `extract(lines)` chạy trên toàn bộ dòng.
-  - Polygon nằm trong hệ tọa độ của ảnh đã xoay theo EXIF (với variant `original`), nên SVG overlay dùng `viewBox` bằng kích thước đó.
-- **Chụp thêm ảnh:** chỉ OCR ảnh mới. Dòng mới được nối với `image_index` tiếp theo, rồi `extract` chạy lại trên toàn bộ dòng. Giá trị người dùng đã sửa (`corrections`) và lựa chọn phạm vi được giữ, sau đó đối chiếu lại.
-- **Lỗi kỹ thuật:**
-  - Thiếu OCR, OCR lỗi, hoặc thiếu/hỏng CSV sẽ raise `EngineUnavailableError` / `ProcessingError` / `DataUnavailableError`.
-  - View hiện thẻ ERROR màu xám với HTTP 503/500.
-  - Lỗi kỹ thuật không bao giờ được trả về dưới dạng NOT_MATCHED.
-- **Không OCR lại:**
-  - Kết quả OCR (dòng chữ + fields) được giữ trong cache theo id ngẫu nhiên.
-  - Mỗi lần sửa/xác nhận chỉ gọi `to_query` + `matcher.match(query, "M2")`.
-- **Ảnh:**
-  - Không lưu ảnh gốc. Chỉ giữ bản xem trước JPEG (cạnh dài ≤ 1280 px, đã xoay theo EXIF) trong cùng mục cache, hết hạn theo `RECALLLENS_SCAN_TTL`.
-  - Một lượt quét 4 ảnh có thể chiếm vài trăm KB. Memcached mặc định giới hạn 1 MB mỗi mục, nên dùng Redis/DB/file cache hoặc tăng giới hạn.
-- **Xác nhận:**
-  - 3 ô xác nhận (tên, số lô, phạm vi) luôn hiện chưa tick, kể cả khi quay lại sửa.
-  - Engine coi giá trị người dùng gửi qua `corrections` là đã xác minh. Vì vậy, khi sửa/nhập tên hoặc số lô, form bắt buộc tick xác nhận tương ứng.
-  - Điền nhanh (chạm khung OCR hoặc chọn mã lô gần giống) chỉ điền giá trị và cuộn tới ô xác nhận. Nếu ô đó đang tick thì bỏ tick. Không bao giờ tự gửi form.
-- **Mã lô gần giống:** khi UNCERTAIN có hồ sơ ứng viên, trang xác minh hỏi "Mã lô trên hộp là X hay Y?". Ký tự khác nhau được tô nổi bằng `char_diff` trong `presentation.py`.
-- **Ngôn từ:**
-  - Mọi nhãn trạng thái, lý do, trạng thái trường và gợi ý theo trường đều nằm trong `presentation.py`.
-  - NOT_MATCHED không dùng từ "an toàn".
-  - Disclaimer luôn hiện trong thẻ kết quả và ở footer.
-- **Danh mục:**
-  - Đọc 3 CSV qua `services.recall_records()`.
-  - Tìm kiếm không phân biệt hoa thường, giữ số 0 đầu.
-  - Hồ sơ nhóm `review` được ghi rõ "Cần rà soát, không dùng làm căn cứ xác nhận".
-- **Upload:**
-  - Server kiểm tra 1–4 ảnh mỗi lượt, mỗi ảnh ≤ 10 MB.
-  - Định dạng (JPEG/MPO/PNG/WEBP) được xác định bằng cách đọc nội dung qua Pillow, không dựa vào đuôi file.
-  - Proxy phía trước (nếu có) cần cho phép request khoảng 45 MB.
-  - HEIC chưa hỗ trợ.
+- **`engine_client.py`** là nơi duy nhất import `src.modeling` (AGENTS.md mục 6). Module engine được import lười: thiếu `src.modeling.app_api` (T2.05 chưa xong) thì trang báo `ARTIFACTS_MISSING`, app không tự viết wrapper thay. Hàm: `extract_images`, `decide`, `load_dataset`, `dataset_version`. `services.py` và `views.py` không import `src`; `tests/scanner/test_scanner_architecture.py` kiểm tra điều này.
+- **Luồng:** upload → `extract_images` → trang review (`/scan/review/<id>/`) → người dùng sửa và tự tick xác nhận → `decide(fields, corrections, confirmations, dataset, input_source="OCR")` → kết quả (`/scan/result/<id>/`). Tra cứu thủ công dùng `input_source="MANUAL"` với 6 trường rỗng và `corrections` do người dùng nhập.
+- **Cờ xác nhận:** ba ô (tên, số lô, phạm vi) luôn hiện bỏ chọn, kể cả khi quay lại sửa; code không bao giờ tự tick. `corrections` chỉ gồm trường người dùng sửa và không bật cờ nào; cờ chỉ lấy từ ô đã tick. Điền nhanh (chạm khung OCR, chọn mã lô gần giống) chỉ điền giá trị, bỏ tick ô xác nhận nếu đang tick, rồi cuộn tới ô đó; không tự gửi form.
+- **Không OCR lại khi sửa/xác nhận:** mỗi lần gửi review chỉ gọi `decide`.
+- **Chụp thêm ảnh:** hợp đồng chỉ có `extract_images(images)`, nên khi thêm ảnh thì OCR lại toàn bộ ảnh của review (đọc lại từ ảnh tạm) để trích xuất trên mọi dòng. Giữ giá trị người dùng đã sửa; bỏ decision và ba cờ xác nhận cũ vì văn bản OCR đã đổi.
+- **Ảnh tạm:** ảnh gốc (để OCR lại) và bản xem trước JPEG (≤ 1280 px, đã xoay EXIF) nằm trong `RECALLLENS_TMP_DIR/<review_id>/`; polygon OCR nằm trong hệ tọa độ ảnh đã xoay nên SVG overlay dùng `viewBox` bằng kích thước đó. Xóa khi hết TTL, khi tạo review mới (dọn thư mục quá hạn), khi vượt 5 review/session, và khi OCR lỗi. Không log ảnh.
+- **Lỗi kỹ thuật:** `EngineError` (6 mã hợp đồng mục 6) hiện thẻ ERROR màu xám với HTTP 400/500/503. Lỗi kỹ thuật không bao giờ trả về dưới dạng NOT_MATCHED.
+- **Mã lô gần giống:** khi UNCERTAIN có hồ sơ ứng viên, trang review hỏi "Mã lô trên hộp là X hay Y?". Ký tự khác nhau được tô nổi bằng `char_diff` trong `presentation.py`.
+- **Ngôn từ:** nhãn trạng thái, lý do, trạng thái trường, gợi ý theo trường và thông báo lỗi nằm trong `presentation.py` (đổi tên thành `messages.py` ở T4.04). NOT_MATCHED không dùng từ "an toàn". Thông điệp bắt buộc luôn hiện trong thẻ kết quả và ở footer, kèm ngày hoặc phiên bản dữ liệu thật (`dataset_version`).
+- **Danh mục:** đọc qua `engine_client.load_dataset()`; tìm không phân biệt hoa thường, giữ số 0 đầu. Hồ sơ nhóm `review` được ghi rõ "Cần rà soát, không dùng làm căn cứ xác nhận". TODO T3.06: chuyển sang read service của Tây.
+- **Upload:** server kiểm tra số ảnh và dung lượng theo settings; định dạng (JPEG/MPO/PNG/WEBP) xác định bằng cách đọc nội dung qua Pillow, không dựa vào đuôi file. Proxy phía trước (nếu có) cần cho phép request đủ lớn (4 ảnh × 10 MB). HEIC chưa hỗ trợ.
 
 ## Còn chờ
 
-- **TV3:** `load_recall_dataset()`. Cần thay `_read_recall_dataset()` và phần đọc danh mục trong `services.py` (đã có TODO).
-- **TV1:** route `research` cho mục Nghiên cứu trên navbar.
-- **OCR thật:** ảnh thật qua OCR thật chưa được chạy trên giao diện. Toàn bộ test dùng engine giả.
+- **T2.05 (Kim):** `src.modeling.app_api` (engine thật) và `src.modeling.csv_dataset`. Đến lúc đó, `RECALLLENS_ENGINE=real` báo `ARTIFACTS_MISSING`; kịch bản `docs/DEMO_SCRIPT.md` (mã lô thật) chỉ chạy được với engine thật.
+- **T3.06 (Tây):** read service cho danh mục.
+- **Điện thoại thật:** chưa chạy trên điện thoại thật qua LAN; mới kiểm tra bằng Edge ở khổ 360 px với engine mock.

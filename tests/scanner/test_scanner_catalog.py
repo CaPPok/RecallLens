@@ -2,12 +2,16 @@
 
 import csv
 import re
+from pathlib import Path
 
+import pytest
 from django.urls import reverse
 
-from scanner import services
+# Danh mục đọc qua engine_client.load_dataset; fixture real_dataset nạp snapshot thật (data/processed).
+pytestmark = pytest.mark.usefixtures("real_dataset")
 
-PROCESSED = services.ROOT / "data" / "processed"
+PROCESSED = Path(__file__).resolve().parents[2] / "data" / "processed"
+DATA_FILES = {"clean": "recall_batch_clean.csv", "review": "recall_batch_review.csv", "supplement": "recall_supplement.csv"}
 
 
 def csv_rows(name):
@@ -15,7 +19,7 @@ def csv_rows(name):
         return list(csv.DictReader(f))
 
 
-CLEAN, REVIEW, SUPP = (csv_rows(n) for n in services.DATA_FILES.values())
+CLEAN, REVIEW, SUPP = (csv_rows(n) for n in DATA_FILES.values())
 ALL = CLEAN + REVIEW + SUPP
 
 

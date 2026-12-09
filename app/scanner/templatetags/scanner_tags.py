@@ -11,12 +11,12 @@ register = template.Library()
 
 @register.simple_tag
 def snapshot_label() -> str:
-    return P.format_date(services.engine_snapshot()) or "ngày chưa xác định"
+    return P.format_date(services.data_label()) or "ngày chưa xác định"
 
 
 @register.simple_tag
 def site_disclaimer() -> str:
-    return P.disclaimer(services.engine_snapshot())
+    return P.disclaimer(services.data_label())
 
 
 @register.filter

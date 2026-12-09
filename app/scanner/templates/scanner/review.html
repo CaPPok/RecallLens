@@ -37,7 +37,7 @@
           {% for line in img.lines %}{% if line.points %}<polygon class="rl-box rl-box--{{ line.role }}" points="{{ line.points }}" data-line="{{ line.index }}"></polygon>{% endif %}{% endfor %}
         </svg>
       </div>
-      <figcaption class="small text-body-secondary">Ảnh {{ img.number }} · {{ img.lines|length }} dòng · {{ img.seconds|floatformat:1 }} giây</figcaption>
+      <figcaption class="small text-body-secondary">Ảnh {{ img.number }} · {{ img.lines|length }} dòng</figcaption>
     </figure>
     {% endfor %}
   </div>
@@ -102,7 +102,7 @@
       <span class="rl-busy-indicator"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang đối chiếu…</span>
     </button>
     {% if scan.origin == "ocr" %}
-    {% if scan.remaining_images %}<a class="btn btn-outline-primary" href="{% url 'scanner:add_images' review_id=scan.id %}">Chụp thêm mặt có số lô</a>{% endif %}
+    {% if scan.remaining_images %}<a class="btn btn-outline-primary" href="{% url 'scanner:add_images' review_id=scan.id %}">Bổ sung ảnh (mặt có số lô)</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Chụp lại từ đầu</a>
     {% else %}
     <a class="btn btn-outline-secondary" href="{% url 'scanner:manual' %}">Tra cứu mới</a>

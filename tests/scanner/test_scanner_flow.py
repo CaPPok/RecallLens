@@ -1,20 +1,20 @@
-"""Luồng xác minh -> kết quả: không OCR lại, ô xác nhận mặc định không tick, disclaimer luôn có."""
+"""Luồng review -> kết quả: không OCR lại, ba ô xác nhận mặc định bỏ chọn, cờ chỉ do người dùng, thông điệp luôn có."""
 
 import io
 import re
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import override_settings
 from django.urls import reverse
 from PIL import Image
+from scanner_mock_data import (A_ID, A_LOT, A_NAME, ALL_BATCHES_ID, ALL_BATCHES_NAME, CONDITIONAL_NAME,
+                               REVIEW_ID, REVIEW_LOT, REVIEW_NAME, stored_review)
 
+from scanner import engine_client
 from scanner import presentation as P
-from scanner import services
+from src.modeling.app_contract import EngineError
 
-NAN_NAME = "Nestlé NAN OPTIPRO PLUS 2 800g"
-NAN_LOT = "51700017C2"
-DISCLAIMER_START = "Đối chiếu với dữ liệu thu hồi đã thu thập đến 06/12/2026."
+DISCLAIMER_START = "Đối chiếu với dữ liệu thu hồi đã thu thập đến "
 
 
 def png():
@@ -38,67 +38,88 @@ def checkbox_is_checked(html: str, name: str) -> bool:
     return "checked" in tag
 
 
-VERIFY_ALL = {"product_name": NAN_NAME, "batch_number": NAN_LOT, "confirm_product_name": "on",
+VERIFY_ALL = {"product_name": A_NAME, "batch_number": A_LOT, "confirm_product_name": "on",
               "confirm_batch_number": "on", "confirm_scope": "on"}
 
 
-def test_confirm_checkboxes_default_unchecked_on_verify_and_manual(client):
-    scan_id = start_scan(client)
-    for url in (reverse("scanner:verify", args=[scan_id]), reverse("scanner:manual")):
+def test_confirm_checkboxes_default_unchecked_on_review_and_manual(client):
+    rid = start_scan(client)
+    for url in (reverse("scanner:verify", args=[rid]), reverse("scanner:manual")):
         html = client.get(url).content.decode()
         for name in ("confirm_product_name", "confirm_batch_number", "confirm_scope"):
             assert not checkbox_is_checked(html, name), (url, name)
 
 
 def test_checkboxes_stay_unchecked_when_returning_to_edit(client):
-    scan_id = start_scan(client)
-    client.post(reverse("scanner:verify", args=[scan_id]), VERIFY_ALL)
-    html = client.get(reverse("scanner:verify", args=[scan_id])).content.decode()
+    rid = start_scan(client)
+    client.post(reverse("scanner:verify", args=[rid]), VERIFY_ALL)
+    html = client.get(reverse("scanner:verify", args=[rid])).content.decode()
     assert not any(checkbox_is_checked(html, n) for n in ("confirm_product_name", "confirm_batch_number", "confirm_scope"))
 
 
-def test_verify_resubmit_rematches_without_running_ocr_again(client, fake_engine):
-    scan_id = start_scan(client)
-    assert fake_engine.calls == 1
-    first = client.get(reverse("scanner:result", args=[scan_id])).content.decode()
-    assert status_of(first) == "UNCERTAIN"  # OCR chưa được xác nhận
+def test_result_before_review_is_submitted_goes_back_to_review(client):
+    rid = start_scan(client)
+    resp = client.get(reverse("scanner:result", args=[rid]))
+    assert resp.status_code == 302 and resp["Location"] == reverse("scanner:verify", args=[rid])
 
-    resp = client.post(reverse("scanner:verify", args=[scan_id]), VERIFY_ALL)
-    assert resp.status_code == 302 and resp["Location"].endswith(f"/scan/result/{scan_id}/")
+
+def test_review_resubmit_rematches_without_running_ocr_again(client, fake_engine):
+    rid = start_scan(client)
+    assert fake_engine.calls == 1
+
+    resp = client.post(reverse("scanner:verify", args=[rid]), VERIFY_ALL)
+    assert resp.status_code == 302 and resp["Location"].endswith(f"/scan/result/{rid}/")
     html = client.get(resp["Location"]).content.decode()
     assert status_of(html) == "MATCHED"
-    assert "VN-B015" in html and "Mở văn bản nguồn" in html
+    assert A_ID in html and "Mở văn bản nguồn" in html
     assert "Hồ sơ gần giống" not in html  # ứng viên chỉ hiện khi UNCERTAIN
 
-    resp = client.post(reverse("scanner:verify", args=[scan_id]),
-                       {**VERIFY_ALL, "batch_number": "51700017C9"})
+    resp = client.post(reverse("scanner:verify", args=[rid]), {**VERIFY_ALL, "batch_number": "0999"})
     assert resp.status_code == 302
+    assert status_of(client.get(resp["Location"]).content.decode()) == "NOT_MATCHED"
     assert fake_engine.calls == 1  # chỉ đối sánh lại
-    scan = services.get_scan(scan_id)
-    assert scan.ocr_runs == 1 and scan.match_runs == 3
-    assert scan.corrections["batch_number"] == "51700017C9"
+    state = stored_review(client, rid)
+    assert state["ocr_runs"] == 1 and state["match_runs"] == 2
+    assert state["corrections"]["batch_number"] == "0999"
 
 
-def test_ocr_values_without_confirmation_are_uncertain(client):
-    scan_id = start_scan(client)
-    client.post(reverse("scanner:verify", args=[scan_id]),
-                {"product_name": NAN_NAME, "batch_number": NAN_LOT, "confirm_scope": "on"})
-    html = client.get(reverse("scanner:result", args=[scan_id])).content.decode()
+def test_flags_come_only_from_user_ticks(client, monkeypatch):
+    """Cờ xác nhận không đặt True trong code: submit không tick -> ba cờ đều False; có tick -> đúng cờ đó."""
+    seen = []
+    real_decide = engine_client.decide
+
+    def spy(fields, corrections, confirmations, dataset, *, input_source="OCR"):
+        seen.append((dict(confirmations), input_source))
+        return real_decide(fields, corrections, confirmations, dataset, input_source=input_source)
+
+    monkeypatch.setattr(engine_client, "decide", spy)
+    rid = start_scan(client)
+    client.post(reverse("scanner:verify", args=[rid]), {"product_name": A_NAME, "batch_number": A_LOT})
+    client.post(reverse("scanner:verify", args=[rid]), {**VERIFY_ALL, "confirm_scope": ""})
+    assert seen[0][0] == {"identity_verified": False, "batch_verified": False, "scope_verified": False}
+    assert seen[1][0] == {"identity_verified": True, "batch_verified": True, "scope_verified": False}
+    assert {src for _, src in seen} == {"OCR"}
+
+
+def test_ocr_values_without_confirmation_are_not_matched(client):
+    rid = start_scan(client)
+    client.post(reverse("scanner:verify", args=[rid]), {"product_name": A_NAME, "batch_number": A_LOT, "confirm_scope": "on"})
+    html = client.get(reverse("scanner:result", args=[rid])).content.decode()
     assert status_of(html) == "UNCERTAIN"
     assert "VERIFY_OCR_IDENTITY_AND_BATCH" in html
 
 
-def test_edited_identity_requires_confirmation(client):
-    scan_id = start_scan(client)
-    resp = client.post(reverse("scanner:verify", args=[scan_id]),
-                       {"product_name": NAN_NAME, "batch_number": "51700017C1"})
-    assert resp.status_code == 400
-    assert "hãy tick xác nhận" in resp.content.decode()
-    assert services.get_scan(scan_id).match_runs == 1
+def test_edited_value_without_tick_is_allowed_but_never_matched(client):
+    rid = start_scan(client)
+    resp = client.post(reverse("scanner:verify", args=[rid]), {"product_name": A_NAME, "batch_number": "0001"})
+    assert resp.status_code == 302  # không còn bắt buộc tick khi sửa
+    assert status_of(client.get(resp["Location"]).content.decode()) == "UNCERTAIN"
+    assert stored_review(client, rid)["confirmations"] == {
+        "identity_verified": False, "batch_verified": False, "scope_verified": False}
 
 
 def test_cannot_confirm_empty_field(client):
-    resp = client.post(reverse("scanner:manual"), {"product_name": NAN_NAME, "confirm_product_name": "on",
+    resp = client.post(reverse("scanner:manual"), {"product_name": A_NAME, "confirm_product_name": "on",
                                                    "confirm_batch_number": "on"})
     assert resp.status_code == 400
     assert "đang trống" in resp.content.decode()
@@ -106,8 +127,8 @@ def test_cannot_confirm_empty_field(client):
 
 @pytest.mark.parametrize("data,expected", [
     (VERIFY_ALL, "MATCHED"),
-    ({**VERIFY_ALL, "batch_number": "99999999Z9"}, "NOT_MATCHED"),
-    ({"product_name": NAN_NAME, "confirm_product_name": "on"}, "UNCERTAIN"),
+    ({**VERIFY_ALL, "batch_number": "0999"}, "NOT_MATCHED"),
+    ({"product_name": A_NAME, "confirm_product_name": "on"}, "UNCERTAIN"),
 ])
 def test_manual_lookup_three_statuses_with_disclaimer(client, data, expected):
     resp = client.post(reverse("scanner:manual"), data)
@@ -116,44 +137,76 @@ def test_manual_lookup_three_statuses_with_disclaimer(client, data, expected):
     assert status_of(html) == expected
     card = re.search(r'<section class="rl-status.*?</section>', html, re.S).group(0)
     assert P.status_display(expected).headline in card
-    assert DISCLAIMER_START in card  # disclaimer trong thẻ kết quả
+    assert DISCLAIMER_START + "fixture-1" in card  # thông điệp bắt buộc kèm phiên bản dữ liệu thật của engine
     assert html.count(DISCLAIMER_START) >= 2  # và ở footer
 
 
+def test_manual_lookup_uses_manual_input_source(client):
+    resp = client.post(reverse("scanner:manual"), VERIFY_ALL)
+    rid = re.search(r"/scan/result/([0-9a-f]{32})/", resp["Location"]).group(1)
+    assert stored_review(client, rid)["decision"]["input_source"] == "MANUAL"
+
+
 def test_not_matched_never_says_safe(client):
-    resp = client.post(reverse("scanner:manual"), {**VERIFY_ALL, "batch_number": "99999999Z9"})
+    resp = client.post(reverse("scanner:manual"), {**VERIFY_ALL, "batch_number": "0999"})
     html = client.get(resp["Location"]).content.decode()
     assert status_of(html) == "NOT_MATCHED"
-    without_disclaimer = html.replace(P.disclaimer("2026-12-06"), "")
+    without_disclaimer = html.replace(P.disclaimer("fixture-1"), "")
     assert "an toàn" not in without_disclaimer.lower()
 
 
 def test_uncertain_shows_near_candidates_and_fields_to_check(client):
-    resp = client.post(reverse("scanner:manual"), {**VERIFY_ALL, "confirm_scope": ""})
+    resp = client.post(reverse("scanner:manual"), {**VERIFY_ALL, "batch_number": "O725", "confirm_scope": ""})
     html = client.get(resp["Location"]).content.decode()
     assert status_of(html) == "UNCERTAIN"
-    assert "VERIFY_NOTICE_SCOPE" in html and "data-fields-to-check" in html
-    assert "Hồ sơ gần giống" in html and "VN-B010" in html  # cùng dòng, khác phiên bản (lô ...C1)
+    assert "NEAR_CANDIDATES_VERIFY" in html and "data-fields-to-check" in html
+    assert "Hồ sơ gần giống" in html and A_ID in html  # cùng tên, lô lệch một ký tự
 
 
-def test_missing_data_files_is_error_not_not_matched(client, tmp_path):
-    with override_settings(RECALLLENS_DATA_DIR=tmp_path):
-        services.reset_caches()
-        resp = client.post(reverse("scanner:manual"), VERIFY_ALL)
+@pytest.mark.parametrize("data,status,reason,record", [
+    ({"product_name": REVIEW_NAME, "batch_number": REVIEW_LOT, "confirm_product_name": "on",
+      "confirm_batch_number": "on", "confirm_scope": "on"}, "UNCERTAIN", "SOURCE_REVIEW_REQUIRED", REVIEW_ID),
+    ({"product_name": ALL_BATCHES_NAME, "confirm_product_name": "on", "confirm_scope": "on"},
+     "MATCHED", "ALL_BATCHES_SCOPE_VERIFIED", ALL_BATCHES_ID),
+    ({"product_name": CONDITIONAL_NAME, "confirm_product_name": "on", "confirm_scope": "on"},
+     "UNCERTAIN", "CONDITIONAL_SCOPE_REVIEW", "VN-S-MAU-002"),
+])
+def test_review_all_batches_and_conditional_records(client, data, status, reason, record):
+    html = client.get(client.post(reverse("scanner:manual"), data)["Location"]).content.decode()
+    assert status_of(html) == status and reason in html and record in html
+
+
+@pytest.mark.parametrize("code", ["ARTIFACTS_MISSING", "OCR_FAILED", "DATASET_EMPTY", "DATASET_INVALID",
+                                  "DATASET_LOAD_FAILED"])
+def test_engine_error_in_decide_is_error_page_not_not_matched(client, monkeypatch, code):
+    def boom(*a, **k):
+        raise EngineError(code, "chi tiết kỹ thuật")
+
+    monkeypatch.setattr(engine_client, "decide", boom)
+    resp = client.post(reverse("scanner:manual"), VERIFY_ALL)
     html = resp.content.decode()
-    assert resp.status_code == 503
-    assert status_of(html) == "ERROR"
-    assert "Chưa tìm thấy" not in html
+    assert resp.status_code == P.engine_error_display(code)[0]
+    assert 'data-status="ERROR"' in html
+    for label in ("Chưa tìm thấy", "Trùng hồ sơ", "Chưa đủ căn cứ"):
+        assert label not in html
 
 
-def test_unknown_or_expired_scan_returns_404(client):
+def test_empty_database_dataset_is_dataset_empty_error(client, settings):
+    settings.RECALLLENS_DATASET = "db"  # DB test rỗng: không có hồ sơ nào
+    resp = client.post(reverse("scanner:manual"), VERIFY_ALL)
+    assert resp.status_code == 503 and 'data-status="ERROR"' in resp.content.decode()
+    assert "Chưa tìm thấy" not in resp.content.decode()
+
+
+def test_unknown_or_expired_review_returns_404(client):
     assert client.get(reverse("scanner:result", args=["0" * 32])).status_code == 404
     assert client.get(reverse("scanner:verify", args=["0" * 32])).status_code == 404
 
 
-def test_scan_cache_holds_only_small_previews(client):
-    scan_id = start_scan(client)
-    scan = services.get_scan(scan_id)
-    assert scan.image_count == 1 and len(scan.images) == 1
-    assert not any(isinstance(v, (bytes, bytearray)) for v in vars(scan).values())  # không giữ ảnh gốc
-    assert scan.images[0].preview[:2] == b"\xff\xd8"  # chỉ bản xem trước JPEG
+def test_review_state_has_no_image_bytes_and_preview_is_a_small_jpeg_file(client, settings):
+    rid = start_scan(client)
+    state = stored_review(client, rid)
+    assert len(state["images"]) == 1
+    assert not any(isinstance(v, (bytes, bytearray)) for v in state.values())
+    preview = settings.RECALLLENS_TMP_DIR / rid / state["images"][0]["preview"]
+    assert preview.read_bytes()[:2] == b"\xff\xd8"

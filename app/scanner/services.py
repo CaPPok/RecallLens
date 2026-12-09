@@ -1,422 +1,376 @@
-"""Lớp nối DUY NHẤT giữa web (scanner) và engine/dữ liệu trong ``src/``.
+"""Nghiệp vụ của scanner: lượt kiểm tra (review) trong session, ảnh tạm, danh mục thu hồi.
 
-Không module nào khác của web import ``src``. Chữ ký engine đang bọc (xem src/):
+KHÔNG import ``src``. Mọi lời gọi engine/dữ liệu đi qua ``engine_client`` (AGENTS.md mục 6).
 
-- ``src.modeling.ocr.RapidEngine(device='cpu')``;
-  ``recognize_image(engine, image, variant='original')`` -> ``[{'text', 'confidence', 'polygon'}]``
-- ``src.modeling.extraction.extract(lines)`` -> fields;
-  ``to_query(fields, corrections=None, scope_verified=False)`` -> query
-- ``src.modeling.matching.RecallMatcher(clean, review, supplement)``;
-  ``.match(query, method='M2')`` -> ``{'method', 'status', 'reason', 'snapshot',
-  'evidence', 'candidates', 'disclaimer'}``
-- ``src.preprocessing.image_preprocessing.variants(image)``; ``src.preprocessing.
-  vifoodlabel_preprocessing.classify_date(value)`` -> ``(iso, state, fmt)``
-
-``analyze_upload`` làm đúng các bước của ``src.modeling.pipeline.analyze_images``
-(recognize_image từng ảnh -> extract -> to_query -> match M2) nhưng gọi OCR theo từng
-ảnh, để đo thời gian và để "chụp thêm" chỉ OCR ảnh mới.
-
-Lỗi kỹ thuật luôn raise ``ScannerServiceError`` (và lớp con), KHÔNG BAO GIỜ được
-biến thành NOT_MATCHED.
+- **Review** (một lượt kiểm tra) sống trong session Django: ``fields``, ``ocr_lines`` tối thiểu, tên file ảnh
+  tạm, giá trị người dùng sửa, ba cờ xác nhận và decision gần nhất. Không lưu DB.
+- **Ảnh tạm** nằm ở ``RECALLLENS_TMP_DIR/<review_id>/``: ảnh gốc (để chụp thêm thì OCR lại) và bản xem trước
+  JPEG thu nhỏ. Xóa khi hết TTL (``RECALLLENS_UPLOAD_TTL_MIN``), khi review bị bỏ, hoặc khi người dùng xóa.
+- Lỗi kỹ thuật là ``EngineError`` (từ ``engine_client``), KHÔNG BAO GIỜ thành NOT_MATCHED.
 """
 
 from __future__ import annotations
 
-import hashlib
-import io
-import logging
 import re
-import sys
-import threading
+import shutil
 import time
+import unicodedata
 import uuid
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from dataclasses import asdict, dataclass, field
+from datetime import date
 from pathlib import Path
-from typing import Any
 
-import pandas as pd
 from django.conf import settings
-from django.core.cache import cache
 from PIL import Image, ImageOps
 
-log = logging.getLogger(__name__)
+from . import engine_client
+from . import presentation as P
 
-ROOT = Path(__file__).resolve().parents[2]
-if str(ROOT) not in sys.path:  # để import được package ``src`` khi chạy từ app/
-    sys.path.insert(0, str(ROOT))
-
-METHOD = "M2"  # Web luôn dùng M2; M0/M1 chỉ để so sánh nghiên cứu (docs/MODELING_EVALUATION.md).
 FIELDS = ("product_name", "batch_number", "manufacture_date", "expiry_date", "package_size", "manufacturer")
-DATA_FILES = {
-    "clean": "recall_batch_clean.csv",
-    "review": "recall_batch_review.csv",
-    "supplement": "recall_supplement.csv",
-}
-# Cột hồ sơ bổ sung vào evidence (matcher chỉ trả một phần cột).
+# Cột hồ sơ bổ sung vào evidence (decision chỉ trả 16 cột hợp đồng).
 EXTRA_EVIDENCE_COLS = ("issuing_authority", "notice_date", "notice_date_norm", "notice_month", "recall_type",
                        "secondary_source_url", "verification_note", "quality_flag")
-MAX_IMAGES = 4
 PREVIEW_MAX_SIDE = 1280
 # Trường có thể điền từ một dòng OCR trên trang xác minh.
 FILLABLE_FIELDS = ("product_name", "batch_number", "manufacture_date", "expiry_date", "package_size")
+SESSION_KEY = "scanner_reviews"
+SESSION_LIMIT = 5  # số review giữ trong một session; review cũ hơn bị xóa kèm ảnh tạm
+
+_EXT = {"JPEG": ".jpg", "MPO": ".jpg", "PNG": ".png", "WEBP": ".webp"}
 
 
-# --------------------------------------------------------------------------- Lỗi
+# --------------------------------------------------------------------------- Cấu hình (settings của TV3)
 
 
-class ScannerServiceError(Exception):
-    """Lỗi kỹ thuật: chưa đối chiếu được. UI hiển thị trạng thái ERROR."""
-
-    http_status = 500
-    user_message = "Đã xảy ra lỗi kỹ thuật khi xử lý. Vui lòng thử lại."
-
-    def __init__(self, detail: str = "", user_message: str | None = None):
-        super().__init__(detail or self.user_message)
-        if user_message:
-            self.user_message = user_message
+def max_images() -> int:
+    return int(getattr(settings, "RECALLLENS_MAX_IMAGES", 4))
 
 
-class EngineUnavailableError(ScannerServiceError):
-    http_status = 503
-    user_message = "Bộ nhận dạng chữ (OCR) chưa sẵn sàng trên máy chủ. Bạn có thể dùng Tra cứu thủ công."
+def max_image_bytes() -> int:
+    return int(getattr(settings, "RECALLLENS_MAX_IMAGE_MB", 10)) * 1024 * 1024
 
 
-class DataUnavailableError(ScannerServiceError):
-    http_status = 503
-    user_message = "Không đọc được dữ liệu thu hồi trên máy chủ, chưa thể đối chiếu."
+def ttl_seconds() -> int:
+    return int(getattr(settings, "RECALLLENS_UPLOAD_TTL_MIN", 15)) * 60
 
 
-class ProcessingError(ScannerServiceError):
-    http_status = 500
-    user_message = "Không xử lý được ảnh. Hãy chụp lại rõ hơn hoặc dùng Tra cứu thủ công."
+def tmp_root() -> Path:
+    return Path(getattr(settings, "RECALLLENS_TMP_DIR", settings.REPO_ROOT / "tmp" / "uploads"))
 
 
-# --------------------------------------------------------------------------- Dữ liệu thu hồi
+def review_dir(review_id: str) -> Path:
+    return tmp_root() / review_id
 
 
-@dataclass(frozen=True)
-class RecallDataset:
-    clean: list[dict[str, str]]
-    review: list[dict[str, str]]
-    supplement: list[dict[str, str]]
-    snapshot: str  # ISO, ví dụ "2026-12-06"
-    version: str  # sha1 rút gọn của 3 file CSV
-    source_dir: Path
-
-    def by_id(self) -> dict[str, dict[str, str]]:
-        return {r["record_id"]: r for r in (*self.clean, *self.review, *self.supplement)}
+def data_label() -> str:
+    """Nhãn dữ liệu cho chân trang và thông điệp bắt buộc: ngày ISO nếu có, không thì phiên bản."""
+    return P.data_label(engine_client.dataset_version())
 
 
-def data_dir() -> Path:
-    return Path(getattr(settings, "RECALLLENS_DATA_DIR", ROOT / "data" / "processed"))
-
-
-def engine_snapshot() -> str:
-    """Ngày snapshot do engine khai báo; không raise (dùng cho footer)."""
-    try:
-        from src.modeling.matching import SNAPSHOT
-    except Exception:  # noqa: BLE001 - footer không được làm hỏng trang
-        log.exception("Không import được src.modeling.matching")
-        return ""
-    return SNAPSHOT
-
-
-def _read_recall_dataset() -> RecallDataset:
-    # TODO(TV3): thay bằng load_recall_dataset() của TV3 khi có; giữ nguyên kiểu trả về RecallDataset.
-    folder = data_dir()
-    frames, digest = {}, hashlib.sha1()
-    for key, name in DATA_FILES.items():
-        path = folder / name
-        try:
-            raw = path.read_bytes()
-            df = pd.read_csv(path, dtype=str, keep_default_na=False, na_filter=False, encoding="utf-8-sig")
-        except FileNotFoundError as exc:
-            raise DataUnavailableError(f"Thiếu file dữ liệu: {path}") from exc
-        except (OSError, ValueError, pd.errors.ParserError) as exc:
-            raise DataUnavailableError(f"Không đọc được {path}: {exc}") from exc
-        digest.update(raw)
-        frames[key] = df.to_dict("records")
-    snapshot = engine_snapshot()
-    if not snapshot:
-        raise DataUnavailableError("Không xác định được snapshot dữ liệu từ engine.")
-    return RecallDataset(**frames, snapshot=snapshot, version=digest.hexdigest()[:10], source_dir=folder)
-
-
-# --------------------------------------------------------------------------- Cache engine/matcher (1 lần/process)
-
-_lock = threading.Lock()
-_engine: Any = None
-_dataset: RecallDataset | None = None
-_matcher: Any = None
-
-
-def _create_engine() -> Any:
-    from src.modeling.ocr import RapidEngine
-
-    return RapidEngine("cpu")
-
-
-def get_engine() -> Any:
-    global _engine
-    if _engine is None:
-        with _lock:
-            if _engine is None:
-                try:
-                    _engine = _create_engine()
-                except Exception as exc:  # thiếu rapidocr/onnxruntime, lỗi tải model...
-                    log.exception("Không khởi tạo được OCR engine")
-                    raise EngineUnavailableError(str(exc)) from exc
-    return _engine
-
-
-def get_dataset() -> RecallDataset:
-    global _dataset
-    if _dataset is None:
-        with _lock:
-            if _dataset is None:
-                _dataset = _read_recall_dataset()
-    return _dataset
-
-
-def get_matcher() -> Any:
-    global _matcher
-    if _matcher is None:
-        ds = get_dataset()
-        with _lock:
-            if _matcher is None:
-                try:
-                    from src.modeling.matching import RecallMatcher
-                except Exception as exc:
-                    raise DataUnavailableError(f"Không import được matcher: {exc}") from exc
-                _matcher = RecallMatcher(ds.clean, ds.review, ds.supplement)
-    return _matcher
-
-
-def reset_caches() -> None:
-    """Xóa engine/dữ liệu/matcher đã cache (dùng trong test hoặc khi đổi dữ liệu)."""
-    global _engine, _dataset, _matcher
-    with _lock:
-        _engine = _dataset = _matcher = None
-
-
-# --------------------------------------------------------------------------- Phiên kiểm tra (lưu tạm, theo id)
+# --------------------------------------------------------------------------- Review
 
 
 @dataclass
 class ScanImage:
-    """Ảnh xem trước (JPEG thu nhỏ) + kích thước hệ tọa độ polygon OCR. Chỉ sống trong cache."""
+    """Ảnh tạm của một review: tên file trong ``review_dir`` và kích thước hệ tọa độ polygon OCR."""
 
     index: int
-    preview: bytes
+    name: str  # ảnh gốc, dùng để OCR lại khi chụp thêm
+    preview: str  # JPEG <= 1280 px, EXIF đã xoay
     preview_size: tuple[int, int]
-    ocr_size: tuple[int, int]  # (w, h) của ảnh đưa vào OCR: polygon tính theo hệ tọa độ này
-    seconds: float
+    ocr_size: tuple[int, int]  # polygon OCR tính theo ảnh đã xoay EXIF
+
+
+@dataclass
+class UploadedImage:
+    """Ảnh đã qua kiểm tra của Form: nội dung gốc + bản PIL đã giải mã."""
+
+    name: str
+    data: bytes
+    format: str
+    image: Image.Image
 
 
 @dataclass
 class Scan:
-    """Kết quả một lần kiểm tra. Lưu trong Django cache (TTL), không ghi ra đĩa."""
+    """Một lượt kiểm tra. Lưu trong session (JSON), không lưu DB."""
 
     id: str
     origin: str  # "ocr" | "manual"
-    image_count: int
     ocr_lines: list[dict]
     fields: dict[str, dict]
     images: list[ScanImage] = field(default_factory=list)
+    ocr_seconds: float = 0.0
     corrections: dict[str, str] = field(default_factory=dict)
-    scope_verified: bool = False
-    query: dict = field(default_factory=dict)
+    confirmations: dict[str, bool] = field(default_factory=dict)
     decision: dict | None = None
     evidence: list[dict] = field(default_factory=list)
     candidates: list[dict] = field(default_factory=list)
     snapshot: str = ""
     data_version: str = ""
-    ocr_runs: int = 0  # số lần gọi OCR cho một ảnh
+    mock: bool = False
+    ocr_runs: int = 0  # số lần gọi extract_images
     match_runs: int = 0
-    updated_at: str = ""
+    created_at: float = 0.0
+    updated_at: float = 0.0
+
+    @property
+    def image_count(self) -> int:
+        return len(self.images)
+
+    @property
+    def remaining_images(self) -> int:
+        return max(0, max_images() - len(self.images)) if self.origin == "ocr" else 0
 
     @property
     def raw_text(self) -> str:
         return "\n".join(str(line.get("text", "")) for line in self.ocr_lines)
 
     @property
-    def ocr_seconds(self) -> float:
-        return round(sum(i.seconds for i in self.images), 2)
+    def scope_verified(self) -> bool:
+        return bool(self.confirmations.get("scope_verified"))
 
-    @property
-    def remaining_images(self) -> int:
-        return max(0, MAX_IMAGES - self.image_count)
+    def to_dict(self) -> dict:
+        return asdict(self)
 
-
-def _ttl() -> int:
-    return int(getattr(settings, "RECALLLENS_SCAN_TTL", 30 * 60))
-
-
-def _key(scan_id: str) -> str:
-    return f"scanner:scan:{scan_id}"
+    @classmethod
+    def from_dict(cls, data: dict) -> "Scan":
+        images = [ScanImage(**{**i, "preview_size": tuple(i["preview_size"]), "ocr_size": tuple(i["ocr_size"])})
+                  for i in data.get("images", [])]
+        return cls(**{**data, "images": images})
 
 
-def save_scan(scan: Scan) -> None:
-    scan.updated_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    cache.set(_key(scan.id), scan, _ttl())
+def empty_fields() -> dict[str, dict]:
+    """6 trường rỗng (state MISSING) cho tra cứu thủ công: người dùng điền qua ``corrections``."""
+    fields = {k: {"value": "", "state": "MISSING", "raw": [], "candidates": [], "source": "OCR"} for k in FIELDS}
+    fields["product_name"]["suggestions"] = []
+    return fields
 
 
-def get_scan(scan_id: str) -> Scan | None:
-    return cache.get(_key(str(scan_id)))
+# --------------------------------------------------------------------------- Lưu review trong session
 
 
-def _enrich(rows: list[dict], ds: RecallDataset) -> list[dict]:
-    index = ds.by_id()
-    out = []
-    for r in rows:
-        full = index.get(r.get("record_id", ""), {})
-        out.append({**{c: full.get(c, "") for c in EXTRA_EVIDENCE_COLS}, **r})
+def _expired(scan: Scan) -> bool:
+    return time.time() - (scan.updated_at or scan.created_at) > ttl_seconds()
+
+
+def discard_scan(session, review_id: str) -> None:
+    reviews = dict(session.get(SESSION_KEY, {}))
+    if reviews.pop(review_id, None) is not None:
+        session[SESSION_KEY] = reviews
+    shutil.rmtree(review_dir(review_id), ignore_errors=True)
+
+
+def save_scan(session, scan: Scan) -> None:
+    scan.updated_at = time.time()
+    reviews = dict(session.get(SESSION_KEY, {}))
+    reviews[scan.id] = scan.to_dict()
+    if scan.origin == "ocr":
+        review_dir(scan.id).mkdir(parents=True, exist_ok=True)
+        Path(review_dir(scan.id)).touch()  # gia hạn TTL của thư mục ảnh tạm
+    for old_id in sorted(reviews, key=lambda i: reviews[i].get("created_at", 0))[:-SESSION_LIMIT]:
+        reviews.pop(old_id)
+        shutil.rmtree(review_dir(old_id), ignore_errors=True)
+    session[SESSION_KEY] = reviews
+
+
+def load_scan(session, review_id: str) -> Scan | None:
+    """Review của chính session này; hết TTL thì xóa kèm ảnh tạm và coi như không tồn tại."""
+    data = session.get(SESSION_KEY, {}).get(review_id)
+    if data is None:
+        return None
+    scan = Scan.from_dict(data)
+    if _expired(scan):
+        discard_scan(session, review_id)
+        return None
+    return scan
+
+
+def purge_expired_dirs() -> int:
+    """Xóa thư mục ảnh tạm quá TTL (kể cả review không còn trong session nào). Trả số thư mục đã xóa."""
+    root, removed = tmp_root(), 0
+    if not root.is_dir():
+        return 0
+    cutoff = time.time() - ttl_seconds()
+    for entry in root.iterdir():
+        if entry.is_dir() and entry.stat().st_mtime < cutoff:
+            shutil.rmtree(entry, ignore_errors=True)
+            removed += 1
+    return removed
+
+
+def preview_path(scan: Scan, index: int) -> Path | None:
+    image = next((i for i in scan.images if i.index == index), None)
+    if image is None:
+        return None
+    path = review_dir(scan.id) / image.preview
+    return path if path.is_file() else None
+
+
+# --------------------------------------------------------------------------- Ảnh tạm
+
+
+def _store_images(folder: Path, uploads: list[UploadedImage], start: int) -> list[ScanImage]:
+    entries = []
+    for offset, up in enumerate(uploads):
+        index = start + offset
+        name = f"img_{index}{_EXT.get(up.format, '.img')}"
+        (folder / name).write_bytes(up.data)
+        rotated = ImageOps.exif_transpose(up.image).convert("RGB")
+        small = rotated.copy()
+        small.thumbnail((PREVIEW_MAX_SIDE, PREVIEW_MAX_SIDE), Image.Resampling.LANCZOS)
+        preview = f"preview_{index}.jpg"
+        small.save(folder / preview, "JPEG", quality=80, optimize=True)
+        entries.append(ScanImage(index, name, preview, small.size, rotated.size))
+    return entries
+
+
+def _open_stored(scan: Scan) -> list[Image.Image]:
+    folder, out = review_dir(scan.id), []
+    for image in scan.images:
+        try:
+            with Image.open(folder / image.name) as im:
+                im.load()
+                out.append(im.copy())
+        except (OSError, ValueError) as exc:  # ảnh tạm đã bị xóa (hết TTL) hoặc hỏng
+            raise engine_client.EngineError("INVALID_IMAGE", f"Không đọc được ảnh tạm {image.name}: {exc}") from exc
     return out
 
 
-def _apply_decision(scan: Scan, query: dict, decision: dict, ds: RecallDataset) -> None:
-    scan.query = query
-    scan.decision = decision
-    scan.evidence = _enrich(decision.get("evidence", []), ds)
-    scan.candidates = _enrich(decision.get("candidates", []), ds)
-    scan.snapshot = decision.get("snapshot") or ds.snapshot
-    scan.data_version = ds.version
-    scan.match_runs += 1
-
-
-# --------------------------------------------------------------------------- OCR
-
-
-def _variant() -> str:
-    return getattr(settings, "RECALLLENS_OCR_VARIANT", "original")
-
-
-def _preview(image: Image.Image) -> tuple[bytes, tuple[int, int], tuple[int, int]]:
-    """JPEG xoay theo EXIF, cạnh dài <= PREVIEW_MAX_SIDE; trả kèm kích thước hệ tọa độ OCR."""
-    rotated = ImageOps.exif_transpose(image).convert("RGB")
-    variant = _variant()
-    if variant == "original":
-        ocr_size = rotated.size  # giống variants()['original']
-    else:
-        from src.preprocessing.image_preprocessing import variants
-
-        arr = variants(image)[variant]
-        ocr_size = (int(arr.shape[1]), int(arr.shape[0]))
-    small = rotated.copy()
-    small.thumbnail((PREVIEW_MAX_SIDE, PREVIEW_MAX_SIDE), Image.Resampling.LANCZOS)
-    buf = io.BytesIO()
-    small.save(buf, "JPEG", quality=80, optimize=True)
-    return buf.getvalue(), small.size, ocr_size
-
-
-def _ocr_images(images: list, start_index: int) -> tuple[list[dict], list[ScanImage]]:
-    """OCR từng ảnh bằng ``recognize_image``; image_index tiếp nối từ ``start_index``."""
-    engine = get_engine()
-    from src.modeling.ocr import recognize_image
-
-    lines, entries = [], []
-    for offset, im in enumerate(images):
-        idx = start_index + offset
-        try:
-            t0 = time.perf_counter()
-            found = recognize_image(engine, im, _variant())
-            seconds = time.perf_counter() - t0
-            preview, preview_size, ocr_size = _preview(im)
-        except ScannerServiceError:
-            raise
-        except Exception as exc:  # lỗi OCR/inference: không được trả NOT_MATCHED
-            log.exception("OCR thất bại ở ảnh %s", idx)
-            raise ProcessingError(str(exc)) from exc
-        lines += [dict(line, image_index=idx) for line in found]
-        entries.append(ScanImage(idx, preview, preview_size, ocr_size, round(seconds, 3)))
-    return lines, entries
-
-
-def _extract(lines: list[dict]) -> dict:
-    from src.modeling.extraction import extract
-
-    return extract(lines)
-
-
-def _match(fields: dict, corrections: dict[str, str], scope_verified: bool, manual: bool) -> tuple[dict, dict]:
-    from src.modeling.extraction import to_query
-
-    query = to_query(fields, corrections, scope_verified)
-    if manual:
-        query["input_source"] = "USER_INPUT"  # không phải OCR; matcher chỉ xét giá trị 'OCR'
-    try:
-        decision = get_matcher().match(query, METHOD)
-    except ScannerServiceError:
-        raise
-    except Exception as exc:
-        log.exception("Matcher lỗi")
-        raise ProcessingError(str(exc), "Lỗi khi đối chiếu dữ liệu. Vui lòng thử lại.") from exc
-    return query, decision
+def _lines(result: dict) -> list[dict]:
+    return [{"text": str(x.get("text", "")), "confidence": x.get("confidence"), "polygon": x.get("polygon") or [],
+             "image_index": int(x.get("image_index", 0) or 0)} for x in result["ocr_lines"]]
 
 
 # --------------------------------------------------------------------------- API cho views
 
 
-def analyze_upload(images: list) -> Scan:
-    """OCR từng ảnh + trích xuất + đối sánh M2 lần đầu (chưa có xác minh của người dùng)."""
-    ds = get_dataset()
-    get_matcher()
-    lines, entries = _ocr_images(images, 0)
-    fields = _extract(lines)
-    scan = Scan(id=uuid.uuid4().hex, origin="ocr", image_count=len(entries), ocr_lines=lines,
-                fields=fields, images=entries, ocr_runs=len(entries))
-    query, decision = _match(fields, {}, False, manual=False)
-    _apply_decision(scan, query, decision, ds)
-    save_scan(scan)
-    return scan
+def analyze_upload(uploads: list[UploadedImage]) -> Scan:
+    """Lưu ảnh tạm, gọi ``extract_images``; trả review mới (chưa có decision). Lỗi thì xóa ảnh tạm."""
+    purge_expired_dirs()
+    review_id = uuid.uuid4().hex
+    folder = review_dir(review_id)
+    folder.mkdir(parents=True)
+    try:
+        images = _store_images(folder, uploads, 0)
+        result = engine_client.extract_images([u.image for u in uploads])
+    except BaseException:
+        shutil.rmtree(folder, ignore_errors=True)
+        raise
+    now = time.time()
+    return Scan(id=review_id, origin="ocr", ocr_lines=_lines(result), fields=result["fields"], images=images,
+                ocr_seconds=float(result.get("seconds", 0.0)), mock=bool(result.get("mock")), ocr_runs=1,
+                created_at=now, updated_at=now)
 
 
-def add_images(scan: Scan, images: list) -> Scan:
-    """Chụp thêm trong cùng phiên: chỉ OCR ảnh mới, trích xuất lại trên toàn bộ dòng,
-    giữ nguyên giá trị người dùng đã sửa/xác nhận và xác nhận phạm vi, rồi đối sánh lại."""
+def add_images(scan: Scan, uploads: list[UploadedImage]) -> Scan:
+    """Chụp thêm trong cùng review (tổng tối đa ``RECALLLENS_MAX_IMAGES``).
+
+    Hợp đồng chỉ có ``extract_images(images)``, nên OCR lại TOÀN BỘ ảnh của review để trích xuất trên mọi dòng.
+    Giữ giá trị người dùng đã sửa; bỏ decision và ba cờ xác nhận cũ (văn bản OCR đã đổi, người dùng phải xem
+    lại rồi tự xác nhận)."""
     if scan.origin != "ocr":
-        raise ValueError("Phiên tra cứu thủ công không có ảnh.")
-    if len(images) > scan.remaining_images:
+        raise ValueError("Review tra cứu thủ công không có ảnh.")
+    if len(uploads) > scan.remaining_images:
         raise ValueError(f"Chỉ còn được thêm {scan.remaining_images} ảnh.")
-    ds = get_dataset()
-    lines, entries = _ocr_images(images, scan.image_count)
-    scan.ocr_lines = scan.ocr_lines + lines
-    scan.images = scan.images + entries
-    scan.image_count += len(entries)
-    scan.ocr_runs += len(entries)
-    scan.fields = _extract(scan.ocr_lines)
-    query, decision = _match(scan.fields, scan.corrections, scan.scope_verified, manual=False)
-    _apply_decision(scan, query, decision, ds)
-    save_scan(scan)
+    folder = review_dir(scan.id)
+    folder.mkdir(parents=True, exist_ok=True)
+    new_entries = _store_images(folder, uploads, scan.image_count)
+    try:
+        result = engine_client.extract_images(_open_stored(scan) + [u.image for u in uploads])
+    except BaseException:
+        for entry in new_entries:
+            (folder / entry.name).unlink(missing_ok=True)
+            (folder / entry.preview).unlink(missing_ok=True)
+        raise
+    scan.images = scan.images + new_entries
+    scan.ocr_lines = _lines(result)
+    scan.fields = result["fields"]
+    scan.ocr_seconds = round(scan.ocr_seconds + float(result.get("seconds", 0.0)), 2)
+    scan.ocr_runs += 1
+    scan.mock = bool(result.get("mock")) or scan.mock
+    scan.confirmations, scan.decision, scan.evidence, scan.candidates = {}, None, [], []
     return scan
 
 
-def rematch(scan: Scan, corrections: dict[str, str], scope_verified: bool) -> Scan:
-    """Đối sánh lại với thông tin người dùng sửa/xác nhận. KHÔNG chạy lại OCR."""
-    ds = get_dataset()
-    query, decision = _match(scan.fields, corrections, scope_verified, manual=scan.origin == "manual")
+def _enrich(rows: list[dict], by_id: dict[str, dict]) -> list[dict]:
+    out = []
+    for r in rows:
+        full = by_id.get(r.get("record_id", ""), {})
+        out.append({**{c: full.get(c, "") for c in EXTRA_EVIDENCE_COLS}, **r})
+    return out
+
+
+def _confirmations(raw: dict | None) -> dict[str, bool]:
+    return {k: (raw or {}).get(k) is True for k in ("identity_verified", "batch_verified", "scope_verified")}
+
+
+def rematch(scan: Scan, corrections: dict[str, str], confirmations: dict[str, bool]) -> Scan:
+    """Đối sánh lại với giá trị sửa và xác nhận của người dùng. KHÔNG chạy lại OCR."""
+    dataset = engine_client.load_dataset()
+    confirmations = _confirmations(confirmations)
+    decision = engine_client.decide(scan.fields, corrections, confirmations, dataset,
+                                    input_source="MANUAL" if scan.origin == "manual" else "OCR")
+    by_id = {r["record_id"]: r for g in ("clean", "review", "supplement") for r in dataset[g]}
     scan.corrections = dict(corrections)
-    scan.scope_verified = bool(scope_verified)
-    _apply_decision(scan, query, decision, ds)
-    save_scan(scan)
+    scan.confirmations = confirmations
+    scan.decision = decision
+    scan.evidence = _enrich(decision.get("evidence", []), by_id)
+    scan.candidates = _enrich(decision.get("candidates", []), by_id)
+    snapshot = str(decision.get("snapshot") or "")
+    scan.data_version = str(decision.get("dataset_version") or dataset.get("version") or "")
+    scan.snapshot = snapshot if re.fullmatch(r"\d{4}-\d{2}-\d{2}", snapshot) else P.data_label(scan.data_version)
+    scan.mock = bool(decision.get("mock")) or scan.mock
+    scan.match_runs += 1
     return scan
 
 
-def manual_lookup(corrections: dict[str, str], scope_verified: bool) -> Scan:
-    """Tra cứu thủ công (FR09): cùng M2, không có ảnh/OCR."""
-    scan = Scan(id=uuid.uuid4().hex, origin="manual", image_count=0, ocr_lines=[], fields=_extract([]))
-    return rematch(scan, corrections, scope_verified)
+def manual_lookup(corrections: dict[str, str], confirmations: dict[str, bool]) -> Scan:
+    """Tra cứu thủ công (FR09): ``decide(..., input_source="MANUAL")``, không có ảnh/OCR."""
+    now = time.time()
+    scan = Scan(id=uuid.uuid4().hex, origin="manual", ocr_lines=[], fields=empty_fields(),
+                created_at=now, updated_at=now)
+    return rematch(scan, corrections, confirmations)
 
+
+# --------------------------------------------------------------------------- Dòng OCR -> giá trị điền
 
 _LABEL_PREFIX = re.compile(r"^[^:：#]{1,40}[:：#]\s*")
+_DATE_DMY = re.compile(r"(?<!\d)(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2})(?!\d)")
+_DATE_ISO = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
+
+
+def _iso_date(text: str) -> str:
+    """Ngày trong chuỗi -> ``YYYY-MM-DD``; rỗng nếu không có ngày hợp lệ (không đoán ngày tháng khuyết)."""
+    for pattern, order in ((_DATE_ISO, "ymd"), (_DATE_DMY, "dmy")):
+        m = pattern.search(text)
+        if not m:
+            continue
+        parts = dict(zip(order, (int(g) for g in m.groups())))
+        year = parts["y"] + 2000 if parts["y"] < 100 else parts["y"]
+        try:
+            return date(year, parts["m"], parts["d"]).isoformat()
+        except ValueError:
+            return ""
+    return ""
+
+
+def _fill_values(index: int, text: str, fields: dict) -> dict[str, str]:
+    """Giá trị điền vào từng ô nếu người dùng chọn dòng này. Ưu tiên ứng viên do engine trích xuất từ chính
+    dòng đó; không có thì dùng chữ sau nhãn (ngày: chỉ khi parse được). Người dùng vẫn phải đối chiếu."""
+    stripped = _LABEL_PREFIX.sub("", text).strip() or text
+    fill = {}
+    for key in FILLABLE_FIELDS:
+        value = next((str(c.get("value") or "") for c in (fields.get(key) or {}).get("candidates") or []
+                      if c.get("line_index") == index and c.get("value")), "")
+        if not value:
+            value = _iso_date(stripped) if key in ("manufacture_date", "expiry_date") else stripped
+        fill[key] = value
+    return fill
 
 
 def ocr_line_options(scan: Scan) -> list[dict]:
-    """Mỗi dòng OCR -> polygon, vai trò hiện tại (dòng đang cấp giá trị cho trường nào)
-    và giá trị gợi ý nếu người dùng chọn điền dòng đó vào từng trường."""
-    from src.preprocessing.vifoodlabel_preprocessing import classify_date
-
+    """Mỗi dòng OCR -> polygon, vai trò hiện tại (dòng đang cấp giá trị cho trường nào) và giá trị điền."""
     roles: dict[int, list[str]] = {}
     for key, f in scan.fields.items():
         for c in f.get("candidates") or []:
@@ -427,17 +381,8 @@ def ocr_line_options(scan: Scan) -> list[dict]:
     out = []
     for i, line in enumerate(scan.ocr_lines):
         text = str(line.get("text", "")).strip()
-        parsed = _extract([line])
-        stripped = _LABEL_PREFIX.sub("", text).strip() or text
-        fill = {}
-        for key in FILLABLE_FIELDS:
-            value = (parsed.get(key) or {}).get("value") or ""
-            if not value:
-                value = classify_date(stripped)[0] if key in ("manufacture_date", "expiry_date") else stripped
-            fill[key] = value
-        poly = line.get("polygon") or []
         try:
-            points = " ".join(f"{float(x):.1f},{float(y):.1f}" for x, y in poly)
+            points = " ".join(f"{float(x):.1f},{float(y):.1f}" for x, y in line.get("polygon") or [])
         except (TypeError, ValueError):
             points = ""
         out.append({
@@ -448,32 +393,36 @@ def ocr_line_options(scan: Scan) -> list[dict]:
             "points": points,
             "roles": roles.get(i, []),
             "suggested": text in suggested,
-            "fill": fill,
+            "fill": _fill_values(i, text, scan.fields),
         })
     return out
 
 
 # --------------------------------------------------------------------------- Danh mục thu hồi (đọc)
-# TODO(TV3): chuyển sang read service của app recalls khi có; giữ nguyên kiểu trả về (list dict chuỗi).
+# TODO(T3.06): chuyển sang read service của Tây (list_records/get_record) khi có; hiện đọc qua
+# engine_client.load_dataset() (RECALLLENS_DATASET=csv|db), không đọc CSV trực tiếp.
 
 GROUPS = ("clean", "review", "supplement")
 _catalog: tuple[str, list[dict]] | None = None
 
 
 def _fold(value: str) -> str:
-    import unicodedata
-
     return unicodedata.normalize("NFC", value or "").casefold()
 
 
 def recall_records() -> list[dict]:
     """Mọi dòng hồ sơ (3 nhóm), thêm khóa ``group``. Mã lô giữ nguyên chuỗi gốc."""
     global _catalog
-    ds = get_dataset()
-    if _catalog is None or _catalog[0] != ds.version:
-        rows = [dict(r, group=g) for g in GROUPS for r in getattr(ds, g)]
-        _catalog = (ds.version, rows)
+    ds = engine_client.load_dataset()
+    version = str(ds.get("version", ""))
+    if _catalog is None or _catalog[0] != version:
+        _catalog = (version, [dict(r, group=g) for g in GROUPS for r in ds[g]])
     return _catalog[1]
+
+
+def reset_caches() -> None:
+    global _catalog
+    _catalog = None
 
 
 def find_recall(record_id: str) -> dict | None:
@@ -516,20 +465,22 @@ def recall_facets() -> dict[str, list[str]]:
 
 
 def recall_stats() -> dict:
-    ds = get_dataset()
-    supp_scope = [r.get("recall_scope") for r in ds.supplement]
+    rows = recall_records()
+    by_group = {g: [r for r in rows if r["group"] == g] for g in GROUPS}
+    supp_scope = [r.get("recall_scope") for r in by_group["supplement"]]
     authorities: dict[str, int] = {}
-    for r in recall_records():
+    for r in rows:
         a = r.get("issuing_authority") or "Không nêu"
         authorities[a] = authorities.get(a, 0) + 1
+    version = _catalog[0] if _catalog else ""
     return {
-        "batch_rows": len(ds.clean) + len(ds.review),
-        "clean_rows": len(ds.clean),
-        "review_rows": len(ds.review),
+        "batch_rows": len(by_group["clean"]) + len(by_group["review"]),
+        "clean_rows": len(by_group["clean"]),
+        "review_rows": len(by_group["review"]),
         "all_batches_rows": supp_scope.count("ALL_BATCHES"),
         "conditional_rows": supp_scope.count("CONDITIONAL"),
-        "notices": len({r.get("recall_id") for r in recall_records()} - {""}),
-        "snapshot": ds.snapshot,
-        "version": ds.version,
+        "notices": len({r.get("recall_id") for r in rows} - {""}),
+        "snapshot": P.data_label(version),
+        "version": version,
         "authorities": sorted(authorities.items(), key=lambda kv: (-kv[1], kv[0])),
     }

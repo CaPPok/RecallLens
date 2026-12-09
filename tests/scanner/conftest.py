@@ -1,44 +1,82 @@
-"""Test scanner chạy trên config.settings (pytest.ini, pytest-django); tests/conftest.py đặt RECALLLENS_ENGINE=mock."""
+"""Test scanner chạy trên config.settings (pytest.ini, pytest-django).
 
-import io
+``tests/conftest.py`` đặt ``RECALLLENS_ENGINE=mock``: engine là ``src.modeling.app_api_mock`` và dữ liệu là
+``MOCK_DATASET`` (hợp đồng mục 7). Ảnh tạm của test nằm ở thư mục tạm của pytest, không chạm ``tmp/uploads``.
+"""
 
 import pytest
-from django.core.cache import cache
-from PIL import Image
 
-from scanner import services
-
-NAN_NAME = "Nestlé NAN OPTIPRO PLUS 2 800g"
-NAN_LOT = "51700017C2"
-NAN_OCR = [
-    {"text": f"Tên sản phẩm: {NAN_NAME}", "confidence": 0.93, "polygon": []},
-    {"text": f"LOT: {NAN_LOT}", "confidence": 0.88, "polygon": []},
-]
-
+from scanner import engine_client, services
 
 class FakeEngine:
-    """Thay RapidEngine trong test: không tải model, đếm số lần OCR."""
+    """Thay ``app_api_mock.extract_images``: đếm số lần gọi, cho điều khiển dòng OCR theo từng ảnh.
 
-    def __init__(self, lines=None):
-        self.lines = NAN_OCR if lines is None else lines
+    - Mặc định (``pages is None``): gọi nguyên hàm mock thật (dòng OCR cố định, trường "SẢN PHẨM MẪU A", lô 0725).
+    - ``engine.lines = [...]``: dòng OCR của ảnh đầu; ``engine.pages = [[...], [...]]``: dòng theo từng ảnh.
+    - ``engine.raises = EngineError(...)``: giả lập lỗi kỹ thuật.
+    Fields luôn do ``extract`` thật của src tính từ các dòng đó (giống mock).
+    """
+
+    def __init__(self, original):
+        self.original = original
+        self.pages = None
+        self.raises = None
         self.calls = 0
+        self.image_counts = []
 
-    def recognize(self, arr):
+    @property
+    def lines(self):
+        return self.pages[0] if self.pages else None
+
+    @lines.setter
+    def lines(self, value):
+        self.pages = [value]
+
+    def extract_images(self, images, variant="original"):
         self.calls += 1
-        return [dict(x) for x in self.lines]
+        self.image_counts.append(len(images))
+        if self.raises is not None:
+            raise self.raises
+        if self.pages is None:
+            return self.original(images, variant)
+        from src.modeling.extraction import extract
+
+        lines = []
+        for i, _ in enumerate(images):
+            page = self.pages[i] if i < len(self.pages) else []
+            lines += [dict(line, image_index=i) for line in page]
+        return {"ocr_lines": lines, "fields": extract(lines), "mock": True}
 
 
 @pytest.fixture(autouse=True)
-def fake_engine(monkeypatch, db):  # db: session của Django lưu trong DB (config.settings)
-    engine = FakeEngine()
-    monkeypatch.setattr(services, "_create_engine", lambda: engine)
+def fake_engine(monkeypatch, db, settings, tmp_path):  # db: session của Django lưu trong DB (config.settings)
+    import src.modeling.app_api_mock as mock
+
+    settings.RECALLLENS_ENGINE = "mock"
+    settings.RECALLLENS_DATASET = "csv"
+    settings.RECALLLENS_TMP_DIR = tmp_path / "uploads"
+    engine = FakeEngine(mock.extract_images)
+    monkeypatch.setattr(mock, "extract_images", engine.extract_images)
     services.reset_caches()
-    cache.clear()
     yield engine
     services.reset_caches()
 
 
-def image_bytes(fmt="PNG", size=(40, 30)) -> bytes:
-    buf = io.BytesIO()
-    Image.new("RGB", size, (200, 200, 200)).save(buf, fmt)
-    return buf.getvalue()
+@pytest.fixture
+def real_dataset(monkeypatch):
+    """Dữ liệu thật (3 CSV trong data/processed) cho test danh mục; đi qua ``engine_client.load_dataset``."""
+    import csv
+
+    from src.modeling.app_contract import DATASET_COLUMNS
+
+    folder = services.settings.REPO_ROOT / "data" / "processed"
+    names = {"clean": "recall_batch_clean.csv", "review": "recall_batch_review.csv", "supplement": "recall_supplement.csv"}
+    ds = {}
+    for group, name in names.items():
+        with open(folder / name, encoding="utf-8-sig", newline="") as f:
+            ds[group] = [{c: row.get(c, "") for c in DATASET_COLUMNS} for row in csv.DictReader(f)]
+    ds["version"] = "csv-2026-12-06"
+    monkeypatch.setattr(engine_client, "load_dataset", lambda: ds)
+    monkeypatch.setattr(engine_client, "dataset_version", lambda: ds["version"])
+    services.reset_caches()
+    return ds

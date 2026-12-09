@@ -1,6 +1,6 @@
 # Kịch bản demo RecallLens (3 phút)
 
-Demo chạy trên dữ liệu snapshot **06/12/2026** trong `data/processed/`. Các ca dưới đây dùng **Tra cứu thủ công** (`/lookup/`) với tên và mã có thật trong dữ liệu, nên không phụ thuộc vào chất lượng ảnh hay việc đã cài OCR. Phần OCR bằng ảnh thật nằm ở [Phụ lục](#phụ-lục-demo-bằng-ảnh-tùy-chọn).
+Demo chạy trên dữ liệu snapshot **06/12/2026** trong `data/processed/`. **Cần `RECALLLENS_ENGINE=real` và dữ liệu thật** (mock chỉ trả dữ liệu mẫu "SẢN PHẨM MẪU A…"). Các ca dưới đây dùng **Tra cứu thủ công** (`/lookup/`) với tên và mã có thật trong dữ liệu, nên không phụ thuộc vào chất lượng ảnh hay việc đã cài OCR. Phần OCR bằng ảnh thật nằm ở [Phụ lục](#phụ-lục-demo-bằng-ảnh-tùy-chọn).
 
 ## Chuẩn bị (trước khi lên trình bày)
 
@@ -122,4 +122,4 @@ Chỉ dùng khi máy demo đã cài `rapidocr` và `onnxruntime`. Nếu chưa c�
    - Giá trị người dùng đã sửa được giữ nguyên.
 4. Tick xác nhận, rồi bấm **Đối chiếu**.
 
-**Câu nói gợi ý:** "Ảnh chỉ được giữ dưới dạng bản xem trước nhỏ trong 30 phút và chỉ phiên của bạn xem được. Ảnh gốc không được lưu."
+**Câu nói gợi ý:** "Ảnh chỉ được giữ tạm vài phút trên máy chủ, chỉ phiên của bạn xem được, rồi tự xóa."

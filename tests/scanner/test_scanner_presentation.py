@@ -6,9 +6,8 @@ from pathlib import Path
 from django.urls import reverse
 
 from scanner import presentation as P
-from scanner import services
 
-MATCHING_SRC = Path(services.ROOT) / "src" / "modeling" / "matching.py"
+MATCHING_SRC = Path(__file__).resolve().parents[2] / "src" / "modeling" / "matching.py"
 
 
 def test_all_statuses_and_error_are_mapped():
@@ -46,7 +45,7 @@ def test_evidence_view_drops_non_http_urls():
     assert P.evidence_view({"source_url": "https://vfa.gov.vn/x.pdf"})["source_url"] == "https://vfa.gov.vn/x.pdf"
 
 
-def test_base_layout_navbar_footer(client):
+def test_base_layout_navbar_footer(client, real_dataset):
     html = client.get(reverse("scanner:manual")).content.decode()
     assert 'name="viewport"' in html and 'lang="vi"' in html
     for label in ("Trang chủ", "Quét ảnh", "Tra cứu", "Danh mục", "Nghiên cứu"):
@@ -57,3 +56,26 @@ def test_base_layout_navbar_footer(client):
     assert 'nav-link disabled' not in html
     assert "snapshot <strong>06/12/2026</strong>" in html
     assert 'aria-current="page">Tra cứu' in html
+
+
+def test_data_label_prefers_iso_date_then_version():
+    assert P.data_label("csv-2026-12-06") == "2026-12-06"
+    assert P.data_label("2026-12-06#3") == "2026-12-06"
+    assert P.data_label("fixture-1") == "fixture-1"
+    assert P.data_label("") == ""
+    assert P.disclaimer("fixture-1").startswith("Đối chiếu với dữ liệu thu hồi đã thu thập đến fixture-1.")
+
+
+def test_footer_shows_dataset_version_of_the_mock_engine(client):
+    html = client.get(reverse("scanner:manual")).content.decode()
+    assert "snapshot <strong>fixture-1</strong>" in html
+    assert "đã thu thập đến fixture-1." in html
+
+
+def test_every_engine_error_code_has_a_user_message_and_status():
+    from src.modeling.app_contract import ERROR_CODES
+
+    for code in ERROR_CODES:
+        status, message = P.engine_error_display(code)
+        assert status in (400, 500, 503) and message and "an toàn" not in message
+    assert P.engine_error_display("SOMETHING_NEW")[0] == 500

@@ -5,6 +5,7 @@ Quy tắc ngôn từ: không dùng "an toàn" cho NOT_MATCHED; không khẳng đ
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 
@@ -63,6 +64,29 @@ def format_date(iso: str) -> str:
     if len(parts) == 3 and all(p.isdigit() for p in parts):
         return f"{parts[2]}/{parts[1]}/{parts[0]}"
     return iso or ""
+
+
+def data_label(version: str) -> str:
+    """Nhãn dữ liệu cho thông điệp bắt buộc: ngày ISO trong chuỗi phiên bản nếu có
+    (``csv-2026-12-06`` -> ``2026-12-06``), không thì chính phiên bản; rỗng nếu chưa xác định."""
+    match = re.search(r"\d{4}-\d{2}-\d{2}", version or "")
+    return match.group(0) if match else (version or "")
+
+
+# Lỗi kỹ thuật của engine/dữ liệu (EngineError.code, hợp đồng mục 6) -> (HTTP status, thông báo cho người dùng).
+# Đây KHÔNG phải kết quả đối chiếu và không mang nhãn nào trong ba trạng thái.
+ENGINE_ERRORS = {
+    "INVALID_IMAGE": (400, "Không đọc được ảnh. Hãy chụp lại rõ hơn hoặc chọn ảnh JPEG/PNG/WEBP khác."),
+    "OCR_FAILED": (500, "Không nhận dạng được chữ trên ảnh. Hãy chụp lại rõ hơn hoặc dùng Tra cứu thủ công."),
+    "ARTIFACTS_MISSING": (503, "Bộ nhận dạng chữ (OCR) chưa sẵn sàng trên máy chủ. Bạn có thể dùng Tra cứu thủ công."),
+    "DATASET_EMPTY": (503, "Kho dữ liệu thu hồi đang trống, chưa thể đối chiếu."),
+    "DATASET_INVALID": (503, "Dữ liệu thu hồi trên máy chủ không đúng định dạng, chưa thể đối chiếu."),
+    "DATASET_LOAD_FAILED": (503, "Không đọc được dữ liệu thu hồi trên máy chủ, chưa thể đối chiếu."),
+}
+
+
+def engine_error_display(code: str) -> tuple[int, str]:
+    return ENGINE_ERRORS.get(code, (500, "Đã xảy ra lỗi kỹ thuật khi xử lý. Vui lòng thử lại."))
 
 
 def disclaimer(snapshot: str) -> str:

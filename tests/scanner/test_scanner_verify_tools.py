@@ -1,18 +1,18 @@
-"""A1–A4: ảnh xem trước + khung OCR, chọn mã lô gần giống, chụp thêm ảnh, gợi ý theo trường."""
+"""Trang review: ảnh xem trước + khung OCR, chọn mã lô gần giống, chụp thêm ảnh, gợi ý theo trường."""
 
 import io
 import json
 import re
 
-from django.core.cache import cache
+import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 from django.urls import reverse
 from PIL import Image
+from scanner_mock_data import A_LOT, A_NAME, stored_review
 
 from scanner import services
 
-NAN_NAME = "Nestlé NAN OPTIPRO PLUS 2 800g"
 POLY_NAME = [[10, 10], [300, 10], [300, 40], [10, 40]]
 POLY_LOT = [[10, 60], [200, 60], [200, 90], [10, 90]]
 POLY_HSD = [[10, 100], [200, 100], [200, 130], [10, 130]]
@@ -37,140 +37,162 @@ def start(client, files=None) -> str:
     return re.search(r"/scan/(?:review|result)/([0-9a-f]{32})/", resp["Location"]).group(1)
 
 
-def verify_html(client, scan_id) -> str:
-    resp = client.get(reverse("scanner:verify", args=[scan_id]))
+def verify_html(client, review_id) -> str:
+    resp = client.get(reverse("scanner:verify", args=[review_id]))
     assert resp.status_code == 200
     return resp.content.decode()
 
 
-# --------------------------------------------------------------------------- A1: xem trước + quyền
+# --------------------------------------------------------------------------- Ảnh xem trước + quyền
 
 
 def test_preview_is_small_jpeg_no_store_and_exif_rotated(client):
-    scan_id = start(client, [upload_file((2000, 1000)), upload_file((200, 100), exif_orientation=6)])
+    rid = start(client, [upload_file((2000, 1000)), upload_file((200, 100), exif_orientation=6)])
     for index, expected in ((0, (1280, 640)), (1, (100, 200))):
-        resp = client.get(reverse("scanner:preview", args=[scan_id, index]))
+        resp = client.get(reverse("scanner:preview", args=[rid, index]))
         assert resp.status_code == 200 and resp["Content-Type"] == "image/jpeg"
         assert "no-store" in resp["Cache-Control"]
-        assert Image.open(io.BytesIO(resp.content)).size == expected
-    scan = services.get_scan(scan_id)
-    assert scan.images[1].ocr_size == (100, 200)  # hệ tọa độ polygon = ảnh đã xoay
+        assert Image.open(io.BytesIO(b"".join(resp.streaming_content))).size == expected
+    assert stored_review(client, rid)["images"][1]["ocr_size"] == [100, 200]  # hệ tọa độ polygon = ảnh đã xoay
 
 
-def test_preview_and_scan_pages_are_private_to_session(client):
-    scan_id = start(client)
+def test_review_pages_and_preview_are_private_to_session(client):
+    rid = start(client)
     other = Client()
-    assert other.get(reverse("scanner:preview", args=[scan_id, 0])).status_code == 404
-    assert other.get(reverse("scanner:verify", args=[scan_id])).status_code == 404
-    assert other.get(reverse("scanner:result", args=[scan_id])).status_code == 404
-    assert other.get(reverse("scanner:add_images", args=[scan_id])).status_code == 404
+    assert other.get(reverse("scanner:preview", args=[rid, 0])).status_code == 404
+    assert other.get(reverse("scanner:verify", args=[rid])).status_code == 404
+    assert other.get(reverse("scanner:result", args=[rid])).status_code == 404
+    assert other.get(reverse("scanner:add_images", args=[rid])).status_code == 404
 
 
-def test_preview_expired_or_missing_index_is_404(client):
-    scan_id = start(client)
-    assert client.get(reverse("scanner:preview", args=[scan_id, 1])).status_code == 404
-    cache.clear()  # hết TTL
-    assert client.get(reverse("scanner:preview", args=[scan_id, 0])).status_code == 404
-    assert client.get(reverse("scanner:verify", args=[scan_id])).status_code == 404
+def test_preview_missing_index_or_deleted_file_is_404(client, settings):
+    rid = start(client)
+    assert client.get(reverse("scanner:preview", args=[rid, 1])).status_code == 404
+    for f in (settings.RECALLLENS_TMP_DIR / rid).glob("preview_*.jpg"):
+        f.unlink()
+    assert client.get(reverse("scanner:preview", args=[rid, 0])).status_code == 404
 
 
 def test_overlay_polygons_roles_and_fill_values(client, fake_engine):
     fake_engine.lines = [
-        {"text": f"Tên sản phẩm: {NAN_NAME}", "confidence": .9, "polygon": POLY_NAME},
-        {"text": "LOT: 51700017C2", "confidence": .9, "polygon": POLY_LOT},
+        {"text": f"Tên sản phẩm: {A_NAME}", "confidence": .9, "polygon": POLY_NAME},
+        {"text": f"LOT: {A_LOT}", "confidence": .9, "polygon": POLY_LOT},
         {"text": "HSD: 09/06/2027", "confidence": .9, "polygon": POLY_HSD},
     ]
-    scan_id = start(client)
-    html = verify_html(client, scan_id)
+    rid = start(client)
+    html = verify_html(client, rid)
     assert 'viewBox="0 0 400 300"' in html
     assert re.search(r'<polygon class="rl-box rl-box--batch_number" points="10\.0,60\.0 200\.0,60\.0', html)
     assert 'class="rl-box rl-box--product_name"' in html and 'class="rl-box rl-box--expiry_date"' in html
     fills = json.loads(re.search(r'<script id="rl-line-fill" type="application/json">(.*?)</script>', html, re.S).group(1))
-    assert fills["1"]["batch_number"] == "51700017C2"
+    assert fills["1"]["batch_number"] == A_LOT
     assert fills["2"]["expiry_date"] == "2027-06-09"
-    assert fills["0"]["product_name"] == NAN_NAME
+    assert fills["0"]["product_name"] == A_NAME
     assert "data-toggle-boxes" in html
     # Ô xác nhận vẫn không tick sẵn
     for name in ("confirm_product_name", "confirm_batch_number", "confirm_scope"):
         assert "checked" not in re.search(rf'<input[^>]*name="{name}"[^>]*>', html).group(0)
 
 
-# --------------------------------------------------------------------------- A2: chọn mã lô gần giống
+@pytest.mark.parametrize("text,iso", [("15/07/2025", "2025-07-15"), ("15-07-25", "2025-07-15"), ("2025-07-15", "2025-07-15"),
+                                      ("31/02/2025", ""), ("xem trên đáy lon", ""), ("07/2025", "")])
+def test_line_fill_date_parsing_never_guesses(text, iso):
+    assert services._iso_date(text) == iso
+
+
+# --------------------------------------------------------------------------- Chọn mã lô gần giống
 
 
 def test_near_batch_choices_are_buttons_that_do_not_confirm(client):
     resp = client.post(reverse("scanner:manual"), {
-        "product_name": NAN_NAME, "batch_number": "51700017C9",
+        "product_name": A_NAME, "batch_number": "O725",
         "confirm_product_name": "on", "confirm_batch_number": "on"})
-    scan_id = re.search(r"/scan/(?:review|result)/([0-9a-f]{32})/", resp["Location"]).group(1)
+    rid = re.search(r"/scan/result/([0-9a-f]{32})/", resp["Location"]).group(1)
     result = client.get(resp["Location"]).content.decode()
     assert 'data-status="UNCERTAIN"' in result and "#rl-batch-choice" in result
 
-    html = verify_html(client, scan_id)
+    html = verify_html(client, rid)
     section = re.search(r'<section class="rl-card rl-choice".*?</section>', html, re.S).group(0)
-    assert "Mã lô trên hộp là" in section and "51700017C<mark>9</mark>" in section
+    assert "Mã lô trên hộp là" in section and "<mark>O</mark>725" in section
     buttons = re.findall(r"<button[^>]*>", section)
     assert buttons and all('type="button"' in b for b in buttons)  # không tự gửi form
-    assert 'data-fill-value="51700017C2"' in section and 'data-confirm-target="id_confirm_batch_number"' in section
-    assert "51700017C<mark>2</mark>" in section
+    assert 'data-fill-value="0725"' in section and 'data-confirm-target="id_confirm_batch_number"' in section
+    assert "<mark>0</mark>725" in section
     assert "nhập tay" in section
     assert "checked" not in re.search(r'<input[^>]*name="confirm_batch_number"[^>]*>', html).group(0)
 
 
-# --------------------------------------------------------------------------- A3: chụp thêm ảnh
+# --------------------------------------------------------------------------- Chụp thêm ảnh
 
 
-def test_add_images_runs_ocr_only_for_new_image_and_keeps_user_values(client, fake_engine):
-    fake_engine.lines = [{"text": "NAN OPTIPRO PLUS", "confidence": .9, "polygon": POLY_NAME}]
-    scan_id = start(client)
-    assert fake_engine.calls == 1
-    client.post(reverse("scanner:verify", args=[scan_id]), {
-        "product_name": NAN_NAME, "confirm_product_name": "on", "package_size": "800g"})
-    assert services.get_scan(scan_id).corrections["product_name"] == NAN_NAME
+def test_add_images_reocrs_all_images_keeps_user_values_and_resets_confirmations(client, fake_engine):
+    fake_engine.lines = [{"text": "SẢN PHẨM MẪU A", "confidence": .9, "polygon": POLY_NAME}]
+    rid = start(client)
+    assert fake_engine.image_counts == [1]
+    client.post(reverse("scanner:verify", args=[rid]), {
+        "product_name": A_NAME, "confirm_product_name": "on", "package_size": "500 g"})
+    state = stored_review(client, rid)
+    assert state["corrections"]["product_name"] == A_NAME and state["decision"] is not None
+    assert state["confirmations"]["identity_verified"] is True
 
-    fake_engine.lines = [{"text": "LOT: 51700017C2", "confidence": .9, "polygon": POLY_LOT}]
-    resp = client.post(reverse("scanner:add_images", args=[scan_id]), {"images": [upload_file()]})
+    fake_engine.pages = [[{"text": "SẢN PHẨM MẪU A", "confidence": .9, "polygon": POLY_NAME}],
+                         [{"text": f"LOT: {A_LOT}", "confidence": .9, "polygon": POLY_LOT}]]
+    resp = client.post(reverse("scanner:add_images", args=[rid]), {"images": [upload_file()]})
     assert resp.status_code == 302 and "/scan/review/" in resp["Location"]
-    assert fake_engine.calls == 2  # chỉ OCR ảnh mới
+    # Hợp đồng chỉ có extract_images(images): trích xuất lại trên mọi ảnh của review
+    assert fake_engine.image_counts == [1, 2]
 
-    scan = services.get_scan(scan_id)
-    assert scan.image_count == 2 and [line["image_index"] for line in scan.ocr_lines] == [0, 1]
-    assert scan.fields["batch_number"]["value"] == "51700017C2"  # trích xuất lại trên toàn bộ dòng
-    assert scan.corrections == {"product_name": NAN_NAME, "package_size": "800g"}
-    assert scan.query["product_name"] == NAN_NAME and scan.query["batch_number"] == "51700017C2"
+    state = stored_review(client, rid)
+    assert len(state["images"]) == 2 and [line["image_index"] for line in state["ocr_lines"]] == [0, 1]
+    assert state["fields"]["batch_number"]["value"] == A_LOT  # trích xuất lại trên toàn bộ dòng
+    assert state["corrections"] == {"product_name": A_NAME, "package_size": "500 g"}  # giữ giá trị người dùng sửa
+    assert state["decision"] is None and state["confirmations"] == {}  # văn bản OCR đã đổi: phải xác nhận lại
 
-    html = verify_html(client, scan_id)
-    assert f'value="{NAN_NAME}"' in html  # giá trị đã sửa vẫn hiện
-    assert reverse("scanner:preview", args=[scan_id, 1]) in html
+    html = verify_html(client, rid)
+    assert f'value="{A_NAME}"' in html  # giá trị đã sửa vẫn hiện
+    assert reverse("scanner:preview", args=[rid, 1]) in html
+    assert "checked" not in re.search(r'<input[^>]*name="confirm_product_name"[^>]*>', html).group(0)
+    assert client.get(reverse("scanner:result", args=[rid])).status_code == 302  # chưa có kết quả cho đến khi xác nhận lại
 
 
 def test_add_images_respects_total_limit(client, fake_engine):
-    scan_id = start(client, [upload_file(), upload_file()])
-    resp = client.post(reverse("scanner:add_images", args=[scan_id]), {"images": [upload_file() for _ in range(3)]})
+    rid = start(client, [upload_file(), upload_file()])
+    resp = client.post(reverse("scanner:add_images", args=[rid]), {"images": [upload_file() for _ in range(3)]})
     assert resp.status_code == 400 and "chỉ còn được thêm 2 ảnh" in resp.content.decode()
-    assert fake_engine.calls == 2
-    client.post(reverse("scanner:add_images", args=[scan_id]), {"images": [upload_file(), upload_file()]})
-    page = client.get(reverse("scanner:add_images", args=[scan_id])).content.decode()
+    assert fake_engine.calls == 1
+    client.post(reverse("scanner:add_images", args=[rid]), {"images": [upload_file(), upload_file()]})
+    page = client.get(reverse("scanner:add_images", args=[rid])).content.decode()
     assert "đã có đủ 4 ảnh" in page
 
 
-def test_manual_scan_cannot_add_images(client):
-    resp = client.post(reverse("scanner:manual"), {"product_name": NAN_NAME, "confirm_product_name": "on"})
-    scan_id = re.search(r"/scan/(?:review|result)/([0-9a-f]{32})/", resp["Location"]).group(1)
-    assert client.get(reverse("scanner:add_images", args=[scan_id])).status_code == 404
-    html = verify_html(client, scan_id)
+def test_add_images_failure_keeps_review_and_removes_new_files(client, fake_engine, settings):
+    from src.modeling.app_contract import EngineError
+
+    rid = start(client)
+    fake_engine.raises = EngineError("OCR_FAILED", "lỗi")
+    resp = client.post(reverse("scanner:add_images", args=[rid]), {"images": [upload_file()]})
+    assert resp.status_code == 500 and 'data-status="ERROR"' in resp.content.decode()
+    assert len(stored_review(client, rid)["images"]) == 1
+    assert sorted(p.name for p in (settings.RECALLLENS_TMP_DIR / rid).iterdir()) == ["img_0.png", "preview_0.jpg"]
+
+
+def test_manual_review_cannot_add_images_and_shows_no_ocr_hints(client):
+    resp = client.post(reverse("scanner:manual"), {"product_name": A_NAME, "confirm_product_name": "on"})
+    rid = re.search(r"/scan/result/([0-9a-f]{32})/", resp["Location"]).group(1)
+    assert client.get(reverse("scanner:add_images", args=[rid])).status_code == 404
+    html = verify_html(client, rid)
     assert "data-hint" not in html and "Không thấy" not in html  # không có OCR thì không hiện trạng thái/gợi ý OCR
-    assert "Chụp thêm mặt có số lô" not in html
+    assert "Bổ sung ảnh" not in html
 
 
-# --------------------------------------------------------------------------- A4: gợi ý + thời gian
+# --------------------------------------------------------------------------- Gợi ý + thời gian
 
 
 def test_field_hints_and_ocr_seconds(client, fake_engine):
-    fake_engine.lines = [{"text": f"Tên sản phẩm: {NAN_NAME}", "confidence": .9, "polygon": POLY_NAME},
+    fake_engine.lines = [{"text": f"Tên sản phẩm: {A_NAME}", "confidence": .9, "polygon": POLY_NAME},
                          {"text": "HSD: xem trên đáy lon", "confidence": .9, "polygon": POLY_HSD}]
-    scan_id = start(client)
-    html = verify_html(client, scan_id)
+    rid = start(client)
+    html = verify_html(client, rid)
     batch = re.search(r'data-field="batch_number".*?</div>\s*</div>', html, re.S).group(0)
     assert "thường in ở đáy lon" in batch
     expiry = re.search(r'data-field="expiry_date".*?data-field="package_size"', html, re.S).group(0)

@@ -1,15 +1,13 @@
 from __future__ import annotations
 
+import io
+
 from django import forms
 from django.core.exceptions import ValidationError
 from PIL import Image, UnidentifiedImageError
 
-from .services import FIELDS
+from .services import FIELDS, UploadedImage, max_image_bytes, max_images
 
-from .services import MAX_IMAGES
-
-MAX_FILES = MAX_IMAGES
-MAX_FILE_BYTES = 10 * 1024 * 1024
 # MPO: định dạng JPEG đa khung của nhiều điện thoại (Samsung, iPhone chế độ chân dung).
 ALLOWED_FORMATS = {"JPEG", "MPO", "PNG", "WEBP"}
 IDENTITY_FIELDS = ("product_name", "batch_number")
@@ -23,47 +21,51 @@ class MultipleFileInput(forms.ClearableFileInput):
 
 
 class MultipleImageField(forms.FileField):
-    """1–4 ảnh, mỗi ảnh ≤ 10 MB; loại file kiểm tra bằng nội dung (Pillow), không tin phần mở rộng."""
+    """1–N ảnh (``RECALLLENS_MAX_IMAGES``), mỗi ảnh ≤ ``RECALLLENS_MAX_IMAGE_MB``; loại file kiểm tra bằng
+    nội dung (Pillow), không tin phần mở rộng. Trả ``list[UploadedImage]``."""
 
     default_error_messages = {
         **forms.FileField.default_error_messages,
         "required": "Hãy chụp hoặc chọn ít nhất 1 ảnh.",
         "too_many": "Chỉ được gửi tối đa %(max)s ảnh của cùng một sản phẩm.",
-        "too_large": "Ảnh «%(name)s» lớn hơn 10 MB.",
+        "too_large": "Ảnh «%(name)s» lớn hơn %(mb)s MB.",
         "bad_type": "Tệp «%(name)s» không phải ảnh JPEG/PNG/WEBP hợp lệ.",
     }
 
-    def __init__(self, *args, max_files: int = MAX_FILES, **kwargs):
+    def __init__(self, *args, max_files: int | None = None, **kwargs):
         kwargs.setdefault("widget", MultipleFileInput(attrs={"accept": "image/*"}))
-        self.max_files = max_files
+        self.max_files = max_files  # None: theo RECALLLENS_MAX_IMAGES tại thời điểm kiểm tra
         super().__init__(*args, **kwargs)
 
     def clean(self, data, initial=None):
         files = [f for f in (data if isinstance(data, (list, tuple)) else [data]) if f]
         if not files:
             raise ValidationError(self.error_messages["required"], code="required")
-        if len(files) > self.max_files:
-            raise ValidationError(self.error_messages["too_many"], code="too_many", params={"max": self.max_files})
+        limit = self.max_files if self.max_files is not None else max_images()
+        if len(files) > limit:
+            raise ValidationError(self.error_messages["too_many"], code="too_many", params={"max": limit})
         images = []
         for f in files:
             super().clean(f, initial)  # tệp rỗng, tên quá dài...
-            if f.size > MAX_FILE_BYTES:
-                raise ValidationError(self.error_messages["too_large"], code="too_large", params={"name": f.name})
+            if f.size > max_image_bytes():
+                raise ValidationError(self.error_messages["too_large"], code="too_large",
+                                      params={"name": f.name, "mb": max_image_bytes() // (1024 * 1024)})
             images.append(self._load(f))
         return images
 
-    def _load(self, f) -> Image.Image:
+    def _load(self, f) -> UploadedImage:
         error = ValidationError(self.error_messages["bad_type"], code="bad_type", params={"name": f.name})
         try:
             f.seek(0)
-            with Image.open(f) as probe:
+            data = f.read()
+            with Image.open(io.BytesIO(data)) as probe:
                 if probe.format not in ALLOWED_FORMATS:
                     raise error
+                fmt = probe.format
                 probe.verify()
-            f.seek(0)
-            with Image.open(f) as im:
+            with Image.open(io.BytesIO(data)) as im:
                 im.load()
-                return im.copy()  # tách khỏi file tạm để file có thể đóng/xóa ngay
+                return UploadedImage(name=f.name, data=data, format=fmt, image=im.copy())
         except ValidationError:
             raise
         except (UnidentifiedImageError, OSError, SyntaxError, ValueError, Image.DecompressionBombError) as exc:
@@ -73,14 +75,15 @@ class MultipleImageField(forms.FileField):
 class UploadForm(forms.Form):
     images = MultipleImageField(label="Ảnh bao bì")
 
-    def __init__(self, *args, max_files: int = MAX_FILES, **kwargs):
+    def __init__(self, *args, max_files: int | None = None, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["images"].max_files = max_files
-        if max_files < MAX_FILES:
-            self.fields["images"].error_messages = {
-                **self.fields["images"].error_messages,
-                "too_many": "Phiên này chỉ còn được thêm %(max)s ảnh (tối đa 4 ảnh mỗi sản phẩm).",
-            }
+        if max_files is not None:
+            self.fields["images"].max_files = max_files
+            if max_files < max_images():
+                self.fields["images"].error_messages = {
+                    **self.fields["images"].error_messages,
+                    "too_many": "Phiên này chỉ còn được thêm %(max)s ảnh (tối đa " + str(max_images()) + " ảnh mỗi sản phẩm).",
+                }
 
 
 # --------------------------------------------------------------------------- Xác minh / tra cứu thủ công
@@ -93,10 +96,9 @@ def _text(value) -> str:
 
 
 class VerificationForm(forms.Form):
-    """Sửa/bổ sung trường OCR. Ô xác nhận mặc định KHÔNG tick.
+    """Sửa/bổ sung trường OCR. Ba ô xác nhận mặc định KHÔNG tick và code không bao giờ tự tick.
 
-    Sửa hoặc nhập tên/số lô bắt buộc tick xác nhận, vì engine coi giá trị người dùng
-    cung cấp là đã xác minh (``to_query`` -> identity_verified/batch_verified).
+    Cờ xác nhận chỉ đi vào ``decide(..., confirmations)`` khi người dùng tự tick; giá trị sửa không làm bật cờ.
     """
 
     product_name = forms.CharField(label="Tên sản phẩm", max_length=200, required=False)
@@ -145,8 +147,6 @@ class VerificationForm(forms.Form):
             label = self.fields[k].label.lower()
             if confirmed and not value:
                 self.add_error(f"confirm_{k}", f"Không thể xác nhận khi {label} đang trống.")
-            elif value and value != self.ocr_values[k] and not confirmed:
-                self.add_error(f"confirm_{k}", f"Bạn đã nhập/sửa {label}: hãy tick xác nhận đã đối chiếu với bao bì.")
         if self.manual and not (_text(cd.get("product_name")) or _text(cd.get("batch_number"))):
             raise ValidationError("Nhập ít nhất tên sản phẩm hoặc số lô.")
         mfg, exp = cd.get("manufacture_date"), cd.get("expiry_date")
@@ -155,17 +155,16 @@ class VerificationForm(forms.Form):
         return cd
 
     def corrections(self) -> dict[str, str]:
-        """Giá trị người dùng cung cấp (khác OCR) hoặc xác nhận (tên/số lô). Dùng cho ``to_query``."""
+        """Chỉ các trường người dùng đã sửa hoặc nhập (khác giá trị OCR)."""
         cd = self.cleaned_data
-        out = {}
-        for k in FIELDS:
-            value = _text(cd.get(k))
-            if value != self.ocr_values[k] or (k in IDENTITY_FIELDS and value and cd.get(f"confirm_{k}")):
-                out[k] = value
-        return out
+        return {k: _text(cd.get(k)) for k in FIELDS if _text(cd.get(k)) != self.ocr_values[k]}
 
-    def scope_verified(self) -> bool:
-        return bool(self.cleaned_data.get("confirm_scope"))
+    def confirmations(self) -> dict[str, bool]:
+        """Ba cờ xác nhận lấy từ các ô người dùng đã tick (hợp đồng ``decide`` mục 4.1)."""
+        cd = self.cleaned_data
+        return {"identity_verified": bool(cd.get("confirm_product_name")),
+                "batch_verified": bool(cd.get("confirm_batch_number")),
+                "scope_verified": bool(cd.get("confirm_scope"))}
 
 
 class ManualLookupForm(VerificationForm):
