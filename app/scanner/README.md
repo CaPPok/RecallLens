@@ -6,7 +6,7 @@ Django app cho luồng FR02–FR09 và các trang công khai đi kèm:
 - tra cứu thủ công
 - danh mục thu hồi (tìm kiếm, lọc, chi tiết)
 
-## Tích hợp vào project của TV3
+## Tích hợp vào project (skeleton của TV3 đã có trên main)
 
 ```python
 # app/config/settings.py
@@ -45,46 +45,43 @@ Thiết lập tùy chọn:
 | Tên | Đường dẫn | Trang |
 | --- | --- | --- |
 | `scanner:home` | `/` | Trang chủ: nút lớn, 3 bước chụp, thống kê dữ liệu, lưu ý |
-| `scanner:upload` | `/kiem-tra/` | Chụp/tải 1–4 ảnh |
-| `scanner:verify` | `/kiem-tra/<id>/xac-minh/` | Xác minh: ảnh + khung OCR, chọn mã lô gần giống, sửa/bổ sung trường |
-| `scanner:result` | `/kiem-tra/<id>/ket-qua/` | Kết quả MATCHED / NOT_MATCHED / UNCERTAIN |
-| `scanner:add_images` | `/kiem-tra/<id>/them-anh/` | Chụp thêm mặt có số lô (tổng tối đa 4 ảnh) |
-| `scanner:preview` | `/kiem-tra/<id>/anh/<0-3>.jpg` | Ảnh xem trước (chỉ phiên sở hữu, `Cache-Control: no-store`) |
-| `scanner:manual` | `/tra-cuu/` | Tra cứu thủ công (FR09) |
-| `scanner:recall_list` | `/danh-muc/` | Danh mục thu hồi: tìm theo tên/số lô/số văn bản; lọc nhóm, phạm vi, cơ quan; 20 hồ sơ/trang |
-| `scanner:recall_detail` | `/danh-muc/<record_id>/` | Chi tiết hồ sơ, nguồn, hồ sơ cùng tên/cùng lô |
+| `scanner:upload` | `/scan/` | Chụp/tải 1–4 ảnh |
+| `scanner:verify` | `/scan/review/<review_id>/` | Xác minh: ảnh + khung OCR, chọn mã lô gần giống, sửa/bổ sung trường |
+| `scanner:result` | `/scan/result/<review_id>/` | Kết quả MATCHED / NOT_MATCHED / UNCERTAIN |
+| `scanner:add_images` | `/scan/review/<review_id>/add/` | Chụp thêm mặt có số lô (tổng tối đa 4 ảnh) |
+| `scanner:preview` | `/scan/review/<review_id>/image/<0-3>.jpg` | Ảnh xem trước (chỉ phiên sở hữu, `Cache-Control: no-store`) |
+| `scanner:manual` | `/lookup/` | Tra cứu thủ công (FR09) |
+| `scanner:recall_list` | `/catalog/` | Danh mục thu hồi: tìm theo tên/số lô/số văn bản; lọc nhóm, phạm vi, cơ quan; 20 hồ sơ/trang |
+| `scanner:recall_detail` | `/catalog/<record_id>/` | Chi tiết hồ sơ, nguồn, hồ sơ cùng tên/cùng lô |
 
-App chiếm `/` bằng `scanner:home`. Nếu TV3 muốn trang chủ riêng, mount `scanner.urls` dưới tiền tố khác hoặc bỏ route `home`.
+`review_id` là mã ngẫu nhiên 32 ký tự hex của một lượt quét. `config/urls.py` mount `scanner.urls` ở gốc `/`.
 
-Navbar trong `base.html`:
-- Trang chủ, Kiểm tra, Tra cứu và Danh mục trỏ tới route của scanner.
-- **Nghiên cứu** tự nối tới route tên `research` khi TV1 tạo. Trước khi có route đó, mục này là link vô hiệu và trang không lỗi.
+Navbar trong `base.html` trỏ tới: `scanner:home`, `scanner:upload`, `scanner:manual`, `scanner:recall_list` và `research:index` (TV1). Mục nào chưa có route thì hiện dạng vô hiệu, trang không lỗi.
 
 ### Layout chung (`app/templates/base.html`)
 
 - **Block để kế thừa:** `title`, `favicon`, `styles`, `extra_head`, `body_class`, `navbar`, `page_header`, `content`, `footer`, `scripts`, `extra_js`.
 - **Mục đang xem:** view truyền `nav_active` = `home | scan | lookup | recalls | research` để tô mục đó trên navbar.
 - **Footer:** lấy ngày snapshot và disclaimer qua `{% load scanner_tags %}` (`snapshot_label`, `site_disclaimer`).
-- **Màu, font, khoảng cách:** là biến CSS `--rl-*` trong `app/static/common/css/app.css`.
+- **Màu, font, khoảng cách:** là biến CSS `--rl-*` trong `app/static/common/css/tokens.css` (nạp trước `app.css`).
+- **Bootstrap 5.3.3** đặt cục bộ ở `app/static/common/vendor/bootstrap/` (MIT, kèm `LICENSE`), không dùng CDN nên demo chạy offline.
+- **Banner "DỮ LIỆU MÔ PHỎNG"** hiện trên mọi trang khi `RECALLLENS_ENGINE=mock` (thẻ `{% mock_engine %}` trong `scanner_tags`).
 - **Thẻ trạng thái:** dùng class `rl-status rl-status--matched | --not-matched | --uncertain | --error`.
 - **Hàm JS chung:** `window.RecallLens.fillField(input, value, confirmId)` nằm trong `app/static/common/js/app.js`.
 
-## Chạy thử khi chưa có skeleton của TV3
+## Chạy thử
 
-Chạy từ thư mục gốc repo:
+Chạy từ thư mục gốc repo, sau `pip install -r requirements.txt`:
 
 ```bash
-python -m pip install "Django>=5.2,<7"
-python -m django runserver --settings=tests.scanner.settings_dev
-# hoặc: django-admin runserver --settings=tests.scanner.settings_dev --pythonpath=.
-python -m pytest -q tests/scanner
+python app/manage.py migrate        # bảng session và recalls
+python app/manage.py runserver      # http://127.0.0.1:8000/
+python -m pytest tests/scanner -q
 ```
 
-- Mở http://127.0.0.1:8000/.
-- Chỉ truyền **một** `--pythonpath`, vì `django-admin` chỉ giữ giá trị cuối cùng. `settings_dev` tự thêm `app/` vào path.
+- Test scanner chạy trên `config.settings` (qua `pytest.ini`) với `RECALLLENS_ENGINE=mock`, nên trang nào cũng có banner mô phỏng.
 - Nếu chưa cài `rapidocr`/`onnxruntime`, trang upload báo "Lỗi kỹ thuật" (trạng thái ERROR). Tra cứu thủ công và danh mục vẫn chạy.
 - Kịch bản demo: `docs/DEMO_SCRIPT.md`.
-- `tests/scanner/settings_dev.py` chỉ dùng cho test và xem trước, không dùng để triển khai.
 
 ## Thiết kế
 

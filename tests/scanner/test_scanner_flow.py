@@ -26,7 +26,7 @@ def png():
 def start_scan(client) -> str:
     resp = client.post(reverse("scanner:upload"), {"images": [png()]})
     assert resp.status_code == 302
-    return re.search(r"/kiem-tra/([0-9a-f]{32})/", resp["Location"]).group(1)
+    return re.search(r"/scan/(?:review|result)/([0-9a-f]{32})/", resp["Location"]).group(1)
 
 
 def status_of(html: str) -> str:
@@ -64,7 +64,7 @@ def test_verify_resubmit_rematches_without_running_ocr_again(client, fake_engine
     assert status_of(first) == "UNCERTAIN"  # OCR chưa được xác nhận
 
     resp = client.post(reverse("scanner:verify", args=[scan_id]), VERIFY_ALL)
-    assert resp.status_code == 302 and resp["Location"].endswith(f"/kiem-tra/{scan_id}/ket-qua/")
+    assert resp.status_code == 302 and resp["Location"].endswith(f"/scan/result/{scan_id}/")
     html = client.get(resp["Location"]).content.decode()
     assert status_of(html) == "MATCHED"
     assert "VN-B015" in html and "Mở văn bản nguồn" in html

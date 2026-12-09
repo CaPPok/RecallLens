@@ -1,32 +1,12 @@
+"""Test scanner chạy trên config.settings (pytest.ini, pytest-django); tests/conftest.py đặt RECALLLENS_ENGINE=mock."""
+
 import io
-import os
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[2]
-for p in (ROOT, ROOT / "app"):
-    if str(p) not in sys.path:
-        sys.path.insert(0, str(p))
+import pytest
+from django.core.cache import cache
+from PIL import Image
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "tests.scanner.settings_dev")
-
-import django  # noqa: E402
-
-django.setup()
-
-from django.test.utils import setup_test_environment  # noqa: E402
-
-try:
-    setup_test_environment()
-except RuntimeError:  # đã được gọi trước đó trong cùng tiến trình
-    pass
-
-import pytest  # noqa: E402
-from django.core.cache import cache  # noqa: E402
-from django.test import Client  # noqa: E402
-from PIL import Image  # noqa: E402
-
-from scanner import services  # noqa: E402
+from scanner import services
 
 NAN_NAME = "Nestlé NAN OPTIPRO PLUS 2 800g"
 NAN_LOT = "51700017C2"
@@ -49,18 +29,13 @@ class FakeEngine:
 
 
 @pytest.fixture(autouse=True)
-def fake_engine(monkeypatch):
+def fake_engine(monkeypatch, db):  # db: session của Django lưu trong DB (config.settings)
     engine = FakeEngine()
     monkeypatch.setattr(services, "_create_engine", lambda: engine)
     services.reset_caches()
     cache.clear()
     yield engine
     services.reset_caches()
-
-
-@pytest.fixture
-def client():
-    return Client()
 
 
 def image_bytes(fmt="PNG", size=(40, 30)) -> bytes:

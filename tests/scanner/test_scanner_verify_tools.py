@@ -34,7 +34,7 @@ def upload_file(size=(400, 300), fmt="PNG", exif_orientation=None, name="a.png")
 def start(client, files=None) -> str:
     resp = client.post(reverse("scanner:upload"), {"images": files or [upload_file()]})
     assert resp.status_code == 302, resp.content.decode()[:500]
-    return re.search(r"/kiem-tra/([0-9a-f]{32})/", resp["Location"]).group(1)
+    return re.search(r"/scan/(?:review|result)/([0-9a-f]{32})/", resp["Location"]).group(1)
 
 
 def verify_html(client, scan_id) -> str:
@@ -102,7 +102,7 @@ def test_near_batch_choices_are_buttons_that_do_not_confirm(client):
     resp = client.post(reverse("scanner:manual"), {
         "product_name": NAN_NAME, "batch_number": "51700017C9",
         "confirm_product_name": "on", "confirm_batch_number": "on"})
-    scan_id = re.search(r"/kiem-tra/([0-9a-f]{32})/", resp["Location"]).group(1)
+    scan_id = re.search(r"/scan/(?:review|result)/([0-9a-f]{32})/", resp["Location"]).group(1)
     result = client.get(resp["Location"]).content.decode()
     assert 'data-status="UNCERTAIN"' in result and "#rl-batch-choice" in result
 
@@ -130,7 +130,7 @@ def test_add_images_runs_ocr_only_for_new_image_and_keeps_user_values(client, fa
 
     fake_engine.lines = [{"text": "LOT: 51700017C2", "confidence": .9, "polygon": POLY_LOT}]
     resp = client.post(reverse("scanner:add_images", args=[scan_id]), {"images": [upload_file()]})
-    assert resp.status_code == 302 and "/xac-minh/" in resp["Location"]
+    assert resp.status_code == 302 and "/scan/review/" in resp["Location"]
     assert fake_engine.calls == 2  # chỉ OCR ảnh mới
 
     scan = services.get_scan(scan_id)
@@ -156,7 +156,7 @@ def test_add_images_respects_total_limit(client, fake_engine):
 
 def test_manual_scan_cannot_add_images(client):
     resp = client.post(reverse("scanner:manual"), {"product_name": NAN_NAME, "confirm_product_name": "on"})
-    scan_id = re.search(r"/kiem-tra/([0-9a-f]{32})/", resp["Location"]).group(1)
+    scan_id = re.search(r"/scan/(?:review|result)/([0-9a-f]{32})/", resp["Location"]).group(1)
     assert client.get(reverse("scanner:add_images", args=[scan_id])).status_code == 404
     html = verify_html(client, scan_id)
     assert "data-hint" not in html and "Không thấy" not in html  # không có OCR thì không hiện trạng thái/gợi ý OCR

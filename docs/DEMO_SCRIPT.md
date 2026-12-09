@@ -1,14 +1,12 @@
 # Kịch bản demo RecallLens (3 phút)
 
-Demo chạy trên dữ liệu snapshot **06/12/2026** trong `data/processed/`. Các ca dưới đây dùng **Tra cứu thủ công** (`/tra-cuu/`) với tên và mã có thật trong dữ liệu, nên không phụ thuộc vào chất lượng ảnh hay việc đã cài OCR. Phần OCR bằng ảnh thật nằm ở [Phụ lục](#phụ-lục-demo-bằng-ảnh-tùy-chọn).
+Demo chạy trên dữ liệu snapshot **06/12/2026** trong `data/processed/`. Các ca dưới đây dùng **Tra cứu thủ công** (`/lookup/`) với tên và mã có thật trong dữ liệu, nên không phụ thuộc vào chất lượng ảnh hay việc đã cài OCR. Phần OCR bằng ảnh thật nằm ở [Phụ lục](#phụ-lục-demo-bằng-ảnh-tùy-chọn).
 
 ## Chuẩn bị (trước khi lên trình bày)
 
-1. Từ thư mục gốc repo, chạy app:
-   - Có skeleton của TV3: `python app/manage.py runserver`.
-   - Chưa có: `python -m django runserver --settings=tests.scanner.settings_dev`.
+1. Từ thư mục gốc repo, chạy app: `python app/manage.py runserver` (xem `app/scanner/README.md`). Banner "DỮ LIỆU MÔ PHỎNG" chỉ hiện khi `RECALLLENS_ENGINE=mock`; khi demo thật đặt `RECALLLENS_ENGINE=real`.
 2. Mở http://127.0.0.1:8000/ và thu nhỏ trình duyệt về khổ điện thoại (DevTools → 360 px) hoặc mở trên điện thoại cùng mạng.
-3. Mở sẵn 2 tab: **Trang chủ** (`/`) và **Tra cứu** (`/tra-cuu/`).
+3. Mở sẵn 2 tab: **Trang chủ** (`/`) và **Tra cứu** (`/lookup/`).
 4. Dán sẵn các chuỗi ở bảng dưới vào một file ghi chú để copy cho nhanh.
 
 | Ca | Tên sản phẩm | Số lô | Tick | Kết quả mong đợi | Hồ sơ |
@@ -103,7 +101,7 @@ Không dùng `MICHI CALCI Extra` + `0725` cho ca 3a. Tên này có 2 hồ sơ c�
 ### 2:30–3:00 · Danh mục thu hồi và kết thúc
 
 - **Thao tác:**
-  1. Vào **Danh mục thu hồi** và tìm `0725`.
+  1. Vào **Danh mục** và tìm `0725`.
   2. Mở **Bộ lọc → Nhóm dữ liệu → Cần rà soát**, rồi mở một hồ sơ, ví dụ VN-VP028.
 - **Kết quả mong đợi:**
   - Kết quả giữ nguyên số 0 đầu (`0725`) và hiện số hồ sơ tìm thấy. Trên điện thoại kết quả là thẻ, trên máy tính là bảng.
@@ -114,7 +112,7 @@ Không dùng `MICHI CALCI Extra` + `0725` cho ca 3a. Tên này có 2 hồ sơ c�
 
 Chỉ dùng khi máy demo đã cài `rapidocr` và `onnxruntime`. Nếu chưa cài, trang upload báo "Lỗi kỹ thuật" (ERROR) chứ không trả về "chưa tìm thấy". Nên chuẩn bị sẵn 2 ảnh: một mặt trước có tên và một mặt đáy có số lô.
 
-1. **Kiểm tra sản phẩm:** chọn ảnh mặt trước, rồi bấm **Nhận dạng và kiểm tra**.
+1. **Quét ảnh:** chọn ảnh mặt trước, rồi bấm **Nhận dạng và kiểm tra**.
    - Trang xác minh hiện ảnh với khung màu theo vai trò: tên, số lô, NSX, HSD, quy cách.
    - Có thời gian OCR (giây) và gợi ý cho từng trường còn thiếu, ví dụ "số lô thường in ở đáy lon…".
 2. Chạm vào một khung hoặc một dòng chữ, rồi chọn "Số lô" để điền vào ô số lô. Ô xác nhận không tự tick.

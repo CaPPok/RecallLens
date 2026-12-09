@@ -28,7 +28,7 @@ def test_upload_page_has_camera_and_library_inputs(client):
 @pytest.mark.parametrize("fmt,ctype", [("PNG", "image/png"), ("JPEG", "image/jpeg"), ("WEBP", "image/webp")])
 def test_valid_upload_runs_ocr_and_redirects_to_verify(client, fake_engine, fmt, ctype):
     resp = client.post(UPLOAD, {"images": [png(f"a.{fmt.lower()}", fmt, ctype), png("b.png")]})
-    assert resp.status_code == 302 and "/xac-minh/" in resp["Location"]
+    assert resp.status_code == 302 and "/scan/review/" in resp["Location"]
     assert fake_engine.calls == 2  # 1 lần OCR cho mỗi ảnh
 
     page = client.get(resp["Location"])

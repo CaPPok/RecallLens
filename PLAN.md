@@ -109,7 +109,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 - Nghiệm thu: lệnh sau thoát mã 0 và in `[]`:
   `python -c "import sys;t=open('docs/REQUIREMENTS.md',encoding='utf-8').read();m=[f'FR{n:02d}' for n in list(range(1,12))+[14,15,16,20,21,22] if f'FR{n:02d}' not in t];print(m);sys.exit(1 if m else 0)"`
 
-### [ ] T4.01 · Layout chung, CSS responsive, route scanner — Tiên · Hạn 09/12 11:00
+### [x] T4.01 · Layout chung, CSS responsive, route scanner — Tiên · Hạn 09/12 11:00
 - Phụ thuộc: T3.02. Đọc trước: AGENTS.md mục 6.
 - Việc:
   1. `app/templates/base.html`: viewport meta, khối `title`, `content`, `extra_head`, `extra_js`; thanh điều hướng (Trang chủ, Quét ảnh, Tra cứu, Danh mục, Nghiên cứu); chân trang có thông điệp phạm vi dữ liệu.
@@ -294,6 +294,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 | T2.03 | 09/12 | `python -m pytest tests/modeling/test_fixtures.py -q`; `python -m pytest tests/modeling/test_app_api_mock.py -q`; `python -m pytest -q` | 25 passed (nghiệm thu, thoát 0); 19 passed; toàn repo 88 passed. 9 fixture trong `tests/fixtures/engine/` sinh từ mock (`generate.py`), test kiểm đồng bộ. Hằng số `DATASET_COLUMNS` khớp header 3 CSV thật; snapshot CSV thật qua `validate_dataset` (227/11/48). Mock trên `src/modeling/app_api_mock.py`, hợp đồng chung `src/modeling/app_contract.py` | 41e8fdf |
 | T2.02 + T3.01 | 09/12 | Tích ô xác nhận v0.2 ở đầu `docs/APP_INTEGRATION.md` | Ô Kim (TV2): Kim tự tích. Ô Tây (TV3): Kim tích hộ, Tây chưa tự tích. Nghiệm thu T2.02 ghi "do chính Kim và Tây", nên task giữ `[~]` đến khi Tây xác nhận | 9f86ffb |
 | T2.02 + T3.01 | 09/12 | Kim báo Tây đã xác nhận; đếm ô `?` trong `docs/APP_INTEGRATION.md` | Kim và Tây đã xác nhận v0.2; 0 ô `?`. Tick `[x]` | (commit kèm) |
+| T4.01 | 10/12 | `python -m pytest tests/scanner -q` (venv Python 3.14, Windows 11, `config.settings`, `RECALLLENS_ENGINE=mock`); `python app/manage.py runserver` (DEBUG, mock) rồi Playwright/Edge 360px trên `/`, `/scan/`, `/lookup/`, `/catalog/` | 57 passed (thoát 0), gồm `test_scanner_layout.py`: 7 route đúng đường dẫn PLAN, mỗi route 200 và dùng `base.html`, Bootstrap cục bộ (không CDN), token ở `tokens.css`, banner "DỮ LIỆU MÔ PHỎNG" chỉ khi `RECALLLENS_ENGINE=mock`. Kiểm tay 360px: `scrollWidth` = 360, không phần tử tràn, 0 lỗi console, 0 request ra ngoài; menu mở được bằng chạm. Test scanner chuyển từ `settings_dev` sang `config.settings` (xóa `settings_dev.py`, `urls_dev.py`). Còn lại cho T4.02/T4.03: `services.py` vẫn import `src` trực tiếp, chưa có `engine_client.py`/`messages.py` | (commit kèm) |
 
 ## Blocker đang mở
 
@@ -305,3 +306,4 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 | T3.03–T3.06 | Tây (TV3) | ~~Cập nhật mô tả task theo hợp đồng v0.2~~. Claude đã cập nhật 09/12 theo cho phép của Kim. Còn lại: Tây đọc lại T3.03–T3.06 và báo nếu có điểm không đồng ý | 09/12 |
 | T4.03, T4.05 | Tiên (TV4) | ~~Cập nhật mô tả task theo hợp đồng v0.2~~. Claude đã cập nhật 09/12 theo cho phép của Kim. Còn lại: Tiên đọc lại T4.03, T4.05 | 09/12 |
 | T1.03 | Hội (TV1) | TV3 báo 2 mã lỗi mới của importer (`derived_error`, `scope_error`): khi tạo fixture cần tính lại 8 cột dẫn xuất (`product_key`, `batch_key`, `batch_candidate_key`, `manufacturer_key`, `package_key`, `manufacture_date_norm`, `expiry_date_norm`, `notice_date_norm`); gợi ý dùng `with_derived()` ở `tests/recalls/recall_fixtures.py` | 09/12 |
+| T4.01 | Hội (TV1), Tây (TV3) | Báo theo T4.01 việc 5: (TV1) template `research/*.html` kế thừa `app/templates/base.html` (khối `title`, `content`, `extra_head`, `extra_js`; đặt `nav_active = "research"`); trang `/research/` hiện là stub không kế thừa `base.html`. Navbar đã trỏ `research:index`. (TV3) scanner dùng session trong DB: cần `python app/manage.py migrate`; test scanner chạy trên `config.settings` nên cần `RECALLLENS_ENGINE=mock` (đã có trong `tests/conftest.py`). Không đổi gì ở settings | 10/12 |

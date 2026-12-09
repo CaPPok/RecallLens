@@ -23,7 +23,7 @@
 </div>
 
 {% if full %}
-<div class="rl-card"><p>Phiên này đã có đủ 4 ảnh.</p><div class="rl-actions"><a class="btn btn-primary" href="{% url 'scanner:verify' scan_id=scan.id %}">Quay lại xác minh</a><a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Chụp lại từ đầu</a></div></div>
+<div class="rl-card"><p>Phiên này đã có đủ 4 ảnh.</p><div class="rl-actions"><a class="btn btn-primary" href="{% url 'scanner:verify' review_id=scan.id %}">Quay lại xác minh</a><a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Chụp lại từ đầu</a></div></div>
 {% else %}
 <form method="post" enctype="multipart/form-data" class="rl-card" data-busy data-upload
       data-max-files="{{ max_files }}" data-max-bytes="{{ max_bytes }}">
@@ -58,7 +58,7 @@
 {% endif %}
 
 {% if adding %}
-<p class="small"><a href="{% url 'scanner:verify' scan_id=scan.id %}">Quay lại trang xác minh</a></p>
+<p class="small"><a href="{% url 'scanner:verify' review_id=scan.id %}">Quay lại trang xác minh</a></p>
 {% else %}
 <p class="small text-body-secondary">Không có ảnh? <a href="{% url 'scanner:manual' %}">Tra cứu bằng tên và số lô</a>.</p>
 {% endif %}

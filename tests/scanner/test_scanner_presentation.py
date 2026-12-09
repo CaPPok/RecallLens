@@ -49,10 +49,11 @@ def test_evidence_view_drops_non_http_urls():
 def test_base_layout_navbar_footer(client):
     html = client.get(reverse("scanner:manual")).content.decode()
     assert 'name="viewport"' in html and 'lang="vi"' in html
-    for label in ("Trang chủ", "Kiểm tra sản phẩm", "Tra cứu", "Danh mục thu hồi", "Nghiên cứu"):
+    for label in ("Trang chủ", "Quét ảnh", "Tra cứu", "Danh mục", "Nghiên cứu"):
         assert label in html
-    # Trang chủ, Danh mục trỏ tới route của scanner; Nghiên cứu (TV1) chưa có -> link vô hiệu, trang không lỗi.
-    assert f'href="{reverse("scanner:recall_list")}"' in html and f'href="{reverse("scanner:home")}"' in html
-    assert re.search(r'class="nav-link disabled" href="#"[^>]*aria-disabled="true">Nghiên cứu', html)
+    # Mọi mục điều hướng trỏ tới route thật (Nghiên cứu: app research của TV1).
+    for name in ("scanner:home", "scanner:upload", "scanner:manual", "scanner:recall_list", "research:index"):
+        assert f'href="{reverse(name)}"' in html, name
+    assert 'nav-link disabled' not in html
     assert "snapshot <strong>06/12/2026</strong>" in html
     assert 'aria-current="page">Tra cứu' in html

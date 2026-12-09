@@ -46,17 +46,17 @@ def _session(request):
     return session
 
 
-def _remember(request, scan_id: str) -> None:
+def _remember(request, review_id: str) -> None:
     session = _session(request)
-    ids = [scan_id] + [i for i in session.get(SESSION_KEY, []) if i != scan_id]
+    ids = [review_id] + [i for i in session.get(SESSION_KEY, []) if i != review_id]
     session[SESSION_KEY] = ids[:SESSION_LIMIT]
 
 
-def _owned_scan(request, scan_id: str):
+def _owned_scan(request, review_id: str):
     """Chỉ trả phiên kiểm tra do chính session này tạo; còn lại coi như không tồn tại."""
-    if scan_id not in _session(request).get(SESSION_KEY, []):
+    if review_id not in _session(request).get(SESSION_KEY, []):
         return None
-    return services.get_scan(scan_id)
+    return services.get_scan(review_id)
 
 
 # --------------------------------------------------------------------------- Trang chủ
@@ -94,7 +94,7 @@ def upload(request):
                     return render(request, "scanner/upload.html", {**ctx, **_error_context(exc)},
                                   status=exc.http_status)
                 _remember(request, scan.id)
-                return redirect("scanner:verify", scan_id=scan.id)
+                return redirect("scanner:verify", review_id=scan.id)
         finally:
             _close_uploads(request)
         return render(request, "scanner/upload.html", ctx, status=400)
@@ -102,9 +102,9 @@ def upload(request):
 
 
 @require_http_methods(["GET", "POST"])
-def add_images(request, scan_id: str):
+def add_images(request, review_id: str):
     """Chụp thêm ảnh trong cùng phiên (tổng tối đa 4); chỉ OCR ảnh mới."""
-    scan = _owned_scan(request, scan_id)
+    scan = _owned_scan(request, review_id)
     if scan is None or scan.origin != "ocr":
         return _expired(request)
     remaining = scan.remaining_images
@@ -121,7 +121,7 @@ def add_images(request, scan_id: str):
                 except services.ScannerServiceError as exc:
                     return render(request, "scanner/upload.html", {**ctx, **_error_context(exc)},
                                   status=exc.http_status)
-                return redirect(reverse("scanner:verify", kwargs={"scan_id": scan.id}) + "#rl-ocr-view")
+                return redirect(reverse("scanner:verify", kwargs={"review_id": scan.id}) + "#rl-ocr-view")
         finally:
             _close_uploads(request)
         return render(request, "scanner/upload.html", ctx, status=400)
@@ -129,9 +129,9 @@ def add_images(request, scan_id: str):
 
 
 @require_GET
-def preview_image(request, scan_id: str, index: int):
+def preview_image(request, review_id: str, index: int):
     """Ảnh xem trước của phiên; chỉ cho session đã tạo phiên. Không cache ở trình duyệt/proxy."""
-    scan = _owned_scan(request, scan_id)
+    scan = _owned_scan(request, review_id)
     image = next((i for i in scan.images if i.index == int(index)), None) if scan else None
     if image is None:
         raise Http404("Không có ảnh.")
@@ -177,7 +177,7 @@ def _ocr_view(scan) -> dict:
     images = [{
         "index": img.index,
         "number": img.index + 1,
-        "url": reverse("scanner:preview", kwargs={"scan_id": scan.id, "index": img.index}),
+        "url": reverse("scanner:preview", kwargs={"review_id": scan.id, "index": img.index}),
         "width": img.preview_size[0], "height": img.preview_size[1],
         "ocr_width": img.ocr_size[0], "ocr_height": img.ocr_size[1],
         "seconds": img.seconds,
@@ -205,8 +205,8 @@ def _choice_context(scan) -> dict:
 
 
 @require_http_methods(["GET", "POST"])
-def verify(request, scan_id: str):
-    scan = _owned_scan(request, scan_id)
+def verify(request, review_id: str):
+    scan = _owned_scan(request, review_id)
     if scan is None:
         return _expired(request)
     form_cls = ManualLookupForm if scan.origin == "manual" else VerificationForm
@@ -224,7 +224,7 @@ def verify(request, scan_id: str):
                 ctx.update(_error_context(exc))
                 return render(request, "scanner/verify.html",
                               {**ctx, "form": form, "rows": _field_rows(form, ocr_fields)}, status=exc.http_status)
-            return redirect("scanner:result", scan_id=scan.id)
+            return redirect("scanner:result", review_id=scan.id)
         status = 400
     else:
         # Hiện lại giá trị đã sửa lần trước; các ô xác nhận luôn để trống.
@@ -253,8 +253,8 @@ def _used_values(scan) -> list[dict]:
 
 
 @require_GET
-def result(request, scan_id: str):
-    scan = _owned_scan(request, scan_id)
+def result(request, review_id: str):
+    scan = _owned_scan(request, review_id)
     if scan is None or scan.decision is None:
         return _expired(request)
     decision = scan.decision
@@ -293,7 +293,7 @@ def manual(request):
             except services.ScannerServiceError as exc:
                 return render(request, "scanner/manual.html", {**ctx, **_error_context(exc)}, status=exc.http_status)
             _remember(request, scan.id)
-            return redirect("scanner:result", scan_id=scan.id)
+            return redirect("scanner:result", review_id=scan.id)
         return render(request, "scanner/manual.html", ctx, status=400)
     return render(request, "scanner/manual.html", ctx)
 
