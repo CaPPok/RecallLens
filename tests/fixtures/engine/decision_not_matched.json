@@ -1,0 +1,12 @@
+{
+  "method": "M2",
+  "status": "NOT_MATCHED",
+  "reason": "VERIFIED_LOT_ABSENT_FROM_SNAPSHOT",
+  "snapshot": "mock",
+  "evidence": [],
+  "candidates": [],
+  "disclaimer": "Kết quả mô phỏng từ dữ liệu mẫu, không phải đối chiếu với hồ sơ thu hồi thật; không xác nhận tình trạng an toàn của sản phẩm.",
+  "dataset_version": "fixture-1",
+  "input_source": "OCR",
+  "mock": true
+}

@@ -65,7 +65,8 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
   4. Báo kết quả vào nhóm.
 - Nghiệm thu: `python scripts/smoke_env.py` in `SMOKE: PASS` và thoát mã 0; `docs/ENV.md` có phiên bản và lệnh.
 
-### [~] T2.02 + T3.01 · Chốt hợp đồng ba hàm — Kim, Tây · Hạn 08/12 23:59 (ghi vào tài liệu trước 09/12 09:00)
+### [x] T2.02 + T3.01 · Chốt hợp đồng ba hàm — Kim, Tây · Hạn 08/12 23:59 (ghi vào tài liệu trước 09/12 09:00)
+- Trạng thái 09/12: xong. Kim và Tây đã xác nhận hợp đồng v0.2 (ô xác nhận ở đầu `docs/APP_INTEGRATION.md`). Lệch nghiệm thu: các commit T2.02 không chỉ gồm `docs/APP_INTEGRATION.md` (kèm `PLAN.md`, `docs/KNOWN_ISSUES.md`, sửa `tests/webapp/conftest.py` theo văn bản nhóm).
 - Phụ thuộc: không. Đọc trước: `docs/APP_INTEGRATION.md`, `src/modeling/pipeline.py`, `matching.py`, `extraction.py`.
 - Việc:
   1. Kim: đối chiếu bản nháp hợp đồng với code thật; điền bảng "Xác minh với code thật" (chữ ký `analyze_images`, hàm tạo và `match` của `RecallMatcher`, kiểu của `images`, danh sách mã state và mã reason có thật); sửa chỗ nháp lệch với code; nâng tài liệu lên v0.1.
@@ -92,7 +93,8 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
   8. Đẩy thẳng lên `main` (ngoại lệ duy nhất, vì chưa có gì để review) và tag `skeleton-v0`.
 - Nghiệm thu: clone sạch → tạo venv → `pip install -r requirements.txt` → `python app/manage.py migrate` → `python app/manage.py runserver`; mở `/`, `/research/`, `/admin/login/` không lỗi 500. `python -m pytest -q` pass. Tag `skeleton-v0` có trên `main`.
 
-### [ ] T2.03 · Fixture ba trạng thái, mock engine, hợp đồng v0.1 — Kim · Hạn 09/12 10:00
+### [x] T2.03 · Fixture ba trạng thái, mock engine, hợp đồng v0.1 — Kim · Hạn 09/12 10:00
+- Trạng thái 09/12: xong, commit `41e8fdf`. Hợp đồng đã lên v0.3 (mục 6, 7). Mock chạy `RecallMatcher` thật trên `dataset_min`, nên `0725` chỉ ra `MATCHED` khi đủ cờ xác nhận (quy tắc 5); `O725` chưa xác nhận ra `UNCERTAIN`, đã xác nhận ra `NOT_MATCHED`.
 - Phụ thuộc: T2.02. Đọc trước: `docs/APP_INTEGRATION.md` (mục Fixtures).
 - Việc:
   1. Tạo `tests/fixtures/engine/`: `ocr_fields_matched.json`, `decision_matched.json`, `decision_not_matched.json`, `decision_uncertain_0725_o725.json`, `decision_uncertain_missing_batch.json`, `decision_uncertain_review_record.json`, `decision_uncertain_conditional.json`, `engine_error_ocr_failed.json`, `dataset_min.json` (nhóm clean, review, supplement nhỏ, gồm lô "0725" và "0001", `version` = `fixture-1`).
@@ -278,9 +280,9 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 | T2.01 | 09/12 07:10 | `python scripts/smoke_env.py` (venv Python 3.14.0, Windows 11) | `SMOKE: PASS`, thoát 0; mọi gói bắt buộc import được; OCR đọc "0725" trên ảnh tổng hợp; khởi tạo ~1.9 s, OCR ~1.1–1.7 s | 0c73210 (chưa commit) |
 | T2.01 | 09/12 07:12 | `python scripts/smoke_env.py --image <ảnh tổng hợp 4000×3000> --runs 3` | `SMOKE: PASS`; lần đầu 3.27 s, sau 2.62 s. Ảnh bao bì thật: chưa đo (chưa có ảnh) | 0c73210 (chưa commit) |
 | T2.01 | 09/12 07:13 | `python -m pytest -q --ignore=tests/webapp` | 18 passed; `tests/webapp` lỗi import có sẵn (conftest sai đường dẫn `src`), xem `docs/ENV.md` | 0c73210 |
-| T2.02 + T3.01 | 09/12 07:40 | Đọc chữ ký bằng `inspect.signature`, trích mã state/reason từ `matching.py`, đọc header và đếm dòng `data/processed/*.csv` | `docs/APP_INTEGRATION.md` v0.1: 18 dòng bảng xác minh, 0 ô `?`; 3 trạng thái, 19 mã lý do, 62 cột; `record_id` duy nhất, không trùng giữa ba tệp. Còn chờ: Tây xác nhận mục 5. Không sửa `src/` | bec0f47 |
-| T2.02 + T3.01 | 09/12 | Đọc `data/benchmark/matching_controlled.csv` (split, `source_record_id`, `scope_verified`); `PYTHONPATH=src python -m pytest -q tests/webapp` | v0.2 theo văn bản nhóm. Benchmark: 2.270 ca, split `test` 1.800 ca, chỉ tham chiếu 180 hồ sơ clean (0 review, 0 supplement), mọi ca `scope_verified=True`, nên cần ca bổ sung. `tests/webapp`: 26 passed khi có `src` trên path, xác nhận lỗi chỉ ở `conftest.py` (KI-02). Thêm `docs/KNOWN_ISSUES.md` (KI-01, KI-02). Không sửa `src/` | b8ca9b4 |
-| KI-02 | 09/12 | Sửa `tests/webapp/conftest.py` (`parents[1]` → `parents[2]`); `python -m pytest -q` | 44 passed, thoát 0 (trước đó: 1 error khi thu thập test). Kèm cập nhật mô tả T1.03, T3.03–T3.06, T4.03, T4.05 theo hợp đồng v0.2 (Claude, theo cho phép của Kim) | da6f360 |
+| T2.02 + T3.01 | 09/12 07:40 | Đọc chữ ký bằng `inspect.signature`, trích mã state/reason từ `matching.py`, đọc header và đếm dòng `data/processed/*.csv` | `docs/APP_INTEGRATION.md` v0.1: 18 dòng bảng xác minh, 0 ô `?`; 3 trạng thái, 19 mã lý do, 62 cột; `record_id` duy nhất, không trùng giữa ba tệp. Còn chờ: Tây xác nhận mục 5. Không sửa `src/` | 7577ccc |
+| T2.02 + T3.01 | 09/12 | Đọc `data/benchmark/matching_controlled.csv` (split, `source_record_id`, `scope_verified`); `PYTHONPATH=src python -m pytest -q tests/webapp` | v0.2 theo văn bản nhóm. Benchmark: 2.270 ca, split `test` 1.800 ca, chỉ tham chiếu 180 hồ sơ clean (0 review, 0 supplement), mọi ca `scope_verified=True`, nên cần ca bổ sung. `tests/webapp`: 26 passed khi có `src` trên path, xác nhận lỗi chỉ ở `conftest.py` (KI-02). Thêm `docs/KNOWN_ISSUES.md` (KI-01, KI-02). Không sửa `src/` | e258c27 |
+| KI-02 | 09/12 | Sửa `tests/webapp/conftest.py` (`parents[1]` → `parents[2]`); `python -m pytest -q` | 44 passed, thoát 0 (trước đó: 1 error khi thu thập test). Kèm cập nhật mô tả T1.03, T3.03–T3.06, T4.03, T4.05 theo hợp đồng v0.2 (Claude, theo cho phép của Kim) | 9b8a5cf |
 | T3.02 | 09/12 | `python -m pytest tests/test_smoke.py -q` (venv Python 3.12.8, Windows 11; máy này không có 3.14) | `/`, `/research/`, `/admin/login/` trả 200; settings đọc `.env`, `REPO_ROOT` trên `sys.path`, SQLite tại `REPO_ROOT/db.sqlite3`. Chưa commit, chưa push, chưa tag `skeleton-v0`; chưa thử từ clone sạch | 9902bb1 (chưa commit) |
 | T3.03 | 09/12 | `python app/manage.py makemigrations --check`; `migrate`; `import_recalls --dry-run` | Không có thay đổi migration; dry-run: đọc/hợp lệ 227/227, 11/11, 48/48 (48 supplement mã lô rỗng đều hợp lệ), 0 lỗi; `docs/DATA_SCHEMA.md` đã viết | 9902bb1 (chưa commit) |
 | T3.04 | 09/12 | `import_recalls --backup` rồi `import_recalls`; `python -m pytest tests/recalls -q` | Lần 1: tạo 286, version 0 → 1; lần 2: không đổi 286, version giữ 1; `load_recall_dataset()` → 227/11/48, `2026-12-06#1`, 62 khóa `str`, 170/7 mã lô bắt đầu bằng `0`. 24 test TV3 pass (TC07, hợp đồng 8.3: idempotent, `0001`, validation theo nhóm/scope, trùng, rollback, version). Chờ fixture T1.03 để đối chiếu `expected.json` | 9902bb1 (chưa commit) |
@@ -289,12 +291,15 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 | T3.02 | 09/12 20:00 | Worktree sạch từ commit skeleton: `migrate`; `runserver` (DEBUG=False, `--insecure`); GET `/`, `/research/`, `/admin/login/`; `python -m pytest -q` | 3 trang trả 200, không lỗi 500; pytest pass trên commit skeleton. Đẩy thẳng `main` và tag `skeleton-v0` (ngoại lệ T3.02). Stub `scanner/__init__.py`, `apps.py` giống hệt nhánh `feature/tv4-scanner` để giảm xung đột | tag `skeleton-v0` |
 | T3.03 + T3.04 | 09/12 20:00 | Đẩy nhánh `feature/tv3-db-admin` (models, migration, `import_recalls`, `repository.py`, `tests/recalls`, `docs/DATA_SCHEMA.md`) | Chờ review (TV1) trước khi merge; T3.04 còn chờ fixture T1.03 để đối chiếu `expected.json` | nhánh `feature/tv3-db-admin` |
 | T2.02 + T3.01 | 09/12 20:30 | Tây đọc `docs/APP_INTEGRATION.md` v0.2, tích ô xác nhận TV3 | Ô Tây đã tích; còn chờ Kim. Ghi chú gửi Kim: `record_id` thực tế có thêm tiền tố `VN-V…`; DB rỗng trả `empty#0` và ba danh sách rỗng để `decide` ném `DATASET_EMPTY` | nhánh `feature/tv3-db-admin` |
+| T2.03 | 09/12 | `python -m pytest tests/modeling/test_fixtures.py -q`; `python -m pytest tests/modeling/test_app_api_mock.py -q`; `python -m pytest -q` | 25 passed (nghiệm thu, thoát 0); 19 passed; toàn repo 88 passed. 9 fixture trong `tests/fixtures/engine/` sinh từ mock (`generate.py`), test kiểm đồng bộ. Hằng số `DATASET_COLUMNS` khớp header 3 CSV thật; snapshot CSV thật qua `validate_dataset` (227/11/48). Mock trên `src/modeling/app_api_mock.py`, hợp đồng chung `src/modeling/app_contract.py` | 41e8fdf |
+| T2.02 + T3.01 | 09/12 | Tích ô xác nhận v0.2 ở đầu `docs/APP_INTEGRATION.md` | Ô Kim (TV2): Kim tự tích. Ô Tây (TV3): Kim tích hộ, Tây chưa tự tích. Nghiệm thu T2.02 ghi "do chính Kim và Tây", nên task giữ `[~]` đến khi Tây xác nhận | 9f86ffb |
+| T2.02 + T3.01 | 09/12 | Kim báo Tây đã xác nhận; đếm ô `?` trong `docs/APP_INTEGRATION.md` | Kim và Tây đã xác nhận v0.2; 0 ô `?`. Tick `[x]` | (commit kèm) |
 
 ## Blocker đang mở
 
 | Task | Chờ ai | Cần gì | Ghi lúc |
 | --- | --- | --- | --- |
-| T2.02 + T3.01 | Kim (TV2) | ~~Tây tích ô~~ (đã tích 09/12). Còn lại: Kim đọc `docs/APP_INTEGRATION.md` v0.2 và tự tích ô xác nhận ở đầu tài liệu. Chưa tích thì chưa merge module phụ thuộc hợp đồng | 09/12 (cập nhật cho v0.2) |
+| T2.02 + T3.01 | Tây (TV3) | ~~Tây tự xác nhận hợp đồng v0.2~~. Đã giải quyết 09/12: Kim và Tây đã xác nhận | 09/12 (cập nhật) |
 | T2.02 + T3.01 | Cả nhóm | ~~Thống nhất 2 thay đổi so với code cũ~~. Đã giải quyết 09/12 bằng văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC" mục 3 | 09/12 07:40 |
 | KI-02 | Cả nhóm | ~~Sửa `conftest.py`~~. Đã sửa 09/12 (44 passed). Còn lại: chỉ định chủ cho `tests/webapp`, `src/recallguard`, `app/streamlit_app.py` trong AGENTS.md mục 3 (nguồn: commit `92ebae9`, Tiên) | 09/12 |
 | T3.03–T3.06 | Tây (TV3) | ~~Cập nhật mô tả task theo hợp đồng v0.2~~. Claude đã cập nhật 09/12 theo cho phép của Kim. Còn lại: Tây đọc lại T3.03–T3.06 và báo nếu có điểm không đồng ý | 09/12 |
