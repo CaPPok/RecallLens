@@ -1,6 +1,8 @@
 """engine_client: chọn engine/dữ liệu theo cấu hình; mọi lỗi kỹ thuật thành EngineError (hợp đồng v0.3 mục 6)."""
 
 import importlib
+import sys
+import types
 
 import pytest
 
@@ -46,13 +48,33 @@ def test_real_csv_dataset_missing_is_dataset_load_failed_not_mock_data(settings,
     assert exc.value.code == "DATASET_LOAD_FAILED"
 
 
-def test_mock_csv_dataset_falls_back_to_mock_dataset(settings, missing_modules):
+@pytest.mark.parametrize("source", ["csv", "db"])
+def test_mock_always_uses_mock_dataset_whatever_the_dataset_setting(settings, monkeypatch, missing_modules, source):
+    """KI-05: mock + csv và mock + db đều trả dữ liệu mẫu, không đụng DB hay CSV thật."""
     settings.RECALLLENS_ENGINE = "mock"
-    settings.RECALLLENS_DATASET = "csv"
+    settings.RECALLLENS_DATASET = source
+
+    def boom(*a, **k):
+        raise AssertionError("mock không được đọc dữ liệu thật")
+
+    monkeypatch.setattr("recalls.repository.load_recall_dataset", boom)
+    monkeypatch.setattr("recalls.repository.dataset_version", boom)
     assert engine_client.load_dataset()["version"] == "fixture-1"
+    assert engine_client.dataset_version() == "fixture-1"
+
+
+def test_real_csv_uses_csv_dataset_module(settings, monkeypatch):
+    settings.RECALLLENS_ENGINE = "real"
+    settings.RECALLLENS_DATASET = "csv"
+    fake = types.ModuleType(engine_client.CSV_MODULE)
+    fake.load_recall_dataset = lambda: {"clean": [], "review": [], "supplement": [], "version": "csv-test"}
+    monkeypatch.setitem(sys.modules, engine_client.CSV_MODULE, fake)
+    assert engine_client.load_dataset()["version"] == "csv-test"
+    assert engine_client.dataset_version() == "csv-test"
 
 
 def test_db_dataset_exception_is_wrapped(settings, monkeypatch):
+    settings.RECALLLENS_ENGINE = "real"
     settings.RECALLLENS_DATASET = "db"
 
     def boom():
@@ -65,6 +87,7 @@ def test_db_dataset_exception_is_wrapped(settings, monkeypatch):
 
 
 def test_db_dataset_engine_error_passes_through(settings, monkeypatch):
+    settings.RECALLLENS_ENGINE = "real"
     settings.RECALLLENS_DATASET = "db"
 
     def empty():

@@ -1,5 +1,6 @@
 """Luồng review -> kết quả: không OCR lại, ba ô xác nhận mặc định bỏ chọn, cờ chỉ do người dùng, thông điệp luôn có."""
 
+import importlib
 import io
 import re
 
@@ -191,8 +192,10 @@ def test_engine_error_in_decide_is_error_page_not_not_matched(client, monkeypatc
         assert label not in html
 
 
-def test_empty_database_dataset_is_dataset_empty_error(client, settings):
+def test_empty_database_dataset_is_dataset_empty_error(client, settings, monkeypatch):
+    settings.RECALLLENS_ENGINE = "real"  # mock luôn dùng dữ liệu mẫu (KI-05); dùng engine mock làm "engine thật"
     settings.RECALLLENS_DATASET = "db"  # DB test rỗng: không có hồ sơ nào
+    monkeypatch.setattr(engine_client, "_engine", lambda: importlib.import_module(engine_client.MOCK_MODULE))
     resp = client.post(reverse("scanner:manual"), VERIFY_ALL)
     assert resp.status_code == 503 and 'data-status="ERROR"' in resp.content.decode()
     assert "Chưa tìm thấy" not in resp.content.decode()
