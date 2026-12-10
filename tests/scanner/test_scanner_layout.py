@@ -89,3 +89,14 @@ def test_footer_states_data_scope_on_every_page(client):
     for url in ("/", "/scan/", "/lookup/", "/catalog/"):
         html = client.get(url).content.decode()
         assert "Kết quả chưa tìm thấy không xác nhận" in html and "snapshot" in html, url
+
+
+def test_fonts_and_shell_assets_are_local(client):
+    html = client.get("/").content.decode()
+    for rel in ("common/css/fonts.css", "common/css/shell.css", "common/vendor/fonts/plus-jakarta-sans-latin-600-normal.woff2",
+                "common/vendor/fonts/plus-jakarta-sans-vietnamese-600-normal.woff2"):
+        assert finders.find(rel), rel
+    assert "fonts.googleapis" not in html and "fonts.gstatic" not in html
+    # Điều hướng: thanh trái (laptop) và thanh tab dưới (điện thoại) cùng trỏ tới route thật.
+    assert 'class="rl-rail"' in html and 'class="rl-tabbar"' in html
+    assert html.count('aria-current="page"') == 2  # Trang chủ ở cả hai thanh

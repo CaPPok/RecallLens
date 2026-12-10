@@ -35,7 +35,7 @@ def test_home_shows_actions_stats_and_disclaimer(client):
     assert "<dd>06/12/2026</dd>" in html
     assert "Cục An toàn thực phẩm" in html
     assert "Kết quả chưa tìm thấy không xác nhận sản phẩm an toàn" in html
-    assert "<svg" not in html  # rà soát 10/12: bỏ hình minh họa trang trí
+    assert "<img" not in html  # rà soát 10/12: không hình minh họa trang trí; chỉ biểu tượng nét (sprite) cạnh nhãn
     assert "nổi bật" not in html
 
 

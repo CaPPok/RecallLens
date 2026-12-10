@@ -55,7 +55,7 @@ def test_base_layout_navbar_footer(client, real_dataset):
         assert f'href="{reverse(name)}"' in html, name
     assert 'nav-link disabled' not in html
     assert "snapshot <strong>06/12/2026</strong>" in html
-    assert 'aria-current="page">Tra cứu' in html
+    assert re.search(r'aria-current="page"><svg[^>]*>.*?</svg>Tra cứu</a>', html)
 
 
 def test_data_label_prefers_iso_date_then_version():

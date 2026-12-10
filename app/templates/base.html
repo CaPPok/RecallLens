@@ -4,50 +4,90 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#F6F2E7">
   <title>{% block title %}RecallLens{% endblock %} · RecallLens</title>
   {% block favicon %}<link rel="icon" href="data:,">{% endblock %}
   {% block styles %}
-  {# Bootstrap đặt cục bộ (demo offline, không CDN): common/vendor/bootstrap/ #}
+  {# Bootstrap và font đặt cục bộ (demo offline, không CDN): common/vendor/ #}
   <link rel="stylesheet" href="{% static 'common/vendor/bootstrap/css/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static_v 'common/css/fonts.css' %}">
   <link rel="stylesheet" href="{% static_v 'common/theme.css' %}">
   <link rel="stylesheet" href="{% static_v 'common/css/tokens.css' %}">
   <link rel="stylesheet" href="{% static_v 'common/css/app.css' %}">
+  <link rel="stylesheet" href="{% static_v 'common/css/shell.css' %}">
   {% endblock %}
   {% block extra_head %}{% endblock %}
 </head>
 <body class="rl-body {% block body_class %}{% endblock %}">
 <a class="visually-hidden-focusable rl-skip" href="#main">Bỏ qua tới nội dung</a>
 
+{# Bộ biểu tượng dùng chung (nét 24px). Dùng: <svg class="rl-i" aria-hidden="true"><use href="#i-home"/></svg> #}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></symbol>
+    <symbol id="i-hash" viewBox="0 0 24 24"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+  </defs>
+</svg>
+
 {% comment %}
-  Link điều hướng: route chưa tồn tại thì hiện dạng vô hiệu, không làm lỗi trang.
+  Link điều hướng: route chưa tồn tại thì không có href thật (trỏ '#'), không làm lỗi trang.
   Trang chủ = scanner:home, Quét ảnh = scanner:upload, Tra cứu = scanner:manual, Danh mục = scanner:recall_list,
   Nghiên cứu = research:index (app của TV1).
   View truyền nav_active = home | scan | lookup | recalls | research để tô mục đang xem.
+  Chưa có (hoãn đến sau 12/12): tài khoản, lịch sử tra cứu, thông báo, cài đặt; vì vậy không có mục tương ứng.
 {% endcomment %}
 {% url 'scanner:home' as home_url %}{% url 'scanner:upload' as scan_url %}{% url 'scanner:manual' as lookup_url %}{% url 'scanner:recall_list' as recalls_url %}{% url 'research:index' as research_url %}
-{% block navbar %}
-<header class="rl-header sticky-top">
-  <nav class="navbar navbar-expand-lg rl-navbar" aria-label="Điều hướng chính">
-    <div class="container rl-container rl-container--wide">
-      <a class="navbar-brand rl-brand" href="{{ home_url|default:scan_url|default:'#' }}">
-        <span class="rl-brand__mark" aria-hidden="true">RL</span>
-        <span>RecallLens</span>
-      </a>
-      <button class="navbar-toggler rl-navbar__toggler" type="button" data-bs-toggle="collapse" data-bs-target="#rl-nav"
-              aria-controls="rl-nav" aria-expanded="false" aria-label="Mở menu">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-      <div class="collapse navbar-collapse" id="rl-nav">
-        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
-          <li class="nav-item"><a class="nav-link{% if nav_active == 'home' %} active{% endif %}{% if not home_url %} disabled{% endif %}" href="{{ home_url|default:'#' }}"{% if nav_active == 'home' %} aria-current="page"{% endif %}{% if not home_url %} aria-disabled="true"{% endif %}>Trang chủ</a></li>
-          <li class="nav-item"><a class="nav-link{% if nav_active == 'scan' %} active{% endif %}" href="{{ scan_url|default:'#' }}"{% if nav_active == 'scan' %} aria-current="page"{% endif %}>Quét ảnh</a></li>
-          <li class="nav-item"><a class="nav-link{% if nav_active == 'lookup' %} active{% endif %}" href="{{ lookup_url|default:'#' }}"{% if nav_active == 'lookup' %} aria-current="page"{% endif %}>Tra cứu</a></li>
-          <li class="nav-item"><a class="nav-link{% if nav_active == 'recalls' %} active{% endif %}{% if not recalls_url %} disabled{% endif %}" href="{{ recalls_url|default:'#' }}"{% if nav_active == 'recalls' %} aria-current="page"{% endif %}{% if not recalls_url %} aria-disabled="true"{% endif %}>Danh mục</a></li>
-          <li class="nav-item"><a class="nav-link{% if nav_active == 'research' %} active{% endif %}{% if not research_url %} disabled{% endif %}" href="{{ research_url|default:'#' }}"{% if nav_active == 'research' %} aria-current="page"{% endif %}{% if not research_url %} aria-disabled="true"{% endif %}>Nghiên cứu</a></li>
-        </ul>
-      </div>
-    </div>
+
+<div class="rl-shell">
+
+{# Thanh điều hướng trái: chỉ hiện từ 1024px #}
+<aside class="rl-rail" aria-label="Điều hướng chính">
+  <a class="rl-rail__brand" href="{{ home_url|default:scan_url|default:'#' }}">recalllens</a>
+  <nav aria-label="Các mục chính">
+    <ul class="rl-rail__list">
+      <li><a class="rl-navlink{% if nav_active == 'home' %} is-active{% endif %}" href="{{ home_url|default:'#' }}"{% if nav_active == 'home' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-home"/></svg>Trang chủ</a></li>
+      <li><a class="rl-navlink{% if nav_active == 'scan' %} is-active{% endif %}" href="{{ scan_url|default:'#' }}"{% if nav_active == 'scan' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-camera"/></svg>Quét ảnh</a></li>
+      <li><a class="rl-navlink{% if nav_active == 'lookup' %} is-active{% endif %}" href="{{ lookup_url|default:'#' }}"{% if nav_active == 'lookup' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-search"/></svg>Tra cứu</a></li>
+      <li><a class="rl-navlink{% if nav_active == 'recalls' %} is-active{% endif %}" href="{{ recalls_url|default:'#' }}"{% if nav_active == 'recalls' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-file"/></svg>Danh mục</a></li>
+      <li><a class="rl-navlink{% if nav_active == 'research' %} is-active{% endif %}" href="{{ research_url|default:'#' }}"{% if nav_active == 'research' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-chart"/></svg>Nghiên cứu</a></li>
+    </ul>
   </nav>
+  <div class="rl-rail__foot">
+    <svg class="rl-i" aria-hidden="true"><use href="#i-pin"/></svg>
+    <div><strong>Việt Nam</strong>Snapshot {% snapshot_label %}</div>
+  </div>
+</aside>
+
+<div class="rl-stage">
+{% block navbar %}
+<header class="rl-topbar">
+  <a class="rl-topbar__mark" href="{{ home_url|default:scan_url|default:'#' }}" aria-label="RecallLens, về trang chủ">RL</a>
+  <div class="rl-topbar__text">
+    {% if nav_active == 'home' %}
+    <p class="rl-topbar__title">Xin chào!</p>
+    <p class="rl-topbar__sub">Kiểm tra bao bì với hồ sơ thu hồi tại Việt Nam</p>
+    {% else %}
+    <p class="rl-topbar__title">RecallLens</p>
+    <p class="rl-topbar__sub">Đối chiếu bao bì với hồ sơ thu hồi đã thu thập</p>
+    {% endif %}
+  </div>
+  <div class="rl-topbar__actions">
+    <span class="rl-snapshot-chip">Việt Nam · Snapshot <strong>{% snapshot_label %}</strong></span>
+    <a class="rl-iconbtn" href="{{ recalls_url|default:'#' }}" aria-label="Tìm trong danh mục thu hồi"><svg class="rl-i" aria-hidden="true"><use href="#i-search"/></svg></a>
+  </div>
 </header>
 {% endblock %}
 
@@ -83,6 +123,19 @@
   </div>
 </footer>
 {% endblock %}
+</div>{# /rl-stage #}
+</div>{# /rl-shell #}
+
+{# Thanh tab dưới: điện thoại và máy tính bảng (< 1024px) #}
+<nav class="rl-tabbar" aria-label="Điều hướng nhanh">
+  <ul class="rl-tabbar__list">
+    <li><a class="rl-tab{% if nav_active == 'home' %} is-active{% endif %}" href="{{ home_url|default:'#' }}"{% if nav_active == 'home' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-home"/></svg><span>Trang chủ</span></a></li>
+    <li><a class="rl-tab{% if nav_active == 'scan' %} is-active{% endif %}" href="{{ scan_url|default:'#' }}"{% if nav_active == 'scan' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-camera"/></svg><span>Quét ảnh</span></a></li>
+    <li><a class="rl-tab{% if nav_active == 'lookup' %} is-active{% endif %}" href="{{ lookup_url|default:'#' }}"{% if nav_active == 'lookup' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-search"/></svg><span>Tra cứu</span></a></li>
+    <li><a class="rl-tab{% if nav_active == 'recalls' %} is-active{% endif %}" href="{{ recalls_url|default:'#' }}"{% if nav_active == 'recalls' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-file"/></svg><span>Danh mục</span></a></li>
+    <li><a class="rl-tab{% if nav_active == 'research' %} is-active{% endif %}" href="{{ research_url|default:'#' }}"{% if nav_active == 'research' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-chart"/></svg><span>Nghiên cứu</span></a></li>
+  </ul>
+</nav>
 
 {% block scripts %}
 <script src="{% static 'common/vendor/bootstrap/js/bootstrap.bundle.min.js' %}" defer></script>

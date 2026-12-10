@@ -49,12 +49,12 @@ def test_manual_lookup_keeps_lot_as_string_with_leading_zeros(client):
 
 
 @pytest.mark.usefixtures("catalog_db")
-def test_home_has_three_steps_and_stats_from_read_service(client):
+def test_home_has_four_field_tiles_and_stats_from_read_service(client):
     from recalls.repository import get_dataset_state
 
     html = client.get(reverse("scanner:home")).content.decode()
-    for step in ("1. Mặt trước", "2. Số lô, NSX, HSD", "3. Giữ máy thẳng, đủ sáng"):
-        assert step in html
+    for title in ("Tên sản phẩm", "Số lô", "NSX &amp; HSD", "Quy cách"):
+        assert f">{title}" in html
     state = get_dataset_state()
     counts = state["counts"]
     assert f"<dd>{counts['clean'] + counts['review']}</dd>" in html  # số dòng từ DB, không hardcode

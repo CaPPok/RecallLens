@@ -71,10 +71,14 @@ def home(request):
     try:
         stats = services.recall_stats()
         recent_recalls = [P.record_row(r) for r in services.recall_records()[:3]]
+        total = stats["batch_rows"]
         ctx.update(
             stats=stats,
             recent_recalls=recent_recalls,
             snapshot_label=P.format_date(stats["snapshot"]),
+            # Tỷ lệ dòng dữ liệu (không phải thống kê lượt quét), chỉ để vẽ vòng và thanh trên thẻ hero.
+            clean_pct=round(100 * stats["clean_rows"] / total) if total else 0,
+            review_pct=round(100 * stats["review_rows"] / total) if total else 0,
         )
     except EngineError as exc:
         ctx.update(_error_context(exc))

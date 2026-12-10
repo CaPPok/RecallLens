@@ -1,56 +1,49 @@
-/* RecallLens - design tokens (T4.01): màu, cỡ chữ, khoảng cách dùng chung.
-   Đồng bộ với app/static/common/theme.css. Trạng thái đối chiếu luôn đi kèm nhãn chữ và biểu tượng, không chỉ màu. */
+/* RecallLens - design tokens (T4.01): màu trạng thái, cỡ chữ, khoảng cách, bo góc dùng chung.
+   Màu thương hiệu và nền nằm ở app/static/common/theme.css (nạp trước file này).
+   Trạng thái đối chiếu luôn đi kèm nhãn chữ và biểu tượng, không chỉ màu. */
 
 :root {
   --bs-code-color: var(--rl-text-main); /* <code> trung tính, không hồng (rà soát 10/12) */
   /* Trạng thái đối chiếu */
   --rl-matched: #B91C1C;          /* MATCHED: đỏ cảnh báo */
-  --rl-matched-bg: #FEF2F2;
-  --rl-matched-border: #FCA5A5;
+  --rl-matched-bg: #FDEEEA;
+  --rl-matched-border: #F2A99A;
   --rl-not-matched: #0369A1;      /* NOT_MATCHED: xanh lam trung tính (không dùng xanh lá "an toàn") */
-  --rl-not-matched-bg: #F0F9FF;
-  --rl-not-matched-border: #7DD3FC;
-  --rl-uncertain: #B45309;        /* UNCERTAIN: hổ phách */
-  --rl-uncertain-bg: #FFFBEB;
-  --rl-uncertain-border: #FCD34D;
-  --rl-error: #475569;            /* Lỗi kỹ thuật: xám đá */
-  --rl-error-bg: #F1F5F9;
-  --rl-error-border: #CBD5E1;
+  --rl-not-matched-bg: #EEF6FA;
+  --rl-not-matched-border: #9CCBE3;
+  --rl-uncertain: #9A4A07;        /* UNCERTAIN: hổ phách */
+  --rl-uncertain-bg: #FFF6DF;
+  --rl-uncertain-border: #EBC65A;
+  --rl-error: #4F4B45;            /* Lỗi kỹ thuật: xám đá ấm */
+  --rl-error-bg: #EFEBE2;
+  --rl-error-border: #CFC8B9;
   --rl-mock: #6D28D9;             /* Chế độ mô phỏng: tím */
   --rl-mock-bg: #F5F3FF;
   --rl-mock-border: #C4B5FD;
 
-  /* Thương hiệu & nền */
-  --rl-primary: #0F766E;
-  --rl-primary-hover: #115E59;
-  --rl-primary-soft: #F0FDFA;
-  --rl-primary-contrast: #FFFFFF;
-  --rl-bg: #F8FAFC;
-  --rl-text-main: #0F172A;
-  --rl-text: #0F172A;
-  --rl-text-muted: #475569;
-  --rl-surface: #FFFFFF;
-  --rl-surface-alt: #F8FAFC;
-  --rl-border: #E2E8F0;
-
   /* Chữ */
-  --rl-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
-  --rl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --rl-text-sm: .875rem;
   --rl-text-base: 1rem;
   --rl-text-lg: 1.125rem;
-  --rl-text-xl: 1.375rem;
+  --rl-text-xl: 1.5rem;
 
-  /* Khoảng cách, bo góc, bóng */
+  /* Khoảng cách */
   --rl-space-1: .25rem;
   --rl-space-2: .5rem;
   --rl-space-3: .75rem;
   --rl-space-4: 1rem;
   --rl-space-5: 1.5rem;
   --rl-space-6: 2rem;
-  --rl-radius: .75rem;
-  --rl-radius-sm: .5rem;
-  --rl-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 1px 3px rgba(15, 23, 42, .08);
+
+  /* Bo góc: hero/modal 24, lưới và ảnh 20, ô nhập và huy hiệu biểu tượng 12, nút/thanh tiến trình tròn đầy */
+  --rl-radius-xl: 24px;
+  --rl-radius: 20px;
+  --rl-radius-sm: 12px;
+  --rl-radius-pill: 9999px;
+
+  /* Không viền, không bóng nặng: bóng chỉ cho thanh dính và lớp nổi */
+  --rl-shadow: none;
+  --rl-shadow-float: 0 8px 28px rgba(40, 40, 40, .12);
   --rl-tap: 44px;                 /* kích thước vùng chạm tối thiểu */
 }
 
@@ -62,5 +55,5 @@
   --rl-role-expiry_date: #B45309;
   --rl-role-package_size: #6D28D9;
   --rl-role-suggested: #0284C7;
-  --rl-role-other: #64748B;
+  --rl-role-other: #6B665E;
 }
