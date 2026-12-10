@@ -381,13 +381,22 @@ def _fill_values(index: int, text: str, fields: dict) -> dict[str, str]:
     return fill
 
 
+# Trạng thái trường mà ``candidates`` chỉ là gợi ý để bấm chọn (hợp đồng mục 3.2): không điền sẵn vào ô, không
+# tick xác nhận, và dòng OCR của chúng không được tô như giá trị chính thức.
+CANDIDATE_SUGGESTION_STATES = ("AMBIGUOUS", "REVIEW_UNPARSED")
+TENTATIVE_STATE = "REVIEW_UNPARSED"
+
+
 def ocr_line_options(scan: Scan) -> list[dict]:
-    """Mỗi dòng OCR -> polygon, vai trò hiện tại (dòng đang cấp giá trị cho trường nào) và giá trị điền."""
+    """Mỗi dòng OCR -> polygon, vai trò hiện tại (dòng đang cấp giá trị cho trường nào), trường mà dòng này chỉ là
+    gợi ý chưa chắc (``tentative``, trường ``REVIEW_UNPARSED``) và giá trị điền."""
     roles: dict[int, list[str]] = {}
+    tentative: dict[int, list[str]] = {}
     for key, f in scan.fields.items():
+        target = tentative if f.get("state") == TENTATIVE_STATE else roles
         for c in f.get("candidates") or []:
             if isinstance(c.get("line_index"), int):
-                roles.setdefault(c["line_index"], []).append(key)
+                target.setdefault(c["line_index"], []).append(key)
     suggested = set((scan.fields.get("product_name") or {}).get("suggestions") or [])
 
     out = []
@@ -404,6 +413,7 @@ def ocr_line_options(scan: Scan) -> list[dict]:
             "confidence": line.get("confidence"),
             "points": points,
             "roles": roles.get(i, []),
+            "tentative": tentative.get(i, []),
             "suggested": text in suggested,
             "fill": _fill_values(i, text, scan.fields),
         })

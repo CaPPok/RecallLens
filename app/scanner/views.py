@@ -163,8 +163,10 @@ def _field_rows(form: VerificationForm, fields: dict) -> list[dict]:
         f = fields.get(k) or {}
         state = f.get("state", "MISSING")
         state_label, state_tone = P.field_state(state)
-        suggestions = list(f.get("suggestions") or []) + [c["value"] for c in f.get("candidates") or []
-                                                          if state == "AMBIGUOUS"]
+        # Ứng viên của engine chỉ là gợi ý để bấm chọn (không điền sẵn, không tick): với AMBIGUOUS và với
+        # REVIEW_UNPARSED (thấy nhãn nhưng value rỗng; giá trị ở dòng kế có thể của nhãn khác, hợp đồng mục 3.2).
+        suggestions = list(f.get("suggestions") or []) + [c.get("value") for c in f.get("candidates") or []
+                                                           if state in services.CANDIDATE_SUGGESTION_STATES]
         rows.append({
             "key": k,
             "field": form[k],
@@ -173,7 +175,8 @@ def _field_rows(form: VerificationForm, fields: dict) -> list[dict]:
             "state_tone": state_tone,
             "has_ocr": bool(fields),
             "hint": P.field_hint(k, state) if fields else "",
-            "suggestions": list(dict.fromkeys(s for s in suggestions if s)),
+            "suggestions": list(dict.fromkeys(str(s) for s in suggestions if s)),
+            "tentative": state == "REVIEW_UNPARSED",
             "raw": [r for r in f.get("raw") or [] if r],
         })
     return rows
@@ -187,6 +190,7 @@ def _ocr_view(scan) -> dict:
     for line in lines:
         line["role"] = line["roles"][0] if line["roles"] else ("suggested" if line["suggested"] else "other")
         line["role_labels"] = [P.FIELD_SHORT_LABELS[r] for r in line["roles"] if r in P.FIELD_SHORT_LABELS]
+        line["tentative_labels"] = [P.FIELD_SHORT_LABELS[r] for r in line["tentative"] if r in P.FIELD_SHORT_LABELS]
     images = [{
         "index": img.index,
         "number": img.index + 1,

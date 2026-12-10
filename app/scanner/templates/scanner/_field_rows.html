@@ -23,12 +23,13 @@
   {% endif %}
 
   {% if row.suggestions %}
+  {% if row.tentative %}<div class="mb-1"><span class="rl-badge rl-badge--warn" data-tentative>Gợi ý, chưa chắc</span></div>{% endif %}
   <div class="rl-chips" role="group" aria-label="Gợi ý cho {{ row.field.label|lower }}">
     {% for s in row.suggestions %}
     <button type="button" class="rl-chip" data-fill-target="{{ row.field.id_for_label }}" data-fill-value="{{ s }}"{% if row.confirm %} data-confirm-target="{{ row.confirm.id_for_label }}"{% endif %}>{{ s }}</button>
     {% endfor %}
   </div>
-  <div class="form-text">Gợi ý từ OCR: chỉ chọn nếu khớp với chữ trên bao bì.</div>
+  <div class="form-text">{% if row.tentative %}Chữ OCR đọc ở gần nhãn, có thể là giá trị của nhãn khác. Chỉ chọn nếu đúng với bao bì; ô vẫn trống và bạn phải tự tick xác nhận.{% else %}Gợi ý từ OCR: chỉ chọn nếu khớp với chữ trên bao bì.{% endif %}</div>
   {% endif %}
 
 </div>
