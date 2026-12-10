@@ -63,6 +63,7 @@ def test_version_bump_requires_transaction():
     assert load_recall_dataset()['version'] == '2026-12-06#1'
 
 
+@pytest.mark.django_db(transaction=True)  # the cache is filled on commit
 def test_load_recall_dataset_caches_by_version_and_invalidates(django_assert_num_queries):
     run_import('--data-dir', str(PROCESSED))
     first = load_recall_dataset()
@@ -126,3 +127,61 @@ def test_read_service_list_get_and_dataset_state():
     assert by_scope['total'] == 1
     by_q = list_records({'q': sample['record_id']})
     assert by_q['total'] == 1 and by_q['items'][0]['record_id'] == sample['record_id']
+
+
+@pytest.mark.django_db(transaction=True)  # real commits and rollbacks
+def test_cache_never_keeps_data_from_rolled_back_transaction():
+    """Review T3.06 bug 1: a rolled-back version must not be served later from cache."""
+    run_import('--data-dir', str(PROCESSED))
+    rid = RecallRecord.objects.filter(source_group='clean').values_list('record_id', flat=True)[0]
+
+    class Rollback(Exception):
+        pass
+
+    with pytest.raises(Rollback):
+        with transaction.atomic():
+            RecallRecord.objects.filter(record_id=rid).update(batch_number='ROLLBACK')
+            DatasetState.bump()
+            inside = load_recall_dataset()
+            assert inside['version'] == '2026-12-06#2'
+            assert next(r for r in inside['clean'] if r['record_id'] == rid)['batch_number'] == 'ROLLBACK'
+            raise Rollback
+
+    assert DatasetState.current().version == 1  # do not reload here: keep the cache slot untouched
+    with transaction.atomic():  # a committed change reuses version number 2
+        RecallRecord.objects.filter(record_id=rid).update(batch_number='0001')
+        DatasetState.bump()
+    data = load_recall_dataset()
+    assert data['version'] == '2026-12-06#2'
+    assert next(r for r in data['clean'] if r['record_id'] == rid)['batch_number'] == '0001'
+
+
+def test_visibility_is_the_same_for_adapter_catalog_detail_and_counts():
+    """Review T3.06 bug 2: one R5 predicate for load_recall_dataset, list_records, get_record, stats."""
+    run_import('--data-dir', str(PROCESSED))
+    clean_rejected = RecallRecord.objects.filter(source_group='clean').values_list('record_id', flat=True)[0]
+    review_ids = list(RecallRecord.objects.filter(source_group='review').values_list('record_id', flat=True)[:2])
+    supp_inactive = RecallRecord.objects.filter(source_group='supplement').values_list('record_id', flat=True)[0]
+    # Active clean row marked rejected: R5 keeps it (clean depends on is_active only).
+    RecallRecord.objects.filter(record_id=clean_rejected).update(review_status='rejected')
+    RecallRecord.objects.filter(record_id=review_ids[0]).update(is_active=False)  # kept (review)
+    RecallRecord.objects.filter(record_id=review_ids[1]).update(review_status='rejected')  # dropped
+    RecallRecord.objects.filter(record_id=supp_inactive).update(is_active=False)  # dropped
+
+    data = load_recall_dataset()
+    adapter_ids = {r['record_id'] for g in ('clean', 'review', 'supplement') for r in data[g]}
+    catalog = list_records(page=1, page_size=100)
+    catalog_ids = set()
+    for page in range(1, catalog['num_pages'] + 1):
+        catalog_ids |= {i['record_id'] for i in list_records(page=page, page_size=100)['items']}
+    counts = get_dataset_state()['counts']
+
+    assert catalog_ids == adapter_ids
+    assert counts == {'clean': len(data['clean']), 'review': len(data['review']),
+                      'supplement': len(data['supplement']), 'total': len(adapter_ids)}
+    assert {clean_rejected, review_ids[0]} <= adapter_ids
+    assert not {review_ids[1], supp_inactive} & adapter_ids
+    for rid in (clean_rejected, review_ids[0]):
+        assert get_record(rid) is not None
+    for rid in (review_ids[1], supp_inactive):
+        assert get_record(rid) is None

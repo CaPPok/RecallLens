@@ -136,8 +136,8 @@ Dry-run in theo từng tệp: số dòng đọc, hợp lệ và số dòng theo 
 - `load_recall_dataset()` trả `{"clean", "review", "supplement", "version"}`; mỗi dict đúng 62 khóa theo thứ tự CSV, giá trị `str`, không có ID Django.
 - `clean`, `supplement`: chỉ `is_active=True`. `review`: mọi dòng nhóm review trừ `rejected` (kể cả dòng đã vô hiệu hóa, vì dòng review chỉ dẫn tới `UNCERTAIN`).
 - `version` = `<snapshot_label>#<DatasetState.version>`, ví dụ `2026-12-06#1`. DB chưa import: ba danh sách rỗng và `empty#0` (engine ném `DATASET_EMPTY`).
-- Đọc version và dữ liệu trong cùng một transaction; cache trong tiến trình theo `(snapshot_label, DatasetState.version)` và tự vô hiệu ngay khi version đổi (T3.06).
-- Read service cho UI (`T4.05`): `list_records(filters, page, page_size)` (lọc `product_name`, `batch_number`, `source`, `q`, `source_group`, `recall_scope`), `get_record(record_id_or_pk)`, `get_dataset_state()`.
+- Đọc version và dữ liệu trong cùng một transaction; cache trong tiến trình theo `(snapshot_label, DatasetState.version)` và tự vô hiệu ngay khi version đổi (T3.06). Cache chỉ được ghi sau khi transaction ngoài cùng commit; dữ liệu của transaction bị rollback không bao giờ vào cache.
+- Read service cho UI (`T4.05`): `list_records(filters, page, page_size)` (lọc `product_name`, `batch_number`, `source`, `q`, `source_group`, `recall_scope`), `get_record(record_id_or_pk)`, `get_dataset_state()`. Cả ba dùng cùng điều kiện hiển thị R5 với `load_recall_dataset()`, nên danh mục, trang chi tiết và số đếm luôn khớp đúng các dòng engine nhận.
 
 ## 6. Django Admin, phân quyền và duyệt review đưa vào clean (T3.05)
 
