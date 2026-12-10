@@ -122,9 +122,6 @@
     <dt>Phạm vi thông báo</dt>
     <dd>{% if scan.scope_verified %}Bạn đã xác nhận{% else %}Chưa xác nhận{% endif %}</dd>
   </dl>
-  <p class="small text-body-secondary mt-3 mb-0">
-    Phương pháp M2 · Snapshot <span class="rl-mono">{{ snapshot_label }}</span> · Phiên bản dữ liệu <span class="rl-mono">{{ scan.data_version }}</span>{% if scan.origin == "ocr" %} · {{ scan.image_count }} ảnh{% endif %}
-  </p>
 </details>
 </div>
 </div>

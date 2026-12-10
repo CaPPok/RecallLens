@@ -58,8 +58,7 @@ def test_home_has_four_field_tiles_and_stats_from_read_service(client):
     state = get_dataset_state()
     counts = state["counts"]
     assert f"<dd>{counts['clean'] + counts['review']}</dd>" in html  # số dòng từ DB, không hardcode
-    assert f"<dd>{M.format_date(state['snapshot_label'])}</dd>" in html  # snapshot thật
-    assert "Cục An toàn thực phẩm" in html  # nguồn công bố
+    assert f"<dd>{M.format_date(state['snapshot_label'])}</dd>" not in html  # bản demo: không hiện snapshot
 
 
 @pytest.mark.usefixtures("catalog_db")

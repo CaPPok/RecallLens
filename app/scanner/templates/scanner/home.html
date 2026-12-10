@@ -142,13 +142,7 @@
     <div class="rl-stat"><dt>Thu hồi theo lô</dt><dd>{{ stats.batch_rows }}</dd></div>
     <div class="rl-stat"><dt>Toàn bộ sản phẩm</dt><dd>{{ stats.all_batches_rows }}</dd></div>
     <div class="rl-stat"><dt>Văn bản thu hồi</dt><dd>{{ stats.notices }}</dd></div>
-    <div class="rl-stat"><dt>Snapshot</dt><dd>{{ snapshot_label }}</dd></div>
   </dl>
-  <p class="small text-body-secondary">Trong {{ stats.batch_rows }} dòng theo lô: {{ stats.clean_rows }} dòng đủ điều kiện đối chiếu, {{ stats.review_rows }} dòng cần rà soát nguồn.{% if stats.conditional_rows %} Thêm {{ stats.conditional_rows }} hồ sơ thu hồi có điều kiện.{% endif %}</p>
-  <h3 class="h6">Cơ quan, nguồn công bố</h3>
-  <ul class="rl-authorities">
-    {% for name, count in stats.authorities %}<li class="rl-break">{{ name }} <span class="text-body-secondary">({{ count }} dòng)</span></li>{% endfor %}
-  </ul>
   <p class="mt-3 mb-0"><a href="{% url 'scanner:recall_list' %}">Xem danh mục thu hồi</a></p>
 </section>
 {% endif %}
@@ -156,7 +150,6 @@
 </aside>
 </div>
 
-<p class="rl-disclaimer" data-disclaimer>{{ disclaimer }}</p>
 {% endblock %}
 
 {% block extra_js %}<script src="{% static_v 'scanner/home.js' %}" defer></script>{% endblock %}

@@ -573,3 +573,7 @@ code { color: var(--rl-text-main); background: var(--rl-sand); border: 0; border
 .rl-table-stack tr:last-child { border-bottom: 0; }
 .rl-table-stack td { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: var(--rl-space-2); border: 0; padding: .2rem 0; white-space: normal; }
 .rl-table-stack td::before { content: attr(data-label); color: var(--rl-text-muted); font-family: var(--rl-font); font-size: .8125rem; }
+
+/* Khối xác nhận gom ba ô: chiếm cả hàng trong lưới hai cột; các ô cách nhau đều. */
+.rl-confirm-group .rl-confirm { margin-top: var(--rl-space-1); }
+@media (min-width: 992px) { .rl-form--grid .rl-confirm-group { grid-column: 1 / -1; } }

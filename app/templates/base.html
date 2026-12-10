@@ -45,11 +45,11 @@
 {% comment %}
   Link điều hướng: route chưa tồn tại thì không có href thật (trỏ '#'), không làm lỗi trang.
   Trang chủ = scanner:home, Quét ảnh = scanner:upload, Tra cứu = scanner:manual, Danh mục = scanner:recall_list,
-  Nghiên cứu = research:index (app của TV1).
+  Nghiên cứu (research:index, app của TV1): ẩn khỏi menu trong bản demo SSIIC (DSC trình bày); /research/ vẫn mở bằng URL.
   View truyền nav_active = home | scan | lookup | recalls | research để tô mục đang xem.
   Chưa có (hoãn đến sau 12/12): tài khoản, lịch sử tra cứu, thông báo, cài đặt; vì vậy không có mục tương ứng.
 {% endcomment %}
-{% url 'scanner:home' as home_url %}{% url 'scanner:upload' as scan_url %}{% url 'scanner:manual' as lookup_url %}{% url 'scanner:recall_list' as recalls_url %}{% url 'research:index' as research_url %}
+{% url 'scanner:home' as home_url %}{% url 'scanner:upload' as scan_url %}{% url 'scanner:manual' as lookup_url %}{% url 'scanner:recall_list' as recalls_url %}
 
 <div class="rl-shell">
 
@@ -62,13 +62,8 @@
       <li><a class="rl-navlink{% if nav_active == 'scan' %} is-active{% endif %}" href="{{ scan_url|default:'#' }}"{% if nav_active == 'scan' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-camera"/></svg>Quét ảnh</a></li>
       <li><a class="rl-navlink{% if nav_active == 'lookup' %} is-active{% endif %}" href="{{ lookup_url|default:'#' }}"{% if nav_active == 'lookup' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-search"/></svg>Tra cứu</a></li>
       <li><a class="rl-navlink{% if nav_active == 'recalls' %} is-active{% endif %}" href="{{ recalls_url|default:'#' }}"{% if nav_active == 'recalls' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-file"/></svg>Danh mục</a></li>
-      <li><a class="rl-navlink{% if nav_active == 'research' %} is-active{% endif %}" href="{{ research_url|default:'#' }}"{% if nav_active == 'research' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-chart"/></svg>Nghiên cứu</a></li>
     </ul>
   </nav>
-  <div class="rl-rail__foot">
-    <svg class="rl-i" aria-hidden="true"><use href="#i-pin"/></svg>
-    <div><strong>Việt Nam</strong>Snapshot {% snapshot_label %}</div>
-  </div>
 </aside>
 
 <div class="rl-stage">
@@ -85,7 +80,6 @@
     {% endif %}
   </div>
   <div class="rl-topbar__actions">
-    <span class="rl-snapshot-chip">Việt Nam · Snapshot <strong>{% snapshot_label %}</strong></span>
     <a class="rl-iconbtn" href="{{ recalls_url|default:'#' }}" aria-label="Tìm trong danh mục thu hồi"><svg class="rl-i" aria-hidden="true"><use href="#i-search"/></svg></a>
   </div>
 </header>
@@ -96,12 +90,6 @@
 <div class="rl-status-strip rl-mock-banner" role="status" data-mock-banner>
   <div class="container rl-container rl-container--wide">
     <strong>DỮ LIỆU MÔ PHỎNG</strong> · <code>RECALLLENS_ENGINE=mock</code>: kết quả không đến từ engine thật, không dùng để kết luận về sản phẩm.
-  </div>
-</div>
-{% else %}
-<div class="rl-status-strip rl-snapshot-strip" role="note">
-  <div class="container rl-container rl-container--wide">
-    Dữ liệu thu hồi VN · Snapshot <strong class="rl-mono">{% snapshot_label %}</strong>
   </div>
 </div>
 {% endif %}
@@ -115,14 +103,7 @@
 
 {% block bottom_bar %}{% endblock %}
 
-{% block footer %}
-<footer class="rl-footer">
-  <div class="container rl-container rl-container--wide">
-    <p class="rl-footer__snapshot mb-1">Dữ liệu thu hồi: snapshot <strong>{% snapshot_label %}</strong>, thu thập chọn lọc, không phải cảnh báo thời gian thực.</p>
-    <p class="rl-footer__disclaimer mb-0">{% site_disclaimer %}</p>
-  </div>
-</footer>
-{% endblock %}
+{% block footer %}{% endblock %}
 </div>{# /rl-stage #}
 </div>{# /rl-shell #}
 
@@ -133,7 +114,6 @@
     <li><a class="rl-tab{% if nav_active == 'scan' %} is-active{% endif %}" href="{{ scan_url|default:'#' }}"{% if nav_active == 'scan' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-camera"/></svg><span>Quét ảnh</span></a></li>
     <li><a class="rl-tab{% if nav_active == 'lookup' %} is-active{% endif %}" href="{{ lookup_url|default:'#' }}"{% if nav_active == 'lookup' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-search"/></svg><span>Tra cứu</span></a></li>
     <li><a class="rl-tab{% if nav_active == 'recalls' %} is-active{% endif %}" href="{{ recalls_url|default:'#' }}"{% if nav_active == 'recalls' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-file"/></svg><span>Danh mục</span></a></li>
-    <li><a class="rl-tab{% if nav_active == 'research' %} is-active{% endif %}" href="{{ research_url|default:'#' }}"{% if nav_active == 'research' %} aria-current="page"{% endif %}><svg class="rl-i" aria-hidden="true"><use href="#i-chart"/></svg><span>Nghiên cứu</span></a></li>
   </ul>
 </nav>
 

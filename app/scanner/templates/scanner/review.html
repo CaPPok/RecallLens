@@ -6,7 +6,6 @@
 {% block content %}
 <h1 class="rl-page-title">Xác minh thông tin</h1>
 <p class="rl-lead">
-  {% if scan.origin == "ocr" %}Đã nhận dạng {{ scan.image_count }} ảnh trong <strong class="rl-mono" data-ocr-seconds>{{ scan.ocr_seconds|floatformat:1 }} giây</strong>. {% endif %}
   Đối chiếu từng trường với chữ in trên bao bì; sửa hoặc bổ sung nếu sai/thiếu. Lưu ý phân biệt <code class="rl-code">0</code>/<code class="rl-code">O</code>, <code class="rl-code">1</code>/<code class="rl-code">I</code>.
 </p>
 

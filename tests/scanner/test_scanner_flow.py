@@ -141,7 +141,7 @@ def test_manual_lookup_three_statuses_with_disclaimer(client, data, expected):
     else:
         assert P.status_display(expected).headline in card
     assert P.disclaimer("fixture-1") in card  # thông điệp bắt buộc kèm phiên bản dữ liệu thật của engine
-    assert html.count(P.disclaimer("fixture-1")) >= 2  # và ở footer
+    assert html.count(P.disclaimer("fixture-1")) == 1  # chỉ trong thẻ kết quả; bản demo bỏ footer
 
 
 def test_manual_lookup_uses_manual_input_source(client):

@@ -48,13 +48,14 @@ def test_evidence_view_drops_non_http_urls():
 def test_base_layout_navbar_footer(client, real_dataset):
     html = client.get(reverse("scanner:manual")).content.decode()
     assert 'name="viewport"' in html and 'lang="vi"' in html
-    for label in ("Trang chủ", "Quét ảnh", "Tra cứu", "Danh mục", "Nghiên cứu"):
+    for label in ("Trang chủ", "Quét ảnh", "Tra cứu", "Danh mục"):
         assert label in html
-    # Mọi mục điều hướng trỏ tới route thật (Nghiên cứu: app research của TV1).
-    for name in ("scanner:home", "scanner:upload", "scanner:manual", "scanner:recall_list", "research:index"):
+    # Bản demo SSIIC: Nghiên cứu do DSC trình bày nên không có trên menu; /research/ vẫn mở bằng URL.
+    assert "Nghiên cứu" not in html and f'href="{reverse("research:index")}"' not in html
+    for name in ("scanner:home", "scanner:upload", "scanner:manual", "scanner:recall_list"):
         assert f'href="{reverse(name)}"' in html, name
     assert 'nav-link disabled' not in html
-    assert "snapshot <strong>06/12/2026</strong>" in html
+    assert "Snapshot" not in html and "snapshot <strong>" not in html
     assert re.search(r'aria-current="page"><svg[^>]*>.*?</svg>Tra cứu</a>', html)
 
 
@@ -68,10 +69,10 @@ def test_data_label_prefers_iso_date_then_version():
     assert "thu thập đến fixture-1" not in P.disclaimer("fixture-1")
 
 
-def test_footer_shows_dataset_version_of_the_mock_engine(client):
+def test_mock_mode_keeps_banner_without_footer(client):
     html = client.get(reverse("scanner:manual")).content.decode()
-    assert "snapshot <strong>fixture-1</strong>" in html
-    assert "dữ liệu thu hồi phiên bản fixture-1." in html
+    assert "DỮ LIỆU MÔ PHỎNG" in html  # quy tắc 9: nhãn mô phỏng luôn hiện
+    assert "snapshot <strong>fixture-1</strong>" not in html
 
 
 def test_every_engine_error_code_has_a_user_message_and_status():

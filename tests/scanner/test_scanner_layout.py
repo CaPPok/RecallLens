@@ -85,10 +85,13 @@ def test_mock_banner_only_when_engine_is_mock(client, settings):
     assert "data-mock-banner" not in html and "DỮ LIỆU MÔ PHỎNG" not in html
 
 
-def test_footer_states_data_scope_on_every_page(client):
+def test_demo_pages_have_no_snapshot_or_footer(client):
+    # Bản demo SSIIC (10/12): bỏ snapshot (chip, thanh trái, dải) và footer; thông điệp bắt buộc chỉ ở trang kết quả.
     for url in ("/", "/scan/", "/lookup/", "/catalog/"):
         html = client.get(url).content.decode()
-        assert "Kết quả chưa tìm thấy không xác nhận" in html and "snapshot" in html, url
+        for marker in ("rl-snapshot-strip", "rl-snapshot-chip", "rl-rail__foot", "rl-footer"):
+            assert marker not in html, (url, marker)
+        assert "Kết quả chưa tìm thấy không xác nhận" not in html, url
 
 
 def test_fonts_and_shell_assets_are_local(client):

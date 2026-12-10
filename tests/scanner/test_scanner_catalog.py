@@ -32,9 +32,9 @@ def test_home_shows_actions_stats_and_disclaimer(client):
     assert reverse("scanner:upload") in html and reverse("scanner:manual") in html
     assert f"<dd>{len(CLEAN) + len(REVIEW)}</dd>" in html
     assert f"<dd>{sum(r['recall_scope'] == 'ALL_BATCHES' for r in SUPP)}</dd>" in html
-    assert "<dd>06/12/2026</dd>" in html
-    assert "Cục An toàn thực phẩm" in html
-    assert "Kết quả chưa tìm thấy không xác nhận sản phẩm an toàn" in html
+    # Bản demo SSIIC (10/12): trang chủ không hiện snapshot, nguồn công bố hay disclaimer;
+    # thông điệp bắt buộc chỉ nằm trên trang kết quả (quy tắc 2).
+    assert "<dd>06/12/2026</dd>" not in html and "Kết quả chưa tìm thấy không xác nhận" not in html
     assert "<img" not in html  # rà soát 10/12: không hình minh họa trang trí; chỉ biểu tượng nét (sprite) cạnh nhãn
     assert "nổi bật" not in html
 
