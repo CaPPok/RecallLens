@@ -123,5 +123,7 @@ RECALLLENS_ARTIFACTS_DIR = env_path('RECALLLENS_ARTIFACTS_DIR', 'artifacts')
 RECALLLENS_TMP_DIR = env_path('RECALLLENS_TMP_DIR', 'tmp/uploads')
 RECALLLENS_BACKUP_DIR = env_path('RECALLLENS_BACKUP_DIR', 'backups')
 RECALLLENS_UPLOAD_TTL_MIN = env_int('RECALLLENS_UPLOAD_TTL_MIN', 15)
+# Chạy OCR một lần trên ảnh mẫu khi runserver khởi động (engine thật), để lượt quét đầu không chờ khởi tạo.
+RECALLLENS_OCR_WARMUP = env_bool('RECALLLENS_OCR_WARMUP', True)
 RECALLLENS_MAX_IMAGES = env_int('RECALLLENS_MAX_IMAGES', 4)
 RECALLLENS_MAX_IMAGE_MB = env_int('RECALLLENS_MAX_IMAGE_MB', 10)

@@ -23,7 +23,7 @@ from src.modeling.app_contract import EngineError  # hằng số + lỗi dùng c
 
 log = logging.getLogger(__name__)
 
-__all__ = ["EngineError", "is_mock", "extract_images", "load_dataset", "dataset_version", "decide"]
+__all__ = ["EngineError", "is_mock", "extract_images", "load_dataset", "dataset_version", "decide", "warm_up"]
 
 REAL_MODULE = "src.modeling.app_api"
 MOCK_MODULE = "src.modeling.app_api_mock"
@@ -109,6 +109,32 @@ def dataset_version() -> str:
     except Exception:  # noqa: BLE001 - chân trang không được làm hỏng trang
         log.warning("Không xác định được phiên bản dữ liệu", exc_info=True)
         return ""
+
+
+def _warmup_image():
+    """Ảnh tổng hợp có chữ, để cả phát hiện vùng chữ lẫn nhận dạng đều chạy một lần. Không phải ảnh người dùng."""
+    from PIL import Image, ImageDraw
+
+    image = Image.new("RGB", (320, 96), "white")
+    ImageDraw.Draw(image).text((16, 36), "LOT 0725  HSD 01/01/2028", fill="black")
+    return image
+
+
+def warm_up() -> float | None:
+    """Khởi tạo engine OCR thật bằng một lượt OCR trên ảnh tổng hợp. Trả số giây, hoặc ``None`` nếu bỏ qua/lỗi.
+
+    Không bao giờ raise: lỗi khởi động chỉ ghi log, lượt quét thật sau đó vẫn báo lỗi đúng mã (``EngineError``).
+    Kết quả OCR bị bỏ, không đi vào đối chiếu hay phiên làm việc nào.
+    """
+    if is_mock():
+        return None
+    started = time.perf_counter()
+    try:
+        _engine().extract_images([_warmup_image()])
+    except Exception:  # noqa: BLE001 - warm-up không được làm hỏng server
+        log.warning("Khởi động OCR thất bại; lượt quét đầu sẽ tự khởi tạo lại", exc_info=True)
+        return None
+    return round(time.perf_counter() - started, 2)
 
 
 def decide(fields: dict, corrections: dict | None, confirmations: dict, dataset: dict,
