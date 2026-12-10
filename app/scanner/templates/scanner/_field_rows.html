@@ -6,6 +6,7 @@
 <div class="alert alert-danger" role="alert">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>
 {% endif %}
 
+<div class="rl-fields">
 {% for row in rows %}
 <div class="rl-field" data-field="{{ row.key }}">
   <div class="rl-field__head">
@@ -48,4 +49,5 @@
     <div class="form-text">{{ form.confirm_scope.help_text }}</div>
     {% for e in form.confirm_scope.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
   </div>
+</div>
 </div>

@@ -67,8 +67,16 @@ def review_dir(review_id: str) -> Path:
 
 
 def data_label() -> str:
-    """Nhãn dữ liệu cho chân trang và thông điệp bắt buộc: ngày ISO nếu có, không thì phiên bản."""
-    return P.data_label(engine_client.dataset_version())
+    """Nhãn dữ liệu DUY NHẤT cho dải trạng thái, chân trang, ô số liệu và thông điệp bắt buộc: ngày ISO nếu có,
+    không thì phiên bản. Engine chưa cho được phiên bản (ví dụ real + csv khi thiếu bộ nạp CSV) thì dùng snapshot
+    của DB mà danh mục đang đọc, để một trang không hiện hai giá trị khác nhau (rà soát 10/12)."""
+    label = P.data_label(engine_client.dataset_version())
+    if label:
+        return label
+    try:
+        return catalog_snapshot()
+    except Exception:  # noqa: BLE001 - nhãn chân trang không được làm hỏng trang
+        return ""
 
 
 # --------------------------------------------------------------------------- Review

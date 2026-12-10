@@ -61,10 +61,21 @@ def _owned_scan(request, review_id: str):
 
 @require_GET
 def home(request):
-    ctx = _base_context("home", disclaimer=P.disclaimer(services.data_label()))
+    ctx = _base_context(
+        "home",
+        disclaimer=P.disclaimer(services.data_label()),
+        max_files=services.max_images(),
+        max_bytes=services.max_image_bytes(),
+        max_mb=services.max_image_bytes() // (1024 * 1024),
+    )
     try:
         stats = services.recall_stats()
-        ctx.update(stats=stats, snapshot_label=P.format_date(stats["snapshot"]))
+        recent_recalls = [P.record_row(r) for r in services.recall_records()[:3]]
+        ctx.update(
+            stats=stats,
+            recent_recalls=recent_recalls,
+            snapshot_label=P.format_date(stats["snapshot"]),
+        )
     except EngineError as exc:
         ctx.update(_error_context(exc))
     return render(request, "scanner/home.html", ctx)
@@ -254,6 +265,44 @@ def _used_values(scan) -> list[dict]:
     return rows
 
 
+def _comparison_rows(scan, ref_record: dict | None) -> list[dict]:
+    """Bảng đối chiếu 2 cột (hiển thị): Thông tin trên bao bì vs. Hồ sơ thu hồi."""
+    if not ref_record:
+        return []
+    record_map = {
+        "product_name": ref_record.get("product_name", ""),
+        "batch_number": ref_record.get("batch_number", ""),
+        "manufacture_date": ref_record.get("manufacture_date", ""),
+        "expiry_date": ref_record.get("expiry_date", ""),
+        "package_size": ref_record.get("package_size", ""),
+    }
+    rows = []
+    for k in services.FIELDS:
+        pkg = _current_value(scan, k).strip()
+        rec = str(record_map.get(k, "") or "").strip()
+        if not pkg and not rec:
+            continue
+        if pkg and rec:
+            if pkg == rec:
+                match_state, match_label = "exact", "Khớp"
+            elif pkg.casefold() == rec.casefold() or pkg.casefold() in rec.casefold() or rec.casefold() in pkg.casefold():
+                match_state, match_label = "partial", "Gần giống"
+            else:
+                match_state, match_label = "diff", "Khác"
+        else:
+            match_state, match_label = "empty", "Thiếu"
+        rows.append({
+            "key": k,
+            "label": P.FIELD_LABELS[k],
+            "is_mono": k in ("batch_number", "manufacture_date", "expiry_date"),
+            "package_val": pkg,
+            "record_val": rec,
+            "match_state": match_state,
+            "match_label": match_label,
+        })
+    return rows
+
+
 @require_GET
 def result(request, review_id: str):
     scan = _owned_scan(request, review_id)
@@ -266,6 +315,9 @@ def result(request, review_id: str):
     # Ứng viên gần giống chỉ để gợi ý kiểm tra lại khi UNCERTAIN; bỏ hồ sơ đã hiện ở phần bằng chứng.
     candidates = [r for r in scan.candidates if r.get("record_id") not in shown] \
         if decision.get("status") == "UNCERTAIN" else []
+    evidence_views = [P.evidence_view(r) for r in scan.evidence]
+    candidate_views = [P.evidence_view(r) for r in candidates]
+    compare_ref = evidence_views[0] if evidence_views else (candidate_views[0] if candidate_views else None)
     ctx = _base_context(
         "scan" if scan.origin == "ocr" else "lookup",
         scan=scan,
@@ -273,8 +325,10 @@ def result(request, review_id: str):
         reason=P.reason_display(decision.get("reason")),
         reason_code=decision.get("reason", ""),
         fields_to_check=P.fields_to_check(decision.get("reason")),
-        evidence=[P.evidence_view(r) for r in scan.evidence],
-        candidates=[P.evidence_view(r) for r in candidates],
+        evidence=evidence_views,
+        candidates=candidate_views,
+        comparison_rows=_comparison_rows(scan, compare_ref),
+        comparison_record=compare_ref,
         has_batch_choices=bool(_choice_context(scan)),
         used_values=_used_values(scan),
         disclaimer=P.disclaimer(scan.snapshot),

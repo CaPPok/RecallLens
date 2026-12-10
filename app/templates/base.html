@@ -9,59 +9,75 @@
   {% block styles %}
   {# Bootstrap đặt cục bộ (demo offline, không CDN): common/vendor/bootstrap/ #}
   <link rel="stylesheet" href="{% static 'common/vendor/bootstrap/css/bootstrap.min.css' %}">
-  <link rel="stylesheet" href="{% static 'common/css/tokens.css' %}">
-  <link rel="stylesheet" href="{% static 'common/css/app.css' %}">
+  <link rel="stylesheet" href="{% static_v 'common/theme.css' %}">
+  <link rel="stylesheet" href="{% static_v 'common/css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static_v 'common/css/app.css' %}">
   {% endblock %}
   {% block extra_head %}{% endblock %}
 </head>
 <body class="rl-body {% block body_class %}{% endblock %}">
 <a class="visually-hidden-focusable rl-skip" href="#main">Bỏ qua tới nội dung</a>
-{% mock_engine as is_mock_engine %}
-{% if is_mock_engine %}
-<div class="rl-mock-banner" role="status" data-mock-banner><strong>DỮ LIỆU MÔ PHỎNG</strong> · RECALLLENS_ENGINE=mock: kết quả không đến từ engine thật, không dùng để kết luận về sản phẩm.</div>
-{% endif %}
 
 {% comment %}
   Link điều hướng: route chưa tồn tại thì hiện dạng vô hiệu, không làm lỗi trang.
   Trang chủ = scanner:home, Quét ảnh = scanner:upload, Tra cứu = scanner:manual, Danh mục = scanner:recall_list,
   Nghiên cứu = research:index (app của TV1).
-  Template của app khác (research, recalls...) kế thừa base.html và đặt nav_active để tô mục đang xem.
   View truyền nav_active = home | scan | lookup | recalls | research để tô mục đang xem.
 {% endcomment %}
 {% url 'scanner:home' as home_url %}{% url 'scanner:upload' as scan_url %}{% url 'scanner:manual' as lookup_url %}{% url 'scanner:recall_list' as recalls_url %}{% url 'research:index' as research_url %}
 {% block navbar %}
-<nav class="navbar navbar-expand-lg rl-navbar" aria-label="Điều hướng chính">
-  <div class="container rl-container">
-    <a class="navbar-brand rl-brand" href="{{ home_url|default:scan_url|default:'#' }}">
-      <span class="rl-brand__mark" aria-hidden="true">RL</span> RecallLens
-    </a>
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#rl-nav"
-            aria-controls="rl-nav" aria-expanded="false" aria-label="Mở menu">
-      <span class="navbar-toggler-icon"></span>
-    </button>
-    <div class="collapse navbar-collapse" id="rl-nav">
-      <ul class="navbar-nav ms-auto">
-        <li class="nav-item"><a class="nav-link{% if nav_active == 'home' %} active{% endif %}{% if not home_url %} disabled{% endif %}" href="{{ home_url|default:'#' }}"{% if nav_active == 'home' %} aria-current="page"{% endif %}{% if not home_url %} aria-disabled="true"{% endif %}>Trang chủ</a></li>
-        <li class="nav-item"><a class="nav-link{% if nav_active == 'scan' %} active{% endif %}" href="{{ scan_url|default:'#' }}"{% if nav_active == 'scan' %} aria-current="page"{% endif %}>Quét ảnh</a></li>
-        <li class="nav-item"><a class="nav-link{% if nav_active == 'lookup' %} active{% endif %}" href="{{ lookup_url|default:'#' }}"{% if nav_active == 'lookup' %} aria-current="page"{% endif %}>Tra cứu</a></li>
-        <li class="nav-item"><a class="nav-link{% if nav_active == 'recalls' %} active{% endif %}{% if not recalls_url %} disabled{% endif %}" href="{{ recalls_url|default:'#' }}"{% if nav_active == 'recalls' %} aria-current="page"{% endif %}{% if not recalls_url %} aria-disabled="true"{% endif %}>Danh mục</a></li>
-        <li class="nav-item"><a class="nav-link{% if nav_active == 'research' %} active{% endif %}{% if not research_url %} disabled{% endif %}" href="{{ research_url|default:'#' }}"{% if nav_active == 'research' %} aria-current="page"{% endif %}{% if not research_url %} aria-disabled="true"{% endif %}>Nghiên cứu</a></li>
-      </ul>
+<header class="rl-header sticky-top">
+  <nav class="navbar navbar-expand-lg rl-navbar" aria-label="Điều hướng chính">
+    <div class="container rl-container rl-container--wide">
+      <a class="navbar-brand rl-brand" href="{{ home_url|default:scan_url|default:'#' }}">
+        <span class="rl-brand__mark" aria-hidden="true">RL</span>
+        <span>RecallLens</span>
+      </a>
+      <button class="navbar-toggler rl-navbar__toggler" type="button" data-bs-toggle="collapse" data-bs-target="#rl-nav"
+              aria-controls="rl-nav" aria-expanded="false" aria-label="Mở menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="rl-nav">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
+          <li class="nav-item"><a class="nav-link{% if nav_active == 'home' %} active{% endif %}{% if not home_url %} disabled{% endif %}" href="{{ home_url|default:'#' }}"{% if nav_active == 'home' %} aria-current="page"{% endif %}{% if not home_url %} aria-disabled="true"{% endif %}>Trang chủ</a></li>
+          <li class="nav-item"><a class="nav-link{% if nav_active == 'scan' %} active{% endif %}" href="{{ scan_url|default:'#' }}"{% if nav_active == 'scan' %} aria-current="page"{% endif %}>Quét ảnh</a></li>
+          <li class="nav-item"><a class="nav-link{% if nav_active == 'lookup' %} active{% endif %}" href="{{ lookup_url|default:'#' }}"{% if nav_active == 'lookup' %} aria-current="page"{% endif %}>Tra cứu</a></li>
+          <li class="nav-item"><a class="nav-link{% if nav_active == 'recalls' %} active{% endif %}{% if not recalls_url %} disabled{% endif %}" href="{{ recalls_url|default:'#' }}"{% if nav_active == 'recalls' %} aria-current="page"{% endif %}{% if not recalls_url %} aria-disabled="true"{% endif %}>Danh mục</a></li>
+          <li class="nav-item"><a class="nav-link{% if nav_active == 'research' %} active{% endif %}{% if not research_url %} disabled{% endif %}" href="{{ research_url|default:'#' }}"{% if nav_active == 'research' %} aria-current="page"{% endif %}{% if not research_url %} aria-disabled="true"{% endif %}>Nghiên cứu</a></li>
+        </ul>
+      </div>
     </div>
-  </div>
-</nav>
+  </nav>
+</header>
 {% endblock %}
 
+{% mock_engine as is_mock_engine %}
+{% if is_mock_engine %}
+<div class="rl-status-strip rl-mock-banner" role="status" data-mock-banner>
+  <div class="container rl-container rl-container--wide">
+    <strong>DỮ LIỆU MÔ PHỎNG</strong> · <code>RECALLLENS_ENGINE=mock</code>: kết quả không đến từ engine thật, không dùng để kết luận về sản phẩm.
+  </div>
+</div>
+{% else %}
+<div class="rl-status-strip rl-snapshot-strip" role="note">
+  <div class="container rl-container rl-container--wide">
+    Dữ liệu thu hồi VN · Snapshot <strong class="rl-mono">{% snapshot_label %}</strong>
+  </div>
+</div>
+{% endif %}
+
 <main id="main" class="rl-main">
-  <div class="container rl-container">
+  <div class="container rl-container {% block container_class %}rl-container--scanner{% endblock %}">
     {% block page_header %}{% endblock %}
     {% block content %}{% endblock %}
   </div>
 </main>
 
+{% block bottom_bar %}{% endblock %}
+
 {% block footer %}
 <footer class="rl-footer">
-  <div class="container rl-container">
+  <div class="container rl-container rl-container--wide">
     <p class="rl-footer__snapshot mb-1">Dữ liệu thu hồi: snapshot <strong>{% snapshot_label %}</strong>, thu thập chọn lọc, không phải cảnh báo thời gian thực.</p>
     <p class="rl-footer__disclaimer mb-0">{% site_disclaimer %}</p>
   </div>
@@ -70,7 +86,7 @@
 
 {% block scripts %}
 <script src="{% static 'common/vendor/bootstrap/js/bootstrap.bundle.min.js' %}" defer></script>
-<script src="{% static 'common/js/app.js' %}" defer></script>
+<script src="{% static_v 'common/js/app.js' %}" defer></script>
 {% endblock %}
 {% block extra_js %}{% endblock %}
 </body>

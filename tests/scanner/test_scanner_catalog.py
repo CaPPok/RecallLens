@@ -35,7 +35,8 @@ def test_home_shows_actions_stats_and_disclaimer(client):
     assert "<dd>06/12/2026</dd>" in html
     assert "Cục An toàn thực phẩm" in html
     assert "Kết quả chưa tìm thấy không xác nhận sản phẩm an toàn" in html
-    assert html.count("<svg") >= 3
+    assert "<svg" not in html  # rà soát 10/12: bỏ hình minh họa trang trí
+    assert "nổi bật" not in html
 
 
 def test_search_lot_code_keeps_leading_zero(client):

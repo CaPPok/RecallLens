@@ -1,0 +1,66 @@
+/* RecallLens — Shared Theme Color Palette & Typography
+ * Loaded right after local Bootstrap in app/templates/base.html so Scanner (TV4)
+ * and Research (TV1) share identical tokens without a build step.
+ */
+
+:root {
+  /* Core Brand & Surface Colors */
+  --rl-primary: #0F766E;
+  --rl-primary-hover: #115E59;
+  --rl-primary-soft: #F0FDFA;
+  --rl-primary-contrast: #FFFFFF;
+
+  --rl-bg: #F8FAFC;
+  --rl-surface: #FFFFFF;
+  --rl-surface-alt: #F8FAFC;
+  --rl-border: #E2E8F0;
+
+  --rl-text-main: #0F172A;
+  --rl-text: #0F172A;
+  --rl-text-muted: #475569;
+
+  /* Decision & System Status Colors (Strict Invariants) */
+  --rl-matched: #B91C1C;
+  --rl-matched-bg: #FEF2F2;
+  --rl-matched-border: #FCA5A5;
+
+  --rl-uncertain: #B45309;
+  --rl-uncertain-bg: #FFFBEB;
+  --rl-uncertain-border: #FCD34D;
+
+  /* Cool slate/blue instead of bright green so NOT_MATCHED is never misread as "100% an toàn" */
+  --rl-not-matched: #0369A1;
+  --rl-not-matched-bg: #F0F9FF;
+  --rl-not-matched-border: #7DD3FC;
+
+  /* Technical Error */
+  --rl-error: #475569;
+  --rl-error-bg: #F1F5F9;
+  --rl-error-border: #CBD5E1;
+
+  /* Mock Mode Banner */
+  --rl-mock: #6D28D9;
+  --rl-mock-bg: #F5F3FF;
+  --rl-mock-border: #C4B5FD;
+
+  /* Typography */
+  --rl-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --rl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Layout Dimensions */
+  --rl-header-h: 56px;
+  --rl-bottom-bar-h: 72px;
+  --rl-container-scanner: 540px;
+  --rl-container-wide: 1040px;
+
+  /* Bootstrap overrides */
+  --bs-body-font-family: var(--rl-font);
+  --bs-body-color: var(--rl-text-main);
+  --bs-body-bg: var(--rl-bg);
+  --bs-primary: var(--rl-primary);
+  --bs-primary-rgb: 15, 118, 110;
+  --bs-link-color: var(--rl-primary);
+  --bs-link-color-rgb: 15, 118, 110;
+  --bs-link-hover-color: var(--rl-primary-hover);
+  --bs-border-color: var(--rl-border);
+}

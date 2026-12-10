@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{% if record %}{{ record.product_name }}{% else %}Hồ sơ thu hồi{% endif %}{% endblock %}
+{% block container_class %}rl-container--wide{% endblock %}
 
 {% block content %}
 <p class="small mb-2"><a href="{% url 'scanner:recall_list' %}">‹ Danh mục thu hồi</a></p>
