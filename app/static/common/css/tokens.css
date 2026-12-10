@@ -1,0 +1,64 @@
+/* RecallLens - design tokens (T4.01): màu, cỡ chữ, khoảng cách dùng chung. Mọi trang dùng biến --rl-*,
+   không viết mã màu hoặc khoảng cách cứng. Trạng thái đối chiếu luôn đi kèm nhãn chữ và biểu tượng, không chỉ màu. */
+
+:root {
+  /* Trạng thái đối chiếu */
+  --rl-matched: #b42318;          /* MATCHED: đỏ */
+  --rl-matched-bg: #fef3f2;
+  --rl-matched-border: #fda29b;
+  --rl-not-matched: #067647;      /* NOT_MATCHED: xanh lá */
+  --rl-not-matched-bg: #ecfdf3;
+  --rl-not-matched-border: #75e0a7;
+  --rl-uncertain: #93370d;        /* UNCERTAIN: vàng/hổ phách (chữ đậm để đủ tương phản) */
+  --rl-uncertain-bg: #fffaeb;
+  --rl-uncertain-border: #fec84b;
+  --rl-error: #475467;            /* Lỗi kỹ thuật: xám */
+  --rl-error-bg: #f2f4f7;
+  --rl-error-border: #d0d5dd;
+
+  /* Thương hiệu & nền */
+  --rl-primary: #1849a9;
+  --rl-primary-contrast: #ffffff;
+  --rl-text: #101828;
+  --rl-text-muted: #475467;
+  --rl-surface: #ffffff;
+  --rl-surface-alt: #f8f9fc;
+  --rl-border: #e4e7ec;
+
+  /* Chữ */
+  --rl-font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --rl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --rl-text-sm: .875rem;
+  --rl-text-base: 1rem;
+  --rl-text-lg: 1.125rem;
+  --rl-text-xl: 1.375rem;
+
+  /* Khoảng cách, bo góc, bóng */
+  --rl-space-1: .25rem;
+  --rl-space-2: .5rem;
+  --rl-space-3: .75rem;
+  --rl-space-4: 1rem;
+  --rl-space-5: 1.5rem;
+  --rl-space-6: 2rem;
+  --rl-radius: .75rem;
+  --rl-radius-sm: .5rem;
+  --rl-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .1);
+  --rl-tap: 44px;                 /* kích thước vùng chạm tối thiểu */
+
+  --bs-body-font-family: var(--rl-font);
+  --bs-body-color: var(--rl-text);
+  --bs-primary: var(--rl-primary);
+  --bs-link-color: var(--rl-primary);
+  --bs-link-color-rgb: 24, 73, 169;
+}
+
+/* Màu khung OCR theo vai trò trường */
+:root {
+  --rl-role-product_name: #1849a9;
+  --rl-role-batch_number: #c11574;
+  --rl-role-manufacture_date: #0e9384;
+  --rl-role-expiry_date: #dc6803;
+  --rl-role-package_size: #6938ef;
+  --rl-role-suggested: #1570ef;
+  --rl-role-other: #667085;
+}

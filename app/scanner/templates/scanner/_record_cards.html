@@ -1,0 +1,14 @@
+{# Danh sách thẻ hồ sơ rút gọn. Biến: rows (messages.record_row). #}
+<ul class="rl-record-cards">
+  {% for r in rows %}
+  <li>
+    <a class="rl-record-card{% if r.is_review %} rl-record-card--review{% endif %}" href="{% url 'scanner:recall_detail' record_id=r.record_id %}" data-record="{{ r.record_id }}">
+      <div class="d-flex justify-content-between gap-2 align-items-start">
+        <span class="rl-record-card__title">{{ r.product_name }}</span>
+        <span class="rl-badge rl-badge--{{ r.group_tone }}">{{ r.group_label }}</span>
+      </div>
+      <div class="rl-record-card__meta">Số lô: <code class="rl-code">{{ r.batch_number|default:"—" }}</code>{% if r.package_size %} · {{ r.package_size }}{% endif %} · {{ r.document_number|default:"không nêu số" }}</div>
+    </a>
+  </li>
+  {% endfor %}
+</ul>

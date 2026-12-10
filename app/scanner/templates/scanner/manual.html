@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Tra cứu thủ công{% endblock %}
+
+{% block content %}
+<h1 class="rl-page-title">Tra cứu bằng tên và số lô</h1>
+<p class="rl-lead">Nhập thông tin đúng như in trên bao bì. Cùng quy tắc đối chiếu với kiểm tra bằng ảnh.</p>
+
+{% if error_status %}{% include "scanner/_error_card.html" %}{% endif %}
+
+<form method="post" class="rl-card" data-busy novalidate>
+  {% csrf_token %}
+  {% include "scanner/_field_rows.html" %}
+  <div class="rl-actions mt-3">
+    <button type="submit" class="btn btn-primary">
+      <span class="rl-idle-label">Tra cứu</span>
+      <span class="rl-busy-indicator"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang đối chiếu…</span>
+    </button>
+    <a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Kiểm tra bằng ảnh</a>
+  </div>
+</form>
+{% endblock %}

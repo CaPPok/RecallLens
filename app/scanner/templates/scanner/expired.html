@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Phiên kiểm tra không còn{% endblock %}
+
+{% block content %}
+<h1 class="rl-page-title">Phiên kiểm tra không còn</h1>
+<div class="rl-card">
+  <p>Kết quả nhận dạng chỉ được giữ tạm trong một thời gian ngắn và đã hết hạn (hoặc đường dẫn không đúng).</p>
+  <div class="rl-actions">
+    <a class="btn btn-primary" href="{% url 'scanner:upload' %}">Chụp lại</a>
+    <a class="btn btn-outline-secondary" href="{% url 'scanner:manual' %}">Tra cứu thủ công</a>
+  </div>
+</div>
+{% endblock %}
