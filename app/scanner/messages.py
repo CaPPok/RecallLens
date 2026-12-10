@@ -42,7 +42,7 @@ STATUS_DISPLAY: dict[str, StatusDisplay] = {
     "ERROR": StatusDisplay(
         "ERROR", "Lỗi kỹ thuật",
         "Chưa thể đối chiếu do lỗi kỹ thuật.",
-        "Đây KHÔNG phải kết quả đối chiếu. Vui lòng thử lại sau hoặc dùng Tra cứu thủ công.",
+        "Đây KHÔNG phải kết quả đối chiếu. Vui lòng thử lại sau.",
         "error", "×",
     ),
 }
@@ -78,7 +78,7 @@ def data_label(version: str) -> str:
 ENGINE_ERRORS = {
     "INVALID_IMAGE": (400, "Không đọc được ảnh. Hãy chụp lại rõ hơn hoặc chọn ảnh JPEG/PNG/WEBP khác."),
     "OCR_FAILED": (500, "Không nhận dạng được chữ trên ảnh. Hãy chụp lại rõ hơn hoặc dùng Tra cứu thủ công."),
-    "ARTIFACTS_MISSING": (503, "Bộ nhận dạng chữ (OCR) chưa sẵn sàng trên máy chủ. Bạn có thể dùng Tra cứu thủ công."),
+    "ARTIFACTS_MISSING": (503, "Bộ đối chiếu (engine) chưa được cài đặt trên máy chủ, nên cả quét ảnh lẫn tra cứu đều chưa chạy được."),
     "DATASET_EMPTY": (503, "Kho dữ liệu thu hồi đang trống, chưa thể đối chiếu."),
     "DATASET_INVALID": (503, "Dữ liệu thu hồi trên máy chủ không đúng định dạng, chưa thể đối chiếu."),
     "DATASET_LOAD_FAILED": (503, "Không đọc được dữ liệu thu hồi trên máy chủ, chưa thể đối chiếu."),
@@ -89,8 +89,17 @@ def engine_error_display(code: str) -> tuple[int, str]:
     return ENGINE_ERRORS.get(code, (500, "Đã xảy ra lỗi kỹ thuật khi xử lý. Vui lòng thử lại."))
 
 
+DISCLAIMER_VERSION_PREFIX = "Đối chiếu với dữ liệu thu hồi phiên bản {snapshot}."
+
+
 def disclaimer(snapshot: str) -> str:
-    return DISCLAIMER_TEMPLATE.format(snapshot=format_date(snapshot) or "ngày chưa xác định")
+    """Thông điệp bắt buộc. Nhãn là ngày ISO thì ghi "đã thu thập đến <ngày>"; là phiên bản (ví dụ dữ liệu mô phỏng
+    ``fixture-1``) thì ghi "phiên bản <x>", để câu không đặt phiên bản vào chỗ của ngày."""
+    label = format_date(snapshot)
+    if label and not re.fullmatch(r"\d{2}/\d{2}/\d{4}", label):
+        head, tail = DISCLAIMER_TEMPLATE.split(". ", 1)
+        return DISCLAIMER_VERSION_PREFIX.format(snapshot=label) + " " + tail
+    return DISCLAIMER_TEMPLATE.format(snapshot=label or "ngày chưa xác định")
 
 
 FIELD_LABELS = {

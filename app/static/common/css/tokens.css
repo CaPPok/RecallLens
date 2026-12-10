@@ -1,32 +1,40 @@
-/* RecallLens - design tokens (T4.01): màu, cỡ chữ, khoảng cách dùng chung. Mọi trang dùng biến --rl-*,
-   không viết mã màu hoặc khoảng cách cứng. Trạng thái đối chiếu luôn đi kèm nhãn chữ và biểu tượng, không chỉ màu. */
+/* RecallLens - design tokens (T4.01): màu, cỡ chữ, khoảng cách dùng chung.
+   Đồng bộ với app/static/common/theme.css. Trạng thái đối chiếu luôn đi kèm nhãn chữ và biểu tượng, không chỉ màu. */
 
 :root {
+  --bs-code-color: var(--rl-text-main); /* <code> trung tính, không hồng (rà soát 10/12) */
   /* Trạng thái đối chiếu */
-  --rl-matched: #b42318;          /* MATCHED: đỏ */
-  --rl-matched-bg: #fef3f2;
-  --rl-matched-border: #fda29b;
-  --rl-not-matched: #067647;      /* NOT_MATCHED: xanh lá */
-  --rl-not-matched-bg: #ecfdf3;
-  --rl-not-matched-border: #75e0a7;
-  --rl-uncertain: #93370d;        /* UNCERTAIN: vàng/hổ phách (chữ đậm để đủ tương phản) */
-  --rl-uncertain-bg: #fffaeb;
-  --rl-uncertain-border: #fec84b;
-  --rl-error: #475467;            /* Lỗi kỹ thuật: xám */
-  --rl-error-bg: #f2f4f7;
-  --rl-error-border: #d0d5dd;
+  --rl-matched: #B91C1C;          /* MATCHED: đỏ cảnh báo */
+  --rl-matched-bg: #FEF2F2;
+  --rl-matched-border: #FCA5A5;
+  --rl-not-matched: #0369A1;      /* NOT_MATCHED: xanh lam trung tính (không dùng xanh lá "an toàn") */
+  --rl-not-matched-bg: #F0F9FF;
+  --rl-not-matched-border: #7DD3FC;
+  --rl-uncertain: #B45309;        /* UNCERTAIN: hổ phách */
+  --rl-uncertain-bg: #FFFBEB;
+  --rl-uncertain-border: #FCD34D;
+  --rl-error: #475569;            /* Lỗi kỹ thuật: xám đá */
+  --rl-error-bg: #F1F5F9;
+  --rl-error-border: #CBD5E1;
+  --rl-mock: #6D28D9;             /* Chế độ mô phỏng: tím */
+  --rl-mock-bg: #F5F3FF;
+  --rl-mock-border: #C4B5FD;
 
   /* Thương hiệu & nền */
-  --rl-primary: #1849a9;
-  --rl-primary-contrast: #ffffff;
-  --rl-text: #101828;
-  --rl-text-muted: #475467;
-  --rl-surface: #ffffff;
-  --rl-surface-alt: #f8f9fc;
-  --rl-border: #e4e7ec;
+  --rl-primary: #0F766E;
+  --rl-primary-hover: #115E59;
+  --rl-primary-soft: #F0FDFA;
+  --rl-primary-contrast: #FFFFFF;
+  --rl-bg: #F8FAFC;
+  --rl-text-main: #0F172A;
+  --rl-text: #0F172A;
+  --rl-text-muted: #475569;
+  --rl-surface: #FFFFFF;
+  --rl-surface-alt: #F8FAFC;
+  --rl-border: #E2E8F0;
 
   /* Chữ */
-  --rl-font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --rl-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
   --rl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   --rl-text-sm: .875rem;
   --rl-text-base: 1rem;
@@ -42,23 +50,17 @@
   --rl-space-6: 2rem;
   --rl-radius: .75rem;
   --rl-radius-sm: .5rem;
-  --rl-shadow: 0 1px 2px rgba(16, 24, 40, .06), 0 1px 3px rgba(16, 24, 40, .1);
+  --rl-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 1px 3px rgba(15, 23, 42, .08);
   --rl-tap: 44px;                 /* kích thước vùng chạm tối thiểu */
-
-  --bs-body-font-family: var(--rl-font);
-  --bs-body-color: var(--rl-text);
-  --bs-primary: var(--rl-primary);
-  --bs-link-color: var(--rl-primary);
-  --bs-link-color-rgb: 24, 73, 169;
 }
 
 /* Màu khung OCR theo vai trò trường */
 :root {
-  --rl-role-product_name: #1849a9;
-  --rl-role-batch_number: #c11574;
-  --rl-role-manufacture_date: #0e9384;
-  --rl-role-expiry_date: #dc6803;
-  --rl-role-package_size: #6938ef;
-  --rl-role-suggested: #1570ef;
-  --rl-role-other: #667085;
+  --rl-role-product_name: #0F766E;
+  --rl-role-batch_number: #BE185D;
+  --rl-role-manufacture_date: #0369A1;
+  --rl-role-expiry_date: #B45309;
+  --rl-role-package_size: #6D28D9;
+  --rl-role-suggested: #0284C7;
+  --rl-role-other: #64748B;
 }

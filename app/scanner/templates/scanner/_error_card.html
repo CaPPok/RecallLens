@@ -9,10 +9,12 @@
   <div class="rl-status__body">
     <p>{{ error_message }}</p>
     <p>{{ error_status.advice }}</p>
-    {% if error_code %}<p class="small text-body-secondary mb-2">Mã lỗi kỹ thuật: <code>{{ error_code }}</code></p>{% endif %}
+    {% if error_code %}<p class="small text-body-secondary mb-2">Mã lỗi kỹ thuật: <span class="rl-mono">{{ error_code }}</span></p>{% endif %}
+    {# Không đưa link về chính trang đang đứng (rà soát 10/12). Danh mục đọc DB, không cần engine. #}
     <div class="rl-actions">
-      <a class="btn btn-outline-secondary btn-sm" href="{% url 'scanner:manual' %}">Tra cứu thủ công</a>
-      <a class="btn btn-outline-secondary btn-sm" href="{% url 'scanner:home' %}">Trang chủ</a>
+      {% if nav_active != "lookup" and error_code != "ARTIFACTS_MISSING" %}<a class="btn btn-outline-secondary" href="{% url 'scanner:manual' %}">Tra cứu thủ công</a>{% endif %}
+      {% if nav_active != "recalls" %}<a class="btn btn-outline-secondary" href="{% url 'scanner:recall_list' %}">Xem danh mục thu hồi</a>{% endif %}
+      {% if nav_active != "home" %}<a class="btn btn-outline-secondary" href="{% url 'scanner:home' %}">Trang chủ</a>{% endif %}
     </div>
   </div>
 </section>

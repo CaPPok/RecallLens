@@ -15,7 +15,8 @@
   var target = form.querySelector("input[data-upload-target]");
   var preview = form.querySelector("[data-preview]");
   var status = form.querySelector("[data-upload-status]");
-  var submit = form.querySelector('button[type="submit"]');
+  var submit = form.querySelector('button[type="submit"]')
+    || (form.id ? document.querySelector('button[type="submit"][form="' + form.id + '"]') : null);
   var files = [];
   var urls = [];
 
@@ -31,7 +32,7 @@
     var dt = new DataTransfer();
     files.forEach(function (f) { dt.items.add(f); });
     target.files = dt.files;
-    submit.disabled = files.length === 0;
+    if (submit) submit.disabled = files.length === 0;
     form.querySelectorAll("[data-count]").forEach(function (el) { el.textContent = String(files.length); });
   }
 

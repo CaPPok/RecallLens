@@ -41,7 +41,11 @@ def test_each_status_shows_label_reason_and_mandatory_message(client, status):
     html = result_html(client, CASES[status])
     card = status_card(html)
     assert f'data-status="{status}"' in card and LABELS[status] in card
-    assert "Lý do:" in card and "data-disclaimer" in card
+    assert "data-disclaimer" in card and M.reason_display(None).text  # sanity
+    if status == "NOT_MATCHED":  # rà soát 10/12: nhãn + một câu (lý do) + mã lý do + thông điệp bắt buộc
+        assert "Lý do:" not in card and "Mã lý do:" in card and M.status_display(status).advice not in card
+    else:
+        assert "Lý do:" in card
     assert DISCLAIMER in card  # thông điệp bắt buộc kèm phiên bản dữ liệu thật, không phải chuỗi cứng
     other = [label for s, label in LABELS.items() if s != status]
     assert not any(label in card for label in other)

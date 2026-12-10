@@ -63,13 +63,15 @@ def test_data_label_prefers_iso_date_then_version():
     assert P.data_label("2026-12-06#3") == "2026-12-06"
     assert P.data_label("fixture-1") == "fixture-1"
     assert P.data_label("") == ""
-    assert P.disclaimer("fixture-1").startswith("Đối chiếu với dữ liệu thu hồi đã thu thập đến fixture-1.")
+    # phiên bản không phải ngày thì không đặt vào chỗ của ngày (rà soát 10/12)
+    assert P.disclaimer("fixture-1").startswith("Đối chiếu với dữ liệu thu hồi phiên bản fixture-1. Kết quả chưa tìm thấy")
+    assert "thu thập đến fixture-1" not in P.disclaimer("fixture-1")
 
 
 def test_footer_shows_dataset_version_of_the_mock_engine(client):
     html = client.get(reverse("scanner:manual")).content.decode()
     assert "snapshot <strong>fixture-1</strong>" in html
-    assert "đã thu thập đến fixture-1." in html
+    assert "dữ liệu thu hồi phiên bản fixture-1." in html
 
 
 def test_every_engine_error_code_has_a_user_message_and_status():

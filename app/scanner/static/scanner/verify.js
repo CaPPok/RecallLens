@@ -74,4 +74,33 @@
     toggle.setAttribute("aria-pressed", hidden ? "false" : "true");
     toggle.textContent = hidden ? "Hiện khung" : "Ẩn khung";
   });
+
+  var zoomDialog = document.querySelector("[data-zoom-dialog]");
+  var zoomImg = zoomDialog ? zoomDialog.querySelector("[data-zoom-img]") : null;
+  var zoomTitle = zoomDialog ? zoomDialog.querySelector("[data-zoom-title]") : null;
+  var zoomClose = zoomDialog ? zoomDialog.querySelector("[data-zoom-close]") : null;
+
+  function closeZoom() {
+    if (!zoomDialog) return;
+    zoomDialog.hidden = true;
+    if (zoomImg) zoomImg.src = "";
+  }
+
+  if (zoomDialog && zoomImg) {
+    view.addEventListener("click", function (event) {
+      var btn = event.target.closest("[data-zoom-src]");
+      if (!btn) return;
+      zoomImg.src = btn.getAttribute("data-zoom-src") || "";
+      if (zoomTitle) zoomTitle.textContent = btn.getAttribute("data-zoom-label") || "Ảnh bao bì";
+      zoomDialog.hidden = false;
+      if (zoomClose) zoomClose.focus({ preventScroll: true });
+    });
+    if (zoomClose) zoomClose.addEventListener("click", closeZoom);
+    zoomDialog.addEventListener("click", function (event) {
+      if (event.target === zoomDialog) closeZoom();
+    });
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && !zoomDialog.hidden) closeZoom();
+    });
+  }
 })();

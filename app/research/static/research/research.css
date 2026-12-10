@@ -1,4 +1,43 @@
-.research { max-width: 72rem; margin-inline: auto; }
-.research .nav-link { white-space: normal; }
-.research .card { border-color: var(--bs-border-color, #dee2e6); }
+/* Research app (TV1) — kế thừa biến màu từ common/theme.css và common/css/tokens.css */
+.research { max-width: var(--rl-container-wide, 1040px); margin-inline: auto; }
+.research-nav .nav-link {
+  white-space: normal;
+  color: var(--rl-text-muted);
+  border: 1px solid var(--rl-border);
+  background: var(--rl-surface);
+  font-weight: 600;
+  font-size: .875rem;
+  min-height: var(--rl-tap, 44px);
+  display: inline-flex;
+  align-items: center;
+}
+.research-nav .nav-link:hover {
+  border-color: var(--rl-primary);
+  color: var(--rl-primary);
+}
+.research-nav .nav-link.active {
+  background: var(--rl-primary);
+  border-color: var(--rl-primary);
+  color: var(--rl-primary-contrast);
+}
+.research-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--rl-space-4, 1rem);
+}
+.research-card,
+.research .card {
+  background: var(--rl-surface);
+  border: 1px solid var(--rl-border);
+  border-radius: var(--rl-radius, .75rem);
+  box-shadow: var(--rl-shadow);
+}
 .research-path { overflow-wrap: anywhere; word-break: break-word; }
+
+@media (min-width: 768px) {
+  .research-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .research-grid > .research-span-full { grid-column: 1 / -1; }
+}
+
+/* Các tab nghiên cứu canh giữa theo chiều ngang. */
+.research-nav { justify-content: center; }
