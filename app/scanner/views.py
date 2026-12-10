@@ -336,7 +336,7 @@ def recall_list(request):
         querystring=params.urlencode(),
         result_count=len(rows), total=total,
         review_note=P.REVIEW_NOTE,
-        snapshot_label=P.format_date(services.data_label()),
+        snapshot_label=P.format_date(services.catalog_snapshot()),
     )
     return render(request, "scanner/recall_list.html", ctx)
 
@@ -359,5 +359,5 @@ def recall_detail(request, record_id: str):
         same_name=[P.record_row(r) for r in related["same_name"]],
         same_batch=[P.record_row(r) for r in related["same_batch"]],
         review_note=P.REVIEW_NOTE,
-        snapshot_label=P.format_date(services.data_label()),
+        snapshot_label=P.format_date(services.catalog_snapshot()),
     ))

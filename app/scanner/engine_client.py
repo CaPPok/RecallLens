@@ -65,7 +65,13 @@ def extract_images(images: list) -> dict:
 
 
 def load_dataset() -> dict:
-    """``{"clean", "review", "supplement": list[dict], "version": str}`` theo ``RECALLLENS_DATASET``."""
+    """``{"clean", "review", "supplement": list[dict], "version": str}``.
+
+    Mock LUÔN dùng ``MOCK_DATASET`` (hợp đồng v0.3 mục 7.1), bất kể ``RECALLLENS_DATASET``; engine thật chọn
+    nguồn theo ``RECALLLENS_DATASET`` (``db`` hoặc ``csv``).
+    """
+    if is_mock():  # KI-05: mock không đụng DB hay CSV thật; UI hiện banner "DỮ LIỆU MÔ PHỎNG"
+        return _engine().MOCK_DATASET
     if getattr(settings, "RECALLLENS_DATASET", "csv") == "db":
         try:
             from recalls.repository import load_recall_dataset
@@ -79,8 +85,6 @@ def load_dataset() -> dict:
     try:
         module = importlib.import_module(CSV_MODULE)
     except ImportError as exc:
-        if is_mock():  # mock chỉ dùng dữ liệu mô phỏng; UI hiện banner "DỮ LIỆU MÔ PHỎNG"
-            return _engine().MOCK_DATASET
         raise EngineError(
             "DATASET_LOAD_FAILED",
             f"Chưa có {CSV_MODULE} (T2.05). Đặt RECALLLENS_DATASET=db sau khi import dữ liệu.",
@@ -97,7 +101,7 @@ def load_dataset() -> dict:
 def dataset_version() -> str:
     """Phiên bản dữ liệu để hiện ở chân trang. Không raise; chuỗi rỗng nếu chưa xác định."""
     try:
-        if getattr(settings, "RECALLLENS_DATASET", "csv") == "db":
+        if not is_mock() and getattr(settings, "RECALLLENS_DATASET", "csv") == "db":
             from recalls.repository import dataset_version as db_version
 
             return db_version()

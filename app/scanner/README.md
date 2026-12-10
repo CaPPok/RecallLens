@@ -77,11 +77,10 @@ python -m pytest tests/scanner -q
 - **Lỗi kỹ thuật:** `EngineError` (6 mã hợp đồng mục 6) hiện thẻ ERROR màu xám với HTTP 400/500/503. Lỗi kỹ thuật không bao giờ trả về dưới dạng NOT_MATCHED.
 - **Mã lô gần giống:** khi UNCERTAIN có hồ sơ ứng viên, trang review hỏi "Mã lô trên hộp là X hay Y?". Ký tự khác nhau được tô nổi bằng `char_diff` trong `messages.py`.
 - **Ngôn từ:** nhãn trạng thái, lý do, trạng thái trường, gợi ý theo trường và thông báo lỗi nằm trong `messages.py` (nơi duy nhất ánh xạ sang tiếng Việt). NOT_MATCHED không dùng từ "an toàn". Thông điệp bắt buộc luôn hiện trong thẻ kết quả và ở footer, kèm ngày hoặc phiên bản dữ liệu thật (`dataset_version`).
-- **Danh mục:** đọc qua `engine_client.load_dataset()`; tìm không phân biệt hoa thường, giữ số 0 đầu. Hồ sơ nhóm `review` được ghi rõ "Cần rà soát, không dùng làm căn cứ xác nhận". TODO T3.06: chuyển sang read service của Tây.
+- **Danh mục và trang chủ:** đọc DB qua read service của TV3 (`recalls.repository`: `list_records`, `get_record`, `get_dataset_state`), độc lập với `RECALLLENS_ENGINE` và `RECALLLENS_DATASET`; cần đã chạy `python app/manage.py import_recalls`, DB rỗng thì báo `DATASET_EMPTY`, lỗi đọc thì `DATASET_LOAD_FAILED`. `list_records` chỉ lọc một giá trị và so `icontains` (SQLite không gập hoa/thường có dấu), nên app nạp các dòng rút gọn theo `version_tag` rồi tìm/lọc nhiều giá trị trong bộ nhớ (không phân biệt hoa thường, giữ số 0 đầu). Trang chi tiết dùng `get_record`; chuỗi toàn số không được coi là khóa chính. Hồ sơ nhóm `review` được ghi rõ "Cần rà soát, không dùng làm căn cứ xác nhận".
 - **Upload:** server kiểm tra số ảnh và dung lượng theo settings; định dạng (JPEG/MPO/PNG/WEBP) xác định bằng cách đọc nội dung qua Pillow, không dựa vào đuôi file. Proxy phía trước (nếu có) cần cho phép request đủ lớn (4 ảnh × 10 MB). HEIC chưa hỗ trợ.
 
 ## Còn chờ
 
 - **T2.05 (Kim):** `src.modeling.app_api` (engine thật) và `src.modeling.csv_dataset`. Đến lúc đó, `RECALLLENS_ENGINE=real` báo `ARTIFACTS_MISSING`; kịch bản `docs/DEMO_SCRIPT.md` (mã lô thật) chỉ chạy được với engine thật.
-- **T3.06 (Tây):** read service cho danh mục.
 - **Điện thoại thật:** chưa chạy trên điện thoại thật qua LAN; mới kiểm tra bằng Edge ở khổ 360 px với engine mock.
