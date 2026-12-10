@@ -293,6 +293,8 @@ pre, code { white-space: pre-wrap; overflow-wrap: anywhere; }
   text-align: center;
 }
 .rl-picker { display: grid; grid-template-columns: 1fr; gap: var(--rl-space-2); }
+/* Nút chọn ảnh là <label class="btn">: canh chữ giữa theo chiều dọc và ngang của khung. */
+.rl-picker .btn { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 0; }
 .rl-picker input[type=file].rl-visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; }
 .rl-preview { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--rl-space-2); margin-block: var(--rl-space-3); padding: 0; list-style: none; }
 .rl-preview__item { position: relative; border-radius: var(--rl-radius-sm); overflow: hidden; border: 1px solid var(--rl-border); background: var(--rl-bg); aspect-ratio: 1 / 1; }
