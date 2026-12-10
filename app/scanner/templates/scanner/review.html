@@ -65,7 +65,7 @@
       <li>
         <button type="button" class="rl-ocr-line rl-ocr-line--{{ line.role }}" data-line="{{ line.index }}">
           <span class="rl-ocr-line__text">{{ line.text }}</span>
-          <span class="rl-ocr-line__meta">Ảnh {{ line.image_index|add:1 }}{% for r in line.role_labels %} · <strong>{{ r }}</strong>{% endfor %}{% if line.suggested %} · gợi ý tên{% endif %}</span>
+          <span class="rl-ocr-line__meta">Ảnh {{ line.image_index|add:1 }}{% for r in line.role_labels %} · <strong>{{ r }}</strong>{% endfor %}{% if line.suggested %} · gợi ý tên{% endif %}{% for r in line.tentative_labels %} · <span data-tentative-line>gợi ý {{ r }} (chưa chắc)</span>{% endfor %}</span>
         </button>
       </li>
       {% endfor %}

@@ -117,7 +117,7 @@ FIELD_STATES = {
     "MISSING": ("Không thấy", "missing"),
     "AMBIGUOUS": ("Nhiều giá trị, cần chọn", "warn"),
     "SUGGESTED": ("Gợi ý, cần xác nhận", "warn"),
-    "REVIEW_UNPARSED": ("Đọc được nhưng không rõ định dạng", "warn"),
+    "REVIEW_UNPARSED": ("Thấy nhãn, chưa đọc được giá trị", "warn"),
     "INVALID_DATE": ("Ngày không hợp lệ", "warn"),
     "REFERENCE_ONLY": ("Chỉ có chỉ dẫn vị trí in", "warn"),
     "RELATIVE_DURATION": ("Hạn tính tương đối, không phải ngày", "warn"),
@@ -254,7 +254,8 @@ STATE_HINTS = {
     "RELATIVE_DURATION": "Bao bì ghi hạn tương đối (vd '24 tháng kể từ NSX'), không phải ngày; nhập ngày in trên bao bì nếu có.",
     "INVALID_DATE": "Ngày đọc được không hợp lệ (vd NSX sau HSD). Kiểm tra lại trên bao bì.",
     "AMBIGUOUS": "Đọc được nhiều giá trị khác nhau. Chọn đúng giá trị in trên bao bì.",
-    "REVIEW_UNPARSED": "Đọc được chữ nhưng không rõ định dạng. Kiểm tra từng ký tự (O/0, I/1, S/5).",
+    "REVIEW_UNPARSED": "Có chữ gần nhãn này nhưng chưa chắc là giá trị (nhãn và giá trị có thể nằm ở dòng khác, "
+                       "thường gặp khi chữ in dọc). Chọn gợi ý nếu đúng với bao bì, hoặc nhập tay.",
     "SUGGESTED": "Đây chỉ là dòng chữ lớn nhất OCR tìm thấy, chưa chắc là tên sản phẩm.",
 }
 
