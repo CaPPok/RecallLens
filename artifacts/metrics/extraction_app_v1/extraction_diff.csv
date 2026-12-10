@@ -1,0 +1,83 @@
+﻿source,sample_id,variant,field,dsc_state,dsc_value,app_state,app_value,app_candidates,dsc_suggestions,app_suggestions
+ocr_smoke_10,0005,original,manufacture_date,MISSING,,REFERENCE_ONLY,,,,
+ocr_smoke_10,0005,original,expiry_date,MISSING,,RELATIVE_DURATION,,,,
+ocr_smoke_10,0005,gray_resize,manufacture_date,MISSING,,REFERENCE_ONLY,,,,
+ocr_smoke_10,0005,gray_resize,expiry_date,MISSING,,RELATIVE_DURATION,,,,
+ocr_smoke_10,0005,clahe,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr_smoke_10,0005,clahe,expiry_date,MISSING,,RELATIVE_DURATION,,,,
+ocr_smoke_10,0005,adaptive_threshold,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr_smoke_10,0005,adaptive_threshold,expiry_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr_smoke_10,0007,original,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr_smoke_10,0007,original,expiry_date,MISSING,,REFERENCE_ONLY,,,,
+ocr_smoke_10,0007,original,product_name,SUGGESTED,,SUGGESTED,,,"10 g|KHÖI LUONG TINH -|(621), chat dieu chinh do acid (260), chãt bão quan|HUÖNG DÂN sU DUNG: Dùng vÓi bánh pizza, khoai tây|THNH PHÂN: Cà chua (70 %), dung, muōi lod (Nal","(621), chat dieu chinh do acid (260), chãt bão quan|HUÖNG DÂN sU DUNG: Dùng vÓi bánh pizza, khoai tây|THNH PHÂN: Cà chua (70 %), dung, muōi lod (Nal|Khu Công Nghip Vinh Lc, X Vinh Lc,|Sän xuât tai Vit Nam"
+ocr_smoke_10,0007,gray_resize,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr_smoke_10,0007,gray_resize,expiry_date,MISSING,,REFERENCE_ONLY,,,,
+ocr_smoke_10,0007,gray_resize,product_name,SUGGESTED,,SUGGESTED,,,"10 g|KHÖI LUONG TINH|THNH PHN: Cà chua (70 %), duông, muōi iod (NaCl|(621), chat dieu chinh do acid (260), chat bão quan|DT: (028) 37653389 - Fax: (028) 37653025","THNH PHN: Cà chua (70 %), duông, muōi iod (NaCl|(621), chat dieu chinh do acid (260), chat bão quan|Khu Công Nghip Vinh Lc, X Vinh Lc,|Sän xuât tai Vit Nam|Carbohydrat (Carbohydrate) 23,9 g"
+ocr_smoke_10,0007,clahe,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr_smoke_10,0007,clahe,expiry_date,MISSING,,REFERENCE_ONLY,,,,
+ocr_smoke_10,0007,adaptive_threshold,product_name,SUGGESTED,,SUGGESTED,,,"KHEI WON HH 10 g|(621). chat dleu chinh ao acid (260). chat bão quin|Sia xuat tqi Vigt Nam|DT: (028) 37653389 - Fax: (028) 37653025|Thông tin, cnh báo: Noudi dj Ung voi các Ihänh phán","KHEI WON HH 10 g|(621). chat dleu chinh ao acid (260). chat bão quin|Sia xuat tqi Vigt Nam|Thông tin, cnh báo: Noudi dj Ung voi các Ihänh phán|HUÖnG Dn sU DynG: Dng vi bnh piZza, khoai tay"
+ocr_smoke_10,0009,original,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr_smoke_10,0009,clahe,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr_smoke_10,0011,original,product_name,SUGGESTED,,SUGGESTED,,,"HÔP LÊ - KHÖI LUQNG TINH: 100 g|tōng hgp Allura red AC (INS 129), phm màu töng hop Brilliant blue FCF (INS|11,61 g|133). Huóng dn sú dung: S dung tryc tip. Huóng dn báo quån: Bo quán|4,05 mg","HÔP LÊ - KHÖI LUQNG TINH: 100 g|tōng hgp Allura red AC (INS 129), phm màu töng hop Brilliant blue FCF (INS|133). Huóng dn sú dung: S dung tryc tip. Huóng dn báo quån: Bo quán|Dja chi: Duòng An Luu Cum công nghip Cäm Thugng, phuòng Thành Dông,|rongvanghoanggia.com. Email: info@rongvanghoanggia.com. Showroom:"
+ocr_smoke_10,0011,gray_resize,product_name,SUGGESTED,,SUGGESTED,,,"HÔP LÊ -KHÖI LUONG TINH: 100 g|133). Huóng dn sú dyng: Sù dung tryc tip. Huóng dân báo quán: Bo quán|11,61 g|4,05 mg|60,68 g","133). Huóng dn sú dyng: Sù dung tryc tip. Huóng dân báo quán: Bo quán|Dja chi: Duòng An Luu Cum công nghip Cäm Thugng, phuòng Thành Dông,|209C Tu Tinh, P.Thành Dông, TP Hi Phòng (DT: 0968 558898) và 9 Bach|rongvanghoanggia.com. Email: info@rongvanghoanggia.com. Showroom:|Thành phån: Bôt du xanh (35%), duòng (duòng kính trång, duòng gluco), du"
+ocr_smoke_10,0011,gray_resize,package_size,MISSING,,AVAILABLE,100 g,100 g,,
+ocr_smoke_10,0011,clahe,product_name,SUGGESTED,,SUGGESTED,,,"HÔP LÊ -KHÖI LUQNG TINH: 100 g|11,61 g|133). Huróng dân súr dung: Sù dung truc tip. Huróng dân báo quán: Bo quán|60,68 g|20,91 g","HÔP LÊ -KHÖI LUQNG TINH: 100 g|133). Huróng dân súr dung: Sù dung truc tip. Huróng dân báo quán: Bo quán|tōng hop Allura red AC (INS 129), phâm màu töng hop Brilliant blue FCF (INS|thành phō Hi Phòng, Vit Nam. Din thoai: 0934 362658. Website:|noi khô ráo, thoáng mát, tránh ánh nng truc tip.Thông tin cnh báo: Không"
+ocr_smoke_10,0021,gray_resize,product_name,SUGGESTED,,SUGGESTED,,,18LL5E6|Servings per container / Só khäu phân: 5|Calories / Nng luong|Amount per serving / Thông so cho khãu phn|Serving size / Khäu phån,Servings per container / Só khäu phân: 5|Calories / Nng luong|Amount per serving / Thông so cho khãu phn|Serving size / Khäu phån|Muóc chám
+ocr_smoke_10,0021,adaptive_threshold,product_name,SUGGESTED,,SUGGESTED,,,212kc|Serving size / Khäu phän 34 g (2 muδng canh)|Servings per container / Só khäu phân: 5|Total Fat / Tong chät béo 17.5 g 31%|Calories / Nng lugng,Serving size / Khäu phän 34 g (2 muδng canh)|Servings per container / Só khäu phân: 5|Total Fat / Tong chät béo 17.5 g 31%|Calories / Nng lugng|Amount pe serving/ Thóng so cho kthu phn
+ocr_smoke_10,0004,original,product_name,SUGGESTED,,SUGGESTED,,,"The % aily Value (DV tell you how much a utritent|of food contributes to a dail diet. 2,000|Vit. D Omcg|0.8g|Sugars","The % aily Value (DV tell you how much a utritent|of food contributes to a dail diet. 2,000|Vit. D Omcg|Sugars|Calcium 3mg 0%"
+ocr_smoke_10,0006,original,expiry_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0005,original,manufacture_date,MISSING,,REFERENCE_ONLY,,,,
+ocr,0005,original,expiry_date,MISSING,,RELATIVE_DURATION,,,,
+ocr,0005,gray_resize,manufacture_date,MISSING,,REFERENCE_ONLY,,,,
+ocr,0005,gray_resize,expiry_date,MISSING,,RELATIVE_DURATION,,,,
+ocr,0005,clahe,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0005,clahe,expiry_date,MISSING,,RELATIVE_DURATION,,,,
+ocr,0005,adaptive_threshold,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0005,adaptive_threshold,expiry_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0007,original,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0007,original,expiry_date,MISSING,,REFERENCE_ONLY,,,,
+ocr,0007,original,product_name,SUGGESTED,,SUGGESTED,,,"10 g|KHÖI LUONG TINH -|(621), chat dieu chinh do acid (260), chãt bão quan|HUÖNG DÂN sU DUNG: Dùng vÓi bánh pizza, khoai tây|THNH PHÂN: Cà chua (70 %), dung, muōi lod (Nal","(621), chat dieu chinh do acid (260), chãt bão quan|HUÖNG DÂN sU DUNG: Dùng vÓi bánh pizza, khoai tây|THNH PHÂN: Cà chua (70 %), dung, muōi lod (Nal|Khu Công Nghip Vinh Lc, X Vinh Lc,|Sän xuât tai Vit Nam"
+ocr,0007,gray_resize,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0007,gray_resize,expiry_date,MISSING,,REFERENCE_ONLY,,,,
+ocr,0007,gray_resize,product_name,SUGGESTED,,SUGGESTED,,,"10 g|KHÖI LUONG TINH|THNH PHN: Cà chua (70 %), duông, muōi iod (NaCl|(621), chat dieu chinh do acid (260), chat bão quan|DT: (028) 37653389 - Fax: (028) 37653025","THNH PHN: Cà chua (70 %), duông, muōi iod (NaCl|(621), chat dieu chinh do acid (260), chat bão quan|Khu Công Nghip Vinh Lc, X Vinh Lc,|Sän xuât tai Vit Nam|Carbohydrat (Carbohydrate) 23,9 g"
+ocr,0007,clahe,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0007,clahe,expiry_date,MISSING,,REFERENCE_ONLY,,,,
+ocr,0007,adaptive_threshold,product_name,SUGGESTED,,SUGGESTED,,,"KHEI WON HH 10 g|(621). chat dleu chinh ao acid (260). chat bão quin|Sia xuat tqi Vigt Nam|DT: (028) 37653389 - Fax: (028) 37653025|Thông tin, cnh báo: Noudi dj Ung voi các Ihänh phán","KHEI WON HH 10 g|(621). chat dleu chinh ao acid (260). chat bão quin|Sia xuat tqi Vigt Nam|Thông tin, cnh báo: Noudi dj Ung voi các Ihänh phán|HUÖnG Dn sU DynG: Dng vi bnh piZza, khoai tay"
+ocr,0009,original,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0009,clahe,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0011,original,product_name,SUGGESTED,,SUGGESTED,,,"HÔP LÊ - KHÖI LUQNG TINH: 100 g|tōng hgp Allura red AC (INS 129), phm màu töng hop Brilliant blue FCF (INS|11,61 g|133). Huóng dn sú dung: S dung tryc tip. Huóng dn báo quån: Bo quán|4,05 mg","HÔP LÊ - KHÖI LUQNG TINH: 100 g|tōng hgp Allura red AC (INS 129), phm màu töng hop Brilliant blue FCF (INS|133). Huóng dn sú dung: S dung tryc tip. Huóng dn báo quån: Bo quán|Dja chi: Duòng An Luu Cum công nghip Cäm Thugng, phuòng Thành Dông,|rongvanghoanggia.com. Email: info@rongvanghoanggia.com. Showroom:"
+ocr,0011,gray_resize,product_name,SUGGESTED,,SUGGESTED,,,"HÔP LÊ -KHÖI LUONG TINH: 100 g|133). Huóng dn sú dyng: Sù dung tryc tip. Huóng dân báo quán: Bo quán|11,61 g|4,05 mg|60,68 g","133). Huóng dn sú dyng: Sù dung tryc tip. Huóng dân báo quán: Bo quán|Dja chi: Duòng An Luu Cum công nghip Cäm Thugng, phuòng Thành Dông,|209C Tu Tinh, P.Thành Dông, TP Hi Phòng (DT: 0968 558898) và 9 Bach|rongvanghoanggia.com. Email: info@rongvanghoanggia.com. Showroom:|Thành phån: Bôt du xanh (35%), duòng (duòng kính trång, duòng gluco), du"
+ocr,0011,gray_resize,package_size,MISSING,,AVAILABLE,100 g,100 g,,
+ocr,0011,clahe,product_name,SUGGESTED,,SUGGESTED,,,"HÔP LÊ -KHÖI LUQNG TINH: 100 g|11,61 g|133). Huróng dân súr dung: Sù dung truc tip. Huróng dân báo quán: Bo quán|60,68 g|20,91 g","HÔP LÊ -KHÖI LUQNG TINH: 100 g|133). Huróng dân súr dung: Sù dung truc tip. Huróng dân báo quán: Bo quán|tōng hop Allura red AC (INS 129), phâm màu töng hop Brilliant blue FCF (INS|thành phō Hi Phòng, Vit Nam. Din thoai: 0934 362658. Website:|noi khô ráo, thoáng mát, tránh ánh nng truc tip.Thông tin cnh báo: Không"
+ocr,0021,gray_resize,product_name,SUGGESTED,,SUGGESTED,,,18LL5E6|Servings per container / Só khäu phân: 5|Calories / Nng luong|Amount per serving / Thông so cho khãu phn|Serving size / Khäu phån,Servings per container / Só khäu phân: 5|Calories / Nng luong|Amount per serving / Thông so cho khãu phn|Serving size / Khäu phån|Muóc chám
+ocr,0021,adaptive_threshold,product_name,SUGGESTED,,SUGGESTED,,,212kc|Serving size / Khäu phän 34 g (2 muδng canh)|Servings per container / Só khäu phân: 5|Total Fat / Tong chät béo 17.5 g 31%|Calories / Nng lugng,Serving size / Khäu phän 34 g (2 muδng canh)|Servings per container / Só khäu phân: 5|Total Fat / Tong chät béo 17.5 g 31%|Calories / Nng lugng|Amount pe serving/ Thóng so cho kthu phn
+ocr,0023,original,product_name,SUGGESTED,,SUGGESTED,,,"Khöng s dung sn hm quá han hoãc bao bi không con|Báo qun noi khô mát và tránh ánh nng mt troi.|ISO 22000 : 2018|tao ngot tóng hop (950), chât chöng o|CÁCH DÙNG","Khöng s dung sn hm quá han hoãc bao bi không con|Báo qun noi khô mát và tránh ánh nng mt troi.|tao ngot tóng hop (950), chât chöng o|CÁCH DÙNG|Nên pha ché ngay sau khi mô"
+ocr,0023,gray_resize,product_name,SUGGESTED,,SUGGESTED,,,"San phm co cha: trng, gluten lúa m), dãu nành, c, tôm, cua.|Khoöng si dung sän phãm quá hn hoäc bao bi không cn|Gói rau: Rau sy (hành lá, du bp, cà rōt), già thit (|Bo qun ndi khô mát và tránh ánh nng mt tròi.|ISO 22000 : 2018","San phm co cha: trng, gluten lúa m), dãu nành, c, tôm, cua.|Khoöng si dung sän phãm quá hn hoäc bao bi không cn|Gói rau: Rau sy (hành lá, du bp, cà rōt), già thit (|Bo qun ndi khô mát và tránh ánh nng mt tròi.|tao ngot tóng hop (950), chät chöng"
+ocr,0023,clahe,product_name,SUGGESTED,,SUGGESTED,,,"Sán phm co cha: ring, gluen la m, dãu nành, c, tom,cua,|Khöng s dung sän phâm quà han hoãc bao bi không con|Báo qun noi khô mát và tránh ánh nng mät troi.|GI TR DINH DUÔNG TRUNG BINH CÓ TRONG 1 GÓI 85 g GM:|ISO 22000 : 2018","Sán phm co cha: ring, gluen la m, dãu nành, c, tom,cua,|Khöng s dung sän phâm quà han hoãc bao bi không con|Báo qun noi khô mát và tránh ánh nng mät troi.|GI TR DINH DUÔNG TRUNG BINH CÓ TRONG 1 GÓI 85 g GM:|tao ngot tóng hop (950), chät chóng"
+ocr,0026,original,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0026,original,expiry_date,MISSING,,RELATIVE_DURATION,,,,
+ocr,0026,gray_resize,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0026,gray_resize,expiry_date,MISSING,,RELATIVE_DURATION,,,,
+ocr,0026,clahe,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0026,clahe,expiry_date,MISSING,,RELATIVE_DURATION,,,,
+ocr,0026,adaptive_threshold,manufacture_date,MISSING,,REFERENCE_ONLY,,,,
+ocr,0026,adaptive_threshold,expiry_date,MISSING,,RELATIVE_DURATION,,,,
+ocr,0033,gray_resize,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0033,clahe,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0039,original,manufacturer,MISSING,,AVAILABLE,"Dongguan Silang Foods Co.,Ltd.","Dongguan Silang Foods Co.,Ltd.",,
+ocr,0039,gray_resize,manufacturer,MISSING,,AVAILABLE,"Dongguan Silang Foods Co.,Ltd.","Dongguan Silang Foods Co.,Ltd.",,
+ocr,0039,clahe,manufacturer,MISSING,,AVAILABLE,"Dongguan Silang Foods Co.,Ltd.","Dongguan Silang Foods Co.,Ltd.",,
+ocr,0039,adaptive_threshold,manufacturer,MISSING,,AVAILABLE,Dongguan Silang Foods Co.„Ltd.-,Dongguan Silang Foods Co.„Ltd.-,,
+ocr,0043,original,product_name,SUGGESTED,,SUGGESTED,,,"400-63f|Cain báo: an hâm này c ha du hng ha m, ha diu, hahnh han,|9 Ho Som6,Phing Ha Cuig Nam Qun  h|Cong ycphn intugmi-|Acsulfam kli tong hop (INS 950), chât n dinh: Nari carbonat (N 5),","Cain báo: an hâm này c ha du hng ha m, ha diu, hahnh han,|9 Ho Som6,Phing Ha Cuig Nam Qun  h|Cong ycphn intugmi-|Acsulfam kli tong hop (INS 950), chât n dinh: Nari carbonat (N 5),|Nbàsin ust: GANYUAN FOODS CO, LTD"
+ocr,0043,original,package_size,MISSING,,AVAILABLE,56 gam/ gói,56 gam/ gói,,
+ocr,0043,gray_resize,product_name,SUGGESTED,,SUGGESTED,,,"400-63f|HECH|Cän báo: an ham ay có cha dau phng a mi,hatdié, hnh hn,|93 Ho Som 6, PgHa CingNam, QunHC Th|Acsulfam kai tng hop(INS 950), chât n dinh: Natri cronat (Ns 50i),","HECH|Cän báo: an ham ay có cha dau phng a mi,hatdié, hnh hn,|93 Ho Som 6, PgHa CingNam, QunHC Th|Acsulfam kai tng hop(INS 950), chât n dinh: Natri cronat (Ns 50i),|Nà si xuát: GANYUAN FOODS CO, LITD"
+ocr,0043,gray_resize,package_size,MISSING,,AVAILABLE,56 gam/ gói,56 gam/ gói,,
+ocr,0048,original,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0048,original,expiry_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0048,gray_resize,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0048,gray_resize,expiry_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0048,clahe,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0048,clahe,expiry_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0048,adaptive_threshold,manufacture_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0048,adaptive_threshold,expiry_date,MISSING,,REVIEW_UNPARSED,,,,
+ocr,0051,original,product_name,SUGGESTED,,SUGGESTED,,,"500 G|Smilenuts|Hon ho|Thành phân: 40% Nho Vàng, 30% Nho Dó,|không n túi hút âm, hút oxy (nu có) trong","Smilenuts|Hon ho|Thành phân: 40% Nho Vàng, 30% Nho Dó,|không n túi hút âm, hút oxy (nu có) trong|Dia chi: Åp My Thanh, Xã Thanh My, Tinh"

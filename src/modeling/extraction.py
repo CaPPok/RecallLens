@@ -9,7 +9,8 @@ PATTERNS={'batch_number':LOT,'manufacture_date':r'(?:nsx|ngày\s*sản\s*xuất|
 ALL='|'.join('(?:'+p+')' for p in PATTERNS.values())
 MARK=re.compile(r'(?<!\w)(?P<label>'+ALL+r')(?!\w)\s*[:：#\-]?\s*',re.I)
 
-def extract(lines):
+def extract(lines,name_filter=None):
+    # name_filter (app path only, T2.06): extra test for unlabelled product-name suggestions; None keeps DSC behaviour.
     lines=[{'text':text(x)} if isinstance(x,str) else x for x in lines]
     found={k:[] for k in PATTERNS}
     for i,line in enumerate(lines):
@@ -43,7 +44,7 @@ def extract(lines):
             except (ValueError,TypeError,IndexError):height=0
             return (height,float(line.get('confidence') or 0))
         skip=re.compile(r'(?:thành phần|ingredients|dinh dưỡng|nutrition|bảo quản|storage|hướng dẫn|warning|www\.|https?://|địa chỉ|điện thoại|sản xuất tại)',re.I)
-        candidates=[l for l in lines if 4<=len(text(l.get('text')))<=90 and not MARK.search(text(l.get('text'))) and not skip.search(text(l.get('text'))) and re.search(r'[A-Za-zÀ-ỹ]',text(l.get('text')))]
+        candidates=[l for l in lines if 4<=len(text(l.get('text')))<=90 and not MARK.search(text(l.get('text'))) and not skip.search(text(l.get('text'))) and re.search(r'[A-Za-zÀ-ỹ]',text(l.get('text'))) and (name_filter is None or name_filter(text(l.get('text'))))]
         suggestions=list(dict.fromkeys(text(l.get('text')) for l in sorted(candidates,key=rank,reverse=True)))[:5]
         out['product_name']['suggestions']=suggestions
         # Unlabelled OCR line remains a suggested field; user must confirm.
@@ -97,9 +98,51 @@ def restore_label_marks(lines):
     return out
 
 
+# Label alone on its line (vertical or split print, KI-10): the value may sit on the next line, but OCR
+# line order is not guaranteed, so that line is offered as a candidate only and never fills `value`.
+ADJACENT_KEYS = ('batch_number', 'manufacture_date', 'expiry_date')
+
+
+def name_like(s):
+    """A product-name suggestion needs >= 3 letters and no more digits than letters (drops dates, times, symbols)."""
+    letters = len(re.findall(r'[A-Za-zÀ-ỹ]', s))
+    return letters >= 3 and letters >= len(re.findall(r'\d', s))
+
+
+def _adjacent_value(key, s):
+    """Normalised value if `s` alone is a valid value for `key` (same rules as `extract`), else ''."""
+    if key == 'batch_number':
+        return s if re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9./_-]{1,39}', s) and re.search(r'\d', s) else ''
+    norm, state, _ = classify_date(s)
+    return norm if state == 'AVAILABLE' else ''
+
+
+def add_adjacent_candidates(lines, fields):
+    """In place: a batch/date label with no value on its line -> REVIEW_UNPARSED, next line as candidate.
+    Only when `extract` found no value at all for that field (empty `raw`)."""
+    for i, line in enumerate(lines):
+        s = text(line.get('text'))
+        marks = list(MARK.finditer(s))
+        if not marks or s[marks[-1].end():].strip(' :;'):
+            continue
+        key = next(k for k, p in PATTERNS.items() if re.fullmatch(p, marks[-1]['label'], re.I))
+        f = fields[key]
+        if key not in ADJACENT_KEYS or f['raw']:
+            continue
+        f['state'], f['value'] = 'REVIEW_UNPARSED', ''
+        nxt = lines[i + 1] if i + 1 < len(lines) else {}
+        nv = text(nxt.get('text'))
+        norm = _adjacent_value(key, nv) if nv and not MARK.search(nv) else ''
+        if norm and all(c['value'] != norm for c in f['candidates']):
+            f['candidates'].append({'value': norm, 'confidence': nxt.get('confidence'), 'line_index': i + 1})
+    return fields
+
+
 def extract_app(lines):
-    """Extraction used by the web app: `extract` on lines with restored labels (KI-04)."""
-    return extract(restore_label_marks(lines))
+    """Extraction used by the web app: `extract` on lines with restored labels (KI-04), name suggestions
+    filtered by `name_like` and adjacent-line candidates (KI-10). `extract` itself is unchanged for DSC."""
+    restored = restore_label_marks(lines)
+    return add_adjacent_candidates(restored, extract(restored, name_filter=name_like))
 
 
 def to_query(fields,corrections=None,scope_verified=False):
