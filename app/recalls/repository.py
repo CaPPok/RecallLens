@@ -44,6 +44,30 @@ def dataset_version() -> str:
     return _format_version(DatasetState.current())
 
 
+def _group_q(group: str) -> Q:
+    """R5 visibility of one group. The single source of truth for every reader below.
+
+    clean, supplement: `is_active=True` only. review: every row except `rejected`,
+    including inactive ones, because review rows only ever lead to UNCERTAIN.
+    """
+    if group == RecallRecord.GROUP_REVIEW:
+        return Q(source_group=group) & ~Q(review_status=RecallRecord.REVIEW_REJECTED)
+    return Q(source_group=group, is_active=True)
+
+
+GROUPS = (RecallRecord.GROUP_CLEAN, RecallRecord.GROUP_REVIEW, RecallRecord.GROUP_SUPPLEMENT)
+
+
+def _visible_q() -> Q:
+    return _group_q(GROUPS[0]) | _group_q(GROUPS[1]) | _group_q(GROUPS[2])
+
+
+def _publish_cache(key, data: dict) -> None:
+    with _CACHE_LOCK:
+        _DATASET_CACHE['key'] = key
+        _DATASET_CACHE['data'] = data
+
+
 def _as_dicts(queryset) -> list[dict]:
     # values_list keeps the exact stored strings; no Django id leaves this function.
     return [dict(zip(CSV_COLUMNS, values)) for values in queryset.values_list(*CSV_COLUMNS)]
@@ -65,7 +89,9 @@ def load_recall_dataset() -> dict:
     - clean and supplement: active rows only. review: every row not rejected (R5),
       because review rows only ever lead to UNCERTAIN.
     - Cached in-process by `(snapshot_label, DatasetState.version)` and automatically
-      invalidated whenever `DatasetState.version` changes (T3.06).
+      invalidated whenever `DatasetState.version` changes (T3.06). The cache is only
+      filled after the outermost transaction commits, so a rolled-back version (whose
+      number may be reused by a later commit) is never served from cache.
     - An empty DB returns three empty lists; the engine raises DATASET_EMPTY.
     """
     state = DatasetState.current()
@@ -79,45 +105,27 @@ def load_recall_dataset() -> dict:
     with transaction.atomic():  # one consistent read of version and rows
         state = DatasetState.current()
         version = _format_version(state)
-        fresh = {
-            'clean': _as_dicts(records.filter(source_group=RecallRecord.GROUP_CLEAN, is_active=True)),
-            'review': _as_dicts(
-                records.filter(source_group=RecallRecord.GROUP_REVIEW)
-                .exclude(review_status=RecallRecord.REVIEW_REJECTED)
-            ),
-            'supplement': _as_dicts(records.filter(source_group=RecallRecord.GROUP_SUPPLEMENT, is_active=True)),
-            'version': version,
-        }
-        fresh_key = (state.snapshot_label, state.version) if state is not None else None
-
-    if fresh_key is not None:
-        with _CACHE_LOCK:
-            _DATASET_CACHE['key'] = fresh_key
-            _DATASET_CACHE['data'] = _clone_dataset(fresh)
+        fresh = {group: _as_dicts(records.filter(_group_q(group))) for group in GROUPS}
+        fresh['version'] = version
+        if state is not None:
+            # Runs right after our own atomic block when it is the outermost one, after the
+            # caller's commit otherwise, and never if that transaction rolls back.
+            key, snapshot = (state.snapshot_label, state.version), _clone_dataset(fresh)
+            transaction.on_commit(lambda: _publish_cache(key, snapshot))
     return fresh
 
 
 def _public_queryset():
-    """Records visible to public catalog and matching (mirrors R5 group visibility)."""
-    return (
-        RecallRecord.objects.exclude(review_status=RecallRecord.REVIEW_REJECTED)
-        .filter(Q(source_group=RecallRecord.GROUP_REVIEW) | Q(is_active=True))
-        .order_by('record_id')
-    )
+    """Records visible to the public catalog: exactly the rows `load_recall_dataset()` returns (R5)."""
+    return RecallRecord.objects.filter(_visible_q()).order_by('record_id')
 
 
 def get_dataset_state() -> dict:
     """Return current snapshot label, integer version, formatted tag, timestamp, and counts."""
     with transaction.atomic():
         state = DatasetState.current()
-        base = RecallRecord.objects
-        clean = base.filter(source_group=RecallRecord.GROUP_CLEAN, is_active=True).count()
-        review = (
-            base.filter(source_group=RecallRecord.GROUP_REVIEW)
-            .exclude(review_status=RecallRecord.REVIEW_REJECTED)
-            .count()
-        )
-        supplement = base.filter(source_group=RecallRecord.GROUP_SUPPLEMENT, is_active=True).count()
+        counts = {group: RecallRecord.objects.filter(_group_q(group)).count() for group in GROUPS}
+    clean, review, supplement = (counts[group] for group in GROUPS)
     return {
         'snapshot_label': state.snapshot_label if state else '',
         'version': state.version if state else 0,
