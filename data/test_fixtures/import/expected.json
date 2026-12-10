@@ -1,0 +1,266 @@
+{
+  "leading_zero": {
+    "files": {
+      "recall_batch_clean.csv": {
+        "read": 2,
+        "valid": 2,
+        "duplicate": 0,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      },
+      "recall_batch_review.csv": {
+        "read": 0,
+        "valid": 0,
+        "duplicate": 0,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      },
+      "recall_supplement.csv": {
+        "read": 0,
+        "valid": 0,
+        "duplicate": 0,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      }
+    },
+    "errors": []
+  },
+  "duplicates": {
+    "files": {
+      "recall_batch_clean.csv": {
+        "read": 5,
+        "valid": 1,
+        "duplicate": 4,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      },
+      "recall_batch_review.csv": {
+        "read": 1,
+        "valid": 0,
+        "duplicate": 1,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      },
+      "recall_supplement.csv": {
+        "read": 0,
+        "valid": 0,
+        "duplicate": 0,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      }
+    },
+    "errors": [
+      {
+        "file": "recall_batch_clean.csv",
+        "line": 3,
+        "record_id": "TEST-DUP-SAME",
+        "code": "duplicate"
+      },
+      {
+        "file": "recall_batch_clean.csv",
+        "line": 4,
+        "record_id": "TEST-DUP-CONFLICT",
+        "code": "duplicate"
+      },
+      {
+        "file": "recall_batch_clean.csv",
+        "line": 5,
+        "record_id": "TEST-DUP-CONFLICT",
+        "code": "duplicate"
+      },
+      {
+        "file": "recall_batch_clean.csv",
+        "line": 6,
+        "record_id": "TEST-DUP-CROSS",
+        "code": "duplicate"
+      },
+      {
+        "file": "recall_batch_review.csv",
+        "line": 2,
+        "record_id": "TEST-DUP-CROSS",
+        "code": "duplicate"
+      }
+    ]
+  },
+  "bad_rows": {
+    "files": {
+      "recall_batch_clean.csv": {
+        "read": 7,
+        "valid": 1,
+        "duplicate": 0,
+        "identity_error": 1,
+        "scope_error": 1,
+        "source_error": 1,
+        "batch_error": 1,
+        "date_error": 1,
+        "derived_error": 1
+      },
+      "recall_batch_review.csv": {
+        "read": 2,
+        "valid": 2,
+        "duplicate": 0,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      },
+      "recall_supplement.csv": {
+        "read": 3,
+        "valid": 2,
+        "duplicate": 0,
+        "identity_error": 0,
+        "scope_error": 1,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      }
+    },
+    "errors": [
+      {
+        "file": "recall_batch_clean.csv",
+        "line": 3,
+        "record_id": "TEST-BAD-DATE",
+        "code": "date_error"
+      },
+      {
+        "file": "recall_batch_clean.csv",
+        "line": 4,
+        "record_id": "TEST-BAD-BATCH",
+        "code": "batch_error"
+      },
+      {
+        "file": "recall_batch_clean.csv",
+        "line": 5,
+        "record_id": "TEST-BAD-SOURCE",
+        "code": "source_error"
+      },
+      {
+        "file": "recall_batch_clean.csv",
+        "line": 6,
+        "record_id": "TEST-BAD-IDENTITY",
+        "code": "identity_error"
+      },
+      {
+        "file": "recall_batch_clean.csv",
+        "line": 7,
+        "record_id": "TEST-BAD-SCOPE",
+        "code": "scope_error"
+      },
+      {
+        "file": "recall_batch_clean.csv",
+        "line": 8,
+        "record_id": "TEST-BAD-DERIVED",
+        "code": "derived_error"
+      },
+      {
+        "file": "recall_supplement.csv",
+        "line": 4,
+        "record_id": "TEST-SUPP-BAD-SCOPE",
+        "code": "scope_error"
+      }
+    ]
+  },
+  "same_name_diff_lot": {
+    "files": {
+      "recall_batch_clean.csv": {
+        "read": 2,
+        "valid": 2,
+        "duplicate": 0,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      },
+      "recall_batch_review.csv": {
+        "read": 0,
+        "valid": 0,
+        "duplicate": 0,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      },
+      "recall_supplement.csv": {
+        "read": 0,
+        "valid": 0,
+        "duplicate": 0,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      }
+    },
+    "errors": []
+  },
+  "o_vs_0": {
+    "files": {
+      "recall_batch_clean.csv": {
+        "read": 2,
+        "valid": 2,
+        "duplicate": 0,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      },
+      "recall_batch_review.csv": {
+        "read": 0,
+        "valid": 0,
+        "duplicate": 0,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      },
+      "recall_supplement.csv": {
+        "read": 0,
+        "valid": 0,
+        "duplicate": 0,
+        "identity_error": 0,
+        "scope_error": 0,
+        "source_error": 0,
+        "batch_error": 0,
+        "date_error": 0,
+        "derived_error": 0
+      }
+    },
+    "errors": []
+  }
+}

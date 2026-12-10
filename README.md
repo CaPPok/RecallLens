@@ -25,9 +25,10 @@ python -m pytest -q
 ```
 
 - Trang: `/` (quét ảnh, TV4), `/research/` (TV1), `/admin/` (quản trị dữ liệu).
+- Quản trị dữ liệu (`T3.05`): `migrate` tự tạo nhóm quyền `DataAdmin` (CRUD `Product`, `RecallNotice`, `RecallRecord`, quyền duyệt `recalls.approve_recallrecord`, chỉ xem `ImportRun` và `DatasetState`). Đổi sang nguồn DB thật bằng cách đặt `RECALLLENS_DATASET=db` trong `.env`.
 - Điện thoại qua LAN: thêm IP máy vào `DJANGO_ALLOWED_HOSTS` trong `.env`. Không mở `runserver` ra Internet.
 - Demo với `DJANGO_DEBUG=False`: `runserver` không tự phục vụ static, chạy `python app/manage.py runserver 0.0.0.0:8000 --insecure` (chỉ trong LAN).
-- Biến cấu hình: xem `.env.example`. Schema dữ liệu và quy tắc import: [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md).
+- Biến cấu hình: xem `.env.example`. Schema dữ liệu, import, Admin và read service: [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md). Hợp đồng tích hợp engine ↔ app: [docs/APP_INTEGRATION.md](docs/APP_INTEGRATION.md).
 
 ## 1. Giới thiệu
 

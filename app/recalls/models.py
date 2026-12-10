@@ -149,6 +149,9 @@ class RecallRecord(models.Model):
         verbose_name_plural = 'hồ sơ thu hồi'
         ordering = ['record_id']
         indexes = [models.Index(fields=['source_group', 'is_active'])]
+        permissions = [
+            ('approve_recallrecord', 'Có thể duyệt hồ sơ review đưa vào clean'),
+        ]
 
     def __str__(self):
         return f'{self.record_id} · {self.product_name}'
