@@ -4,7 +4,7 @@ Used only when RECALLLENS_ENGINE=mock; the UI must then show "DỮ LIỆU MÔ PH
 All data here is fake ("SẢN PHẨM MẪU …", "VB-MẪU-…"); every result has "mock": True.
 
 Deterministic behaviour (contract section 7):
-- `extract_images`: runs the real rule-based `extract` on fixed fake OCR lines
+- `extract_images`: runs the real rule-based `extract_app` (same as app_api) on fixed fake OCR lines
   (product "SẢN PHẨM MẪU A", lot "0725"); no OCR model is loaded.
 - `decide`: same steps as the real wrapper (to_query, flags only from
   `confirmations`, real RecallMatcher M2, review guard), but always matched
@@ -21,7 +21,7 @@ from PIL import Image
 from src.modeling.app_contract import (CONFIRMATION_KEYS, DATASET_COLUMNS, INPUT_SOURCES,
                                        MAX_IMAGES, EngineError, apply_review_guard,
                                        validate_dataset)
-from src.modeling.extraction import extract, to_query
+from src.modeling.extraction import extract_app, to_query
 from src.modeling.matching import RecallMatcher
 from src.utils.data_utils import name_key, text
 
@@ -101,7 +101,7 @@ def extract_images(images: list[Image.Image], variant: str = "original") -> dict
     if variant not in VARIANTS:
         raise ValueError(f"variant không hợp lệ: {variant!r}")
     lines = [dict(copy.deepcopy(line), image_index=0) for line in MOCK_OCR_LINES]
-    return {"ocr_lines": lines, "fields": extract(lines), "mock": True}
+    return {"ocr_lines": lines, "fields": extract_app(lines), "mock": True}
 
 
 _MATCHER = RecallMatcher(MOCK_DATASET["clean"], MOCK_DATASET["review"], MOCK_DATASET["supplement"])

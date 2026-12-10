@@ -228,6 +228,17 @@ Hình PNG, dpi 150. Không có schema, nên cột khóa không áp dụng.
 | `split.csv` | Split nhóm của toàn bộ 600 ảnh (141 development, 459 test), hash ảnh | 600 | `sample_id` |
 | `ocr_lines.jsonl` | Dòng OCR thô của 61 lượt đã chạy (16 ảnh development, 4 biến thể); 0 lỗi | 61 dòng JSON | `sample_id`, `variant` |
 
+### 2.6 `artifacts/metrics/extraction_app_v1/` (T2.06, 10/12/2026)
+
+- Cách tạo: `python -m src.evaluation.extraction_diff --out artifacts/metrics/extraction_app_v1`. Chỉ đọc `ocr_smoke_10/` và `ocr/` (không chạy lại OCR); script từ chối ghi vào thư mục DSC.
+- So `extraction.extract` (DSC, không đổi) với `extraction.extract_app` (đường app) trên 86 lượt OCR đã lưu. Đây là **so sánh hành vi**, không phải độ chính xác (dòng OCR chưa có nhãn đã kiểm). **Không** đưa lên trang Research như số liệu.
+- Kết quả: 82 dòng trường khác. 8 trường mới `AVAILABLE` đều là `package_size`/`manufacturer`; không trường số lô hay ngày nào. Nhãn ngày được nhận nhưng giá trị ra `REVIEW_UNPARSED`, `REFERENCE_ONLY` hoặc `RELATIVE_DURATION`; 23 danh sách gợi ý tên đổi.
+
+| Tệp | Nội dung | Số dòng | Khóa chính |
+| --- | --- | --- | --- |
+| `extraction_diff.csv` | Mỗi dòng là một trường có `state`/`value`/`candidates` (hoặc gợi ý tên) khác giữa hai hàm | 82 | `source`, `sample_id`, `variant`, `field` |
+| `summary.json` | Hai hàm so sánh, số lượt, đếm theo trường × chuyển trạng thái | 1 đối tượng | — |
+
 ---
 
 ## 3. `data/benchmark/`

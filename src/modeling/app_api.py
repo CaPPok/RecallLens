@@ -20,7 +20,7 @@ from PIL import Image
 from src.modeling.app_contract import (CONFIRMATION_KEYS, DATASET_GROUPS, INPUT_SOURCES,
                                        MAX_IMAGE_MB, MAX_IMAGES, EngineError,
                                        apply_review_guard, validate_dataset)
-from src.modeling.extraction import extract, to_query
+from src.modeling.extraction import extract_app, to_query
 from src.modeling.matching import RecallMatcher
 
 __all__ = ["EngineError", "extract_images", "decide", "VARIANTS", "MAX_IMAGE_PIXELS"]
@@ -78,7 +78,7 @@ def _check_images(images) -> list[Image.Image]:
 
 
 def extract_images(images: list[Image.Image], variant: str = "original") -> dict:
-    """OCR and rule-based field extraction.
+    """OCR and rule-based field extraction (labels matched ignoring diacritics, KI-04).
 
     Input: 1–4 PIL images of the same product, variant name (VARIANTS).
     Output: {"ocr_lines": [{"text", "confidence", "polygon", "image_index"}], "fields": {...}}
@@ -99,7 +99,7 @@ def extract_images(images: list[Image.Image], variant: str = "original") -> dict
             except Exception as exc:  # noqa: BLE001 - any OCR runtime failure is technical
                 raise EngineError("OCR_FAILED", f"ảnh {index + 1}: {type(exc).__name__}: {exc}") from exc
             lines.extend(dict(line, image_index=index) for line in found)
-    return {"ocr_lines": lines, "fields": extract(lines)}
+    return {"ocr_lines": lines, "fields": extract_app(lines)}
 
 
 # --------------------------------------------------------------------------- Matching

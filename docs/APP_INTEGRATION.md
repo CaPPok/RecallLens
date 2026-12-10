@@ -1,10 +1,9 @@
 # APP_INTEGRATION.md — Hợp đồng engine ↔ app
 
-**Phiên bản v0.4** · 10/12/2026 · Chủ tài liệu: Kim (TV2)
+**Phiên bản v0.3** · 09/12/2026 · Chủ tài liệu: Kim (TV2)
 
 - Căn cứ: văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC" (09/12/2026), thống nhất R1–R6, hai thay đổi wrapper và các yêu cầu bổ sung (mục 9).
 - Xác nhận cá nhân: Kim (TV2) ☑ (09/12/2026) · Tây (TV3) ☑ (09/12/2026, Tây đã xác nhận; Kim ghi vào tài liệu). Mỗi người tự tích sau khi đọc bản v0.2. Không merge module phụ thuộc hợp đồng trước khi cả hai ô được tích.
-- v0.4 (10/12/2026, KI-04, KI-09, KI-10) chỉ đổi hành vi trích xuất ở mục 3.2: nhãn so khớp sau khi bỏ dấu, gộp hộp OCR cùng hàng, nhãn đứng riêng ra `REVIEW_UNPARSED` kèm ứng viên dòng sau. Chữ ký, mã trạng thái, mã lý do, R1–R6 và dạng `candidates` không đổi. **Cần Kim (TV2) và Tiên (TV4) đọc lại.**
 - v0.3 (T2.03) chỉ bổ sung: chỗ đặt `EngineError` (mục 6) và mock, fixtures (mục 7). Chữ ký, mã trạng thái, mã lý do và R1–R6 không đổi so với v0.2.
 
 Tài liệu này chốt chữ ký ba hàm app dùng: `extract_images`, `decide` (engine, TV2) và `load_recall_dataset` (dữ liệu, TV3). Mọi chi tiết về code hiện có đã đối chiếu với code thật ở git `0f93bc0` (`src/` không đổi từ `0c73210`). Những điểm ghi "v0.2" là hành vi mới của wrapper, chưa có trong code (làm ở T2.03, T2.05).
@@ -75,6 +74,12 @@ Sáu khóa: `product_name`, `batch_number`, `manufacture_date`, `expiry_date`, `
 - `value` là `str`, rỗng nếu `state` khác `AVAILABLE`. Mã lô luôn là chuỗi, giữ số 0 đầu.
 - Ngày đã chuẩn hóa dạng `YYYY-MM-DD`.
 - `product_name` có thêm `suggestions`: tối đa 5 dòng OCR gợi ý, chỉ là gợi ý, người dùng phải xác nhận.
+- Ghi chú hành vi (T2.06, 10/12/2026). `extract_images` dùng `extraction.extract_app`; `extract` của DSC giữ nguyên. Chữ ký, mã trạng thái, mã lý do không đổi.
+  - Nhãn tiếng Việt khớp cả khi OCR mất hoặc đổi dấu ("Só lô", "So lo", "Ngay san xuat"; các chữ phải cách nhau). Giá trị giữ nguyên, không đổi ký tự nào. `ocr_lines` trả về vẫn là văn bản OCR gốc.
+  - Nhãn số lô, NSX, HSD đứng một mình trên dòng (giá trị ở dòng kế, như chữ in dọc) ra `REVIEW_UNPARSED`, `value` rỗng. Nếu dòng kế đọc được thì giá trị đó chỉ vào `candidates`, không tự điền: thứ tự dòng OCR không bảo đảm nên có thể là giá trị của nhãn khác. Trước T2.06 ca này ra `MISSING`.
+  - `suggestions` bỏ dòng có ít hơn 3 chữ cái, hoặc nhiều chữ số hơn chữ cái (ngày, giờ, ký hiệu như `27 10 26 B2 16:30`, `"SG"`).
+  - Gộp hộp cùng hàng (KI-09, 10/12/2026, Tây): OCR thật hay tách một dòng in thành nhiều hộp (`Só` · `lô:` · `51240017A1`). `extract_app` ghép các hộp liên tiếp cùng ảnh, hộp sau nằm bên phải và chồng theo chiều dọc ít nhất nửa hộp nhỏ hơn, trước khi tìm nhãn; dòng không có `polygon` không bị ghép. `ocr_lines` không đổi; `line_index` của ứng viên vẫn chỉ vào `ocr_lines` gốc (hộp chứa giá trị, không xác định được thì hộp cuối của hàng).
+  - App (TV4): với `AMBIGUOUS` và `REVIEW_UNPARSED`, trang xác minh hiện `candidates` thành nút gợi ý; với `REVIEW_UNPARSED`, dòng OCR của ứng viên không được tô như đã điền (`app/scanner/services.py`, `CANDIDATES_AS_SUGGESTIONS`).
 
 | `state` | Nghĩa |
 | --- | --- |
@@ -82,18 +87,10 @@ Sáu khóa: `product_name`, `batch_number`, `manufacture_date`, `expiry_date`, `
 | `AMBIGUOUS` | Nhiều giá trị hợp lệ khác nhau, hoặc trạng thái lẫn lộn |
 | `MISSING` | Không thấy nhãn trường |
 | `SUGGESTED` | Chỉ `product_name`: không có nhãn, có gợi ý |
-| `REVIEW_UNPARSED` | Thấy nhãn nhưng giá trị không đọc được, hoặc nhãn đứng riêng (v0.4) |
+| `REVIEW_UNPARSED` | Thấy nhãn nhưng giá trị không đọc được, hoặc nhãn đứng riêng (T2.06) |
 | `INVALID_DATE` | Ngày không tồn tại, hoặc NSX sau HSD |
 | `REFERENCE_ONLY` | Ngày dạng "xem trên bao bì" |
 | `RELATIVE_DURATION` | Hạn dạng "12 tháng kể từ NSX" |
-
-Ghi chú v0.4 (`src/modeling/extraction.py`):
-
-- **Nhãn bỏ dấu.** Nhãn được so trên chuỗi đã bỏ dấu tiếng Việt (giữ nguyên độ dài), nên `Só lô`, `So lo`, `Ma lo`, `Ngay san xuat`, `Han su dung` đều là nhãn. Giá trị luôn cắt từ chuỗi gốc (giữ dấu, giữ số 0 đầu).
-- **Gộp hộp cùng hàng.** OCR thật hay tách một dòng in thành nhiều hộp (`Só` · `lô:` · `51240017A1`). Các hộp liên tiếp cùng ảnh, hộp sau nằm bên phải và chồng theo chiều dọc ít nhất một nửa hộp nhỏ hơn được ghép thành một hàng trước khi tìm nhãn. `ocr_lines` không đổi; `line_index` của ứng viên là hộp chứa ký tự đầu của giá trị. Nếu giá trị cả hàng không hợp lệ, thử lại với phần thuộc hộp đầu tiên.
-- **Nhãn đứng riêng.** Nhãn số lô, NSX, HSD ở cuối hàng mà không có giá trị (chữ in dọc, KI-10) cho `state="REVIEW_UNPARSED"`, `value=""`. Nếu hàng kế tiếp cùng ảnh không chứa nhãn và đọc được giá trị hợp lệ, giá trị đó vào `candidates` (dạng cũ: `value`, `confidence`, `line_index`). Đây chỉ là gợi ý: thứ tự dòng OCR không được bảo đảm, nên engine không tự điền và `to_query` không dùng nó. Trước v0.4, trường hợp này là `MISSING`.
-- **Gợi ý tên.** Dòng đọc được thành ngày, dòng thuộc hàng có nhãn và dòng là ứng viên của số lô hoặc ngày không còn được gợi ý làm tên sản phẩm.
-- **App (TV4).** Với `AMBIGUOUS` và `REVIEW_UNPARSED`, trang xác minh hiện `candidates` thành nút gợi ý; với `REVIEW_UNPARSED`, dòng OCR của ứng viên không được tô như đã điền (`app/scanner/services.py`, `CANDIDATES_AS_SUGGESTIONS`).
 
 ## 4. `decide`
 
@@ -319,5 +316,4 @@ Import hai lần không nhân đôi; upsert theo `record_id`; mã lô giữ số
 | --- | --- | --- |
 | v0.1 | 09/12/2026 | Bản đầu, viết từ code tại `0c73210` (T2.02 + T3.01). |
 | v0.2 | 09/12/2026 | Theo văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC": R1–R6 đã thống nhất (mục 5); `decide` thêm `*, input_source`, cờ chỉ từ `confirmations`, chốt chặn review (mục 4.5); thêm `DATASET_INVALID`, `DATASET_LOAD_FAILED` (mục 6); yêu cầu import và Admin (mục 5.1); kế hoạch kiểm thử (mục 8); mục kiến trúc (mục 0). |
-| v0.4 | 10/12/2026 | Mục 3.2: nhãn bỏ dấu, gộp hộp cùng hàng, nhãn đứng riêng ra `REVIEW_UNPARSED` kèm ứng viên dòng sau, lọc gợi ý tên (KI-04, KI-09, KI-10). Không đổi chữ ký, mã trạng thái, mã lý do hay R1–R6; fixture mock không đổi. Test: `tests/modeling/test_extraction_labels.py`. |
 | v0.3 | 09/12/2026 | T2.03: `EngineError` và hằng số hợp đồng đặt chung ở `src/modeling/app_contract.py` (mục 6); mock engine và 9 fixture (mục 7). Không đổi chữ ký, mã trạng thái, mã lý do hay R1–R6. |

@@ -17,7 +17,7 @@ class FakeEngine:
     - Mặc định (``pages is None``): gọi nguyên hàm mock thật (dòng OCR cố định, trường "SẢN PHẨM MẪU A", lô 0725).
     - ``engine.lines = [...]``: dòng OCR của ảnh đầu; ``engine.pages = [[...], [...]]``: dòng theo từng ảnh.
     - ``engine.raises = EngineError(...)``: giả lập lỗi kỹ thuật.
-    Fields luôn do ``extract`` thật của src tính từ các dòng đó (giống mock).
+    Fields luôn do ``extract_app`` thật của src tính từ các dòng đó (giống mock và engine thật).
     """
 
     def __init__(self, original):
@@ -42,13 +42,13 @@ class FakeEngine:
             raise self.raises
         if self.pages is None:
             return self.original(images, variant)
-        from src.modeling.extraction import extract
+        from src.modeling.extraction import extract_app
 
         lines = []
         for i, _ in enumerate(images):
             page = self.pages[i] if i < len(self.pages) else []
             lines += [dict(line, image_index=i) for line in page]
-        return {"ocr_lines": lines, "fields": extract(lines), "mock": True}
+        return {"ocr_lines": lines, "fields": extract_app(lines), "mock": True}
 
 
 @pytest.fixture(autouse=True)

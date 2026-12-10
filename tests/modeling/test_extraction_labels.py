@@ -1,77 +1,106 @@
-"""Trích xuất theo nhãn: nhãn mất dấu (KI-09) và nhãn đứng riêng một dòng (KI-10, hợp đồng v0.4 mục 3.2)."""
+"""T2.06 / KI-04: nhãn trường bị OCR Latin làm mất dấu vẫn được nhận, giá trị giữ nguyên.
+
+Chỉ bỏ qua dấu tiếng Việt ở NHÃN; không so khớp mờ, không đổi O/0, I/1; `extract` (dùng cho báo cáo DSC)
+giữ hành vi cũ.
+"""
 
 import pytest
+from PIL import Image
 
-from src.modeling.extraction import extract, to_query
+from src.modeling import app_api
+from src.modeling.extraction import extract, extract_app, fold_diacritics, restore_label_marks
 
-
-@pytest.mark.parametrize("line", ["Số lô: 51240017A1", "Só lô: 51240017A1", "So lo: 51240017A1",
-                                  "SÔ LÔ 51240017A1", "Mã lô: 51240017A1", "Ma lo: 51240017A1"])
-def test_lot_label_matches_with_or_without_diacritics(line):
-    f = extract([line])["batch_number"]
-    assert (f["state"], f["value"]) == ("AVAILABLE", "51240017A1")
-
-
-def test_folding_keeps_values_from_original_text_and_leading_zeros():
-    out = extract(["Tên sản phẩm: Sữa Đặc Ông Thọ", "So lo: 0001"])
-    assert out["product_name"]["value"] == "Sữa Đặc Ông Thọ"
-    assert out["batch_number"]["value"] == "0001"
+# Dòng OCR thật quan sát được 10/12 (RapidOCR PP-OCRv5 Latin, ảnh nhãn tổng hợp Arial).
+OBSERVED = ["Nestlé NAN OPTIPRO PLUS 2", "Só lô: 51700017C2", "NSX: 09/06/2025", "HSD: 09/06/2027",
+            "Khói luęng tinh: 800g"]
 
 
-def test_words_starting_like_labels_are_not_labels():
-    assert extract(["Số lượng: 12"])["batch_number"]["state"] == "MISSING"
+def lines(*texts):
+    return [{"text": t, "confidence": 0.9, "polygon": []} for t in texts]
 
 
-def test_label_alone_gives_review_unparsed_with_next_line_candidate_never_a_value():
-    out = extract(["NSX", "27 10 26 B2 16:30", "HSD", "27 06 27", "Mã lô", "0725"])
-    for key, value, index in (("manufacture_date", "2026-10-27", 1), ("expiry_date", "2027-06-27", 3),
-                              ("batch_number", "0725", 5)):
-        f = out[key]
-        assert f["state"] == "REVIEW_UNPARSED" and f["value"] == ""
-        assert [(c["value"], c["line_index"]) for c in f["candidates"]] == [(value, index)]
-    q = to_query(out)  # chưa xác nhận: ứng viên dòng sau không bao giờ vào query
-    assert q["batch_number"] == q["manufacture_date"] == q["expiry_date"] == ""
+def test_fold_keeps_length_and_index():
+    for s in ["Số lô", "Đường Hà Nội", "Khói luęng tinh", "NSX: 09/06/2025"]:
+        assert len(fold_diacritics(s)) == len(s)
+    assert fold_diacritics("Số lô ĐƯỜNG") == "So lo DUONG"
 
 
-def test_label_alone_without_usable_next_line_has_no_candidates():
-    out = extract([{"text": "Số lô", "image_index": 0}, {"text": "0725", "image_index": 1},  # khác ảnh
-                   {"text": "HSD", "image_index": 1}, {"text": "LOT 0725", "image_index": 1}])  # dòng sau có nhãn
-    assert out["expiry_date"]["state"] == "REVIEW_UNPARSED" and out["expiry_date"]["candidates"] == []
-    assert extract(["Số lô", "xem trên nắp"])["batch_number"] == {
-        "value": "", "state": "REVIEW_UNPARSED", "raw": [], "candidates": [], "source": "OCR"}
+def test_observed_ocr_batch_label_is_recognised():
+    out = extract_app(lines(*OBSERVED))
+    assert out["batch_number"]["state"] == "AVAILABLE"
+    assert out["batch_number"]["value"] == "51700017C2"
+    assert out["manufacture_date"]["value"] == "2025-06-09"
+    assert out["expiry_date"]["value"] == "2027-06-09"
 
 
-def test_label_alone_does_not_override_a_labelled_value():
-    f = extract(["Số lô", "AAAA", "LOT: 0725"])["batch_number"]
-    assert (f["state"], f["value"]) == ("AVAILABLE", "0725")
+def test_extract_unchanged_for_dsc_reproducibility():
+    """`extract` cũ vẫn bỏ sót nhãn mất dấu: kết quả DSC không đổi."""
+    assert extract(lines(*OBSERVED))["batch_number"]["state"] == "MISSING"
 
 
-def test_date_lines_and_candidate_lines_are_not_name_suggestions():
-    out = extract(["MÌ HẢO HẢO", "NSX", "27 10 26 B2 16:30", "HSD", "27 06 27"])
-    assert out["product_name"]["suggestions"] == ["MÌ HẢO HẢO"]
+@pytest.mark.parametrize("label", ["So lo", "SO LO", "Só lô", "Sô lo", "So lo san xuat", "Ma lo", "Mã lô"])
+def test_batch_label_variants(label):
+    out = extract_app(lines(f"{label}: 0725"))
+    assert (out["batch_number"]["state"], out["batch_number"]["value"]) == ("AVAILABLE", "0725")
 
 
-def box(x0, y0, x1, y1, text, image_index=0):
-    return {"text": text, "confidence": .9, "image_index": image_index,
-            "polygon": [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]}
+@pytest.mark.parametrize("text,key,value", [
+    ("Ngay san xuat: 09/06/2025", "manufacture_date", "2025-06-09"),
+    ("Han su dung: 09/06/2027", "expiry_date", "2027-06-09"),
+    ("Hạn sứ dụng: 09/06/2027", "expiry_date", "2027-06-09"),
+    ("Ten san pham: Sữa bột ABC", "product_name", "Sữa bột ABC"),
+    ("Khoi luong tinh: 800g", "package_size", "800g"),
+    ("San xuat boi: Công ty Hà Nội", "manufacturer", "Công ty Hà Nội"),
+])
+def test_other_labels(text, key, value):
+    out = extract_app(lines(text))
+    assert (out[key]["state"], out[key]["value"]) == ("AVAILABLE", value)
 
 
-def test_boxes_split_on_one_printed_row_are_joined():
-    """OCR thật (RapidOCR) tách "Số lô: 51240017A1" thành ba hộp trên cùng một hàng."""
-    lines = [box(40, 30, 110, 80, "Só"), box(125, 32, 190, 78, "lô:"), box(205, 32, 520, 78, "51240017A1")]
-    f = extract(lines)["batch_number"]
-    assert (f["state"], f["value"], f["candidates"][0]["line_index"]) == ("AVAILABLE", "51240017A1", 2)
+@pytest.mark.parametrize("value", ["O725", "0725", "I0725", "10725", "0001"])
+def test_value_characters_never_changed(value):
+    """Quy tắc 3 và 4: không đổi O/0, I/1, giữ số 0 đầu; giá trị là chuỗi."""
+    out = extract_app(lines(f"So lo: {value}"))
+    assert out["batch_number"]["raw"] == [value]
+    if out["batch_number"]["state"] == "AVAILABLE":
+        assert out["batch_number"]["value"] == value
 
 
-def test_value_falls_back_to_its_first_box_when_row_has_unrelated_text():
-    lines = [box(0, 0, 120, 40, "LOT:"), box(130, 0, 330, 40, "0725A"), box(600, 2, 900, 38, "Made in Vietnam")]
-    assert extract(lines)["batch_number"]["value"] == "0725A"
+@pytest.mark.parametrize("text", ["Số lượng: 12", "So luong 12 goi", "Solo 2024", "Hà Nội, Việt Nam", "Lô hàng A1"])
+def test_non_labels_untouched(text):
+    assert restore_label_marks(lines(text))[0]["text"] == text
+    assert extract_app(lines(text))["batch_number"]["state"] == "MISSING"
 
 
-def test_stacked_rows_and_other_images_are_not_joined():
-    lines = [box(40, 30, 140, 80, "HSD"), box(40, 120, 120, 170, "27"), box(140, 120, 260, 170, "06 27")]
-    f = extract(lines)["expiry_date"]
-    assert (f["state"], f["value"]) == ("REVIEW_UNPARSED", "")
-    assert [(c["value"], c["line_index"]) for c in f["candidates"]] == [("2027-06-27", 1)]
-    other = [box(0, 0, 120, 40, "LOT:"), box(130, 0, 330, 40, "0725A", image_index=1)]
-    assert extract(other)["batch_number"]["value"] == ""
+def test_restore_does_not_mutate_input_and_keeps_other_keys():
+    src = lines("Só lô: 0725")
+    src[0]["image_index"] = 1
+    out = restore_label_marks(src)
+    assert src[0]["text"] == "Só lô: 0725"
+    assert out[0] == {"text": "Số lô: 0725", "confidence": 0.9, "polygon": [], "image_index": 1}
+    assert restore_label_marks(["So lo 0725"]) == [{"text": "Số lô 0725"}]
+
+
+def test_correct_labels_give_same_fields_as_extract():
+    good = lines("Tên sản phẩm: Sữa A", "Số lô: 0725", "NSX: 01/01/2025", "HSD: 01/01/2027",
+                 "Khối lượng tịnh: 400g", "Nhà sản xuất: Công ty B")
+    assert extract_app(good) == extract(good)
+
+
+def test_extract_images_uses_restored_labels_but_returns_raw_ocr(fresh_engine_lines):
+    out = app_api.extract_images([Image.new("RGB", (40, 30))])
+    assert [l["text"] for l in out["ocr_lines"]] == OBSERVED  # văn bản OCR gốc cho người dùng xem
+    assert out["fields"]["batch_number"]["value"] == "51700017C2"
+
+
+@pytest.fixture
+def fresh_engine_lines(monkeypatch):
+    class Engine:
+        def recognize(self, arr):
+            return lines(*OBSERVED)
+
+    monkeypatch.setattr(app_api, "_ENGINE", None)
+    monkeypatch.setattr(app_api, "_create_engine", Engine)
+    app_api.reset_caches()
+    yield
+    app_api.reset_caches()
