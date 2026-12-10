@@ -9,7 +9,6 @@ from scanner_mock_data import A_ID, A_LOT, A_NAME, stored_review
 
 from scanner import engine_client, services
 from scanner import messages as M
-from src.modeling.app_contract import EngineError
 
 TICKS = {"confirm_product_name": "on", "confirm_batch_number": "on", "confirm_scope": "on"}
 MANUAL = {"product_name": A_NAME, "batch_number": A_LOT, **TICKS}
@@ -49,35 +48,64 @@ def test_manual_lookup_keeps_lot_as_string_with_leading_zeros(client):
     assert 'data-status="MATCHED"' in client.get(resp["Location"]).content.decode()
 
 
-def test_home_has_three_steps_and_stats_from_dataset(client):
+@pytest.mark.usefixtures("catalog_db")
+def test_home_has_three_steps_and_stats_from_read_service(client):
+    from recalls.repository import get_dataset_state
+
     html = client.get(reverse("scanner:home")).content.decode()
     for step in ("1. Mặt trước", "2. Số lô, NSX, HSD", "3. Giữ máy thẳng, đủ sáng"):
         assert step in html
-    ds = engine_client.load_dataset()
-    assert f"<dd>{len(ds['clean']) + len(ds['review'])}</dd>" in html  # số dòng lấy từ dataset, không hardcode
-    assert f"<dd>{M.format_date(M.data_label(ds['version']))}</dd>" in html  # snapshot / phiên bản thật
-    assert "CƠ QUAN MẪU" in html  # nguồn công bố
+    state = get_dataset_state()
+    counts = state["counts"]
+    assert f"<dd>{counts['clean'] + counts['review']}</dd>" in html  # số dòng từ DB, không hardcode
+    assert f"<dd>{M.format_date(state['snapshot_label'])}</dd>" in html  # snapshot thật
+    assert "Cục An toàn thực phẩm" in html  # nguồn công bố
 
 
-def test_catalog_reads_through_engine_client_and_lists_mock_records(client, monkeypatch):
-    calls = []
-    real = engine_client.load_dataset
-    monkeypatch.setattr(engine_client, "load_dataset", lambda: calls.append(1) or real())
+@pytest.mark.usefixtures("catalog_db")
+def test_catalog_uses_read_service_not_engine_dataset(client, monkeypatch):
+    """Danh mục đọc list_records/get_record/get_dataset_state, không đi qua engine_client.load_dataset."""
+    import recalls.repository as repo
+
+    def not_allowed():
+        raise AssertionError("danh mục không được đọc qua engine_client.load_dataset")
+
+    monkeypatch.setattr(engine_client, "load_dataset", not_allowed)
+    used = []
+    for name in ("list_records", "get_record", "get_dataset_state"):
+        real = getattr(repo, name)
+        monkeypatch.setattr(repo, name, lambda *a, _r=real, _n=name, **k: used.append(_n) or _r(*a, **k))
     services.reset_caches()
-    html = client.get(reverse("scanner:recall_list")).content.decode()
-    assert calls and A_ID in html
-    detail = client.get(reverse("scanner:recall_detail", args=[A_ID])).content.decode()
-    assert A_NAME in detail and "Mở văn bản nguồn" in detail
+    rec_id = client.get(reverse("scanner:recall_list")).content.decode().split('data-record="')[1].split('"')[0]
+    assert client.get(reverse("scanner:recall_detail", args=[rec_id])).status_code == 200
+    assert {"list_records", "get_record", "get_dataset_state"} <= set(used)
+
+
+@pytest.mark.usefixtures("catalog_db")
+def test_catalog_detail_does_not_expose_django_pk(client):
+    from recalls.models import RecallRecord
+
+    pk = RecallRecord.objects.order_by("pk").first().pk
+    assert client.get(reverse("scanner:recall_detail", args=[str(pk)])).status_code == 404
+
+
+def test_catalog_with_empty_database_is_dataset_empty_error_not_empty_list(client):
+    for url in (reverse("scanner:recall_list"), reverse("scanner:recall_detail", args=["VN-X"])):
+        resp = client.get(url)
+        html = resp.content.decode()
+        assert resp.status_code == 503 and 'data-status="ERROR"' in html and "DATASET_EMPTY" in html
+    assert 'data-status="ERROR"' in client.get(reverse("scanner:home")).content.decode()
 
 
 @pytest.mark.parametrize("url_name,args", [("scanner:home", []), ("scanner:recall_list", []),
-                                           ("scanner:recall_detail", [A_ID])])
-def test_dataset_error_shows_error_card_not_a_decision(client, monkeypatch, url_name, args):
-    def boom():
-        raise EngineError("DATASET_LOAD_FAILED", "đọc dữ liệu lỗi")
+                                           ("scanner:recall_detail", ["VN-X"])])
+def test_read_service_exception_is_dataset_load_failed(client, monkeypatch, url_name, args):
+    import recalls.repository as repo
 
-    services.reset_caches()
-    monkeypatch.setattr(engine_client, "load_dataset", boom)
+    def boom(*a, **k):
+        raise RuntimeError("database is locked")
+
+    monkeypatch.setattr(repo, "get_dataset_state", boom)
     resp = client.get(reverse(url_name, args=args))
     html = resp.content.decode()
     assert 'data-status="ERROR"' in html and "DATASET_LOAD_FAILED" in html

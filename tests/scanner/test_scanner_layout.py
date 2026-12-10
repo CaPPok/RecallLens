@@ -9,6 +9,9 @@ from django.urls import reverse
 from scanner import messages as P
 from scanner import services
 
+# Trang chủ và danh mục đọc DB qua read service: nhập snapshot thật vào DB test.
+pytestmark = pytest.mark.usefixtures("catalog_db")
+
 
 @pytest.fixture
 def review_id(client):

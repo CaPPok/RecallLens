@@ -11,6 +11,7 @@ KHÔNG import ``src``. Mọi lời gọi engine/dữ liệu đi qua ``engine_cli
 
 from __future__ import annotations
 
+import logging
 import re
 import shutil
 import time
@@ -25,6 +26,9 @@ from PIL import Image, ImageOps
 
 from . import engine_client
 from . import messages as P
+from .engine_client import EngineError
+
+log = logging.getLogger(__name__)
 
 FIELDS = ("product_name", "batch_number", "manufacture_date", "expiry_date", "package_size", "manufacturer")
 # Cột hồ sơ bổ sung vào evidence (decision chỉ trả 16 cột hợp đồng).
@@ -399,24 +403,72 @@ def ocr_line_options(scan: Scan) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- Danh mục thu hồi (đọc)
-# TODO(T3.06): chuyển sang read service của Tây (list_records/get_record) khi có; hiện đọc qua
-# engine_client.load_dataset() (RECALLLENS_DATASET=csv|db), không đọc CSV trực tiếp.
+# Nguồn: read service của TV3 (``recalls.repository``: list_records, get_record, get_dataset_state), không đọc
+# CSV hay ORM trực tiếp. Danh mục luôn đọc DB (đã ``import_recalls``), độc lập với ``RECALLLENS_ENGINE``.
+# ``list_records`` chỉ lọc một giá trị và so ``icontains`` (SQLite không gập hoa/thường có dấu), nên app nạp
+# toàn bộ dòng rút gọn một lần theo version rồi tìm/lọc nhiều giá trị trong bộ nhớ.
 
 GROUPS = ("clean", "review", "supplement")
-_catalog: tuple[str, list[dict]] | None = None
+LIST_PAGE_SIZE = 100  # trần page_size của list_records
+_catalog: tuple[str, list[dict]] | None = None  # (version_tag, dòng rút gọn)
 
 
 def _fold(value: str) -> str:
     return unicodedata.normalize("NFC", value or "").casefold()
 
 
+def _repository():
+    from recalls import repository  # nạp lười: chỉ cần khi mở trang danh mục/trang chủ
+
+    return repository
+
+
+def _read(call):
+    """Chạy một lệnh đọc DB; mọi exception thành ``EngineError("DATASET_LOAD_FAILED")`` (không bao giờ thành kết quả)."""
+    try:
+        return call(_repository())
+    except EngineError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        log.exception("Đọc danh mục thu hồi thất bại")
+        raise EngineError("DATASET_LOAD_FAILED", f"{type(exc).__name__}: {exc}") from exc
+
+
+def catalog_state() -> dict:
+    """``get_dataset_state()``: ``snapshot_label``, ``version_tag``, ``counts``. DB rỗng là ``DATASET_EMPTY``."""
+    state = _read(lambda repo: repo.get_dataset_state())
+    if not state["counts"]["total"]:
+        raise EngineError("DATASET_EMPTY", "Kho hồ sơ thu hồi đang trống. Chạy: python app/manage.py import_recalls")
+    return state
+
+
+def catalog_snapshot() -> str:
+    """Nhãn snapshot của danh mục (ví dụ ``2026-12-06``), lấy từ DB chứ không từ engine."""
+    state = catalog_state()
+    return P.data_label(state["snapshot_label"] or state["version_tag"])
+
+
 def recall_records() -> list[dict]:
-    """Mọi dòng hồ sơ (3 nhóm), thêm khóa ``group``. Mã lô giữ nguyên chuỗi gốc."""
+    """Mọi dòng hồ sơ hiển thị được (3 nhóm, theo R5 của read service), thêm khóa ``group``.
+
+    Chỉ có các cột của ``LIST_FIELDS``. Mã lô giữ nguyên chuỗi gốc. Cache theo ``version_tag`` nên sửa dữ liệu
+    (version tăng) tự làm mới.
+    """
     global _catalog
-    ds = engine_client.load_dataset()
-    version = str(ds.get("version", ""))
-    if _catalog is None or _catalog[0] != version:
-        _catalog = (version, [dict(r, group=g) for g in GROUPS for r in ds[g]])
+    tag = catalog_state()["version_tag"]
+    if _catalog is None or _catalog[0] != tag:
+        rows: list[dict] = []
+        page = 1
+        while True:
+            chunk = _read(lambda repo, n=page: repo.list_records(page=n, page_size=LIST_PAGE_SIZE))
+            for item in chunk["items"]:
+                item = dict(item, group=item["source_group"])
+                item.pop("id", None)  # khóa chính Django không ra khỏi lớp đọc
+                rows.append(item)
+            if not chunk["has_next"]:
+                break
+            page += 1
+        _catalog = (tag, rows)
     return _catalog[1]
 
 
@@ -426,7 +478,17 @@ def reset_caches() -> None:
 
 
 def find_recall(record_id: str) -> dict | None:
-    return next((r for r in recall_records() if r.get("record_id") == record_id), None)
+    """Một hồ sơ đầy đủ theo ``record_id``. ``get_record`` coi chuỗi toàn số là khóa chính; không cho tra theo đó."""
+    record_id = (record_id or "").strip()
+    if not record_id or record_id.isdigit():
+        return None
+    catalog_state()  # DB rỗng/lỗi là EngineError, không phải 404
+    record = _read(lambda repo: repo.get_record(record_id))
+    if record is None:
+        return None
+    record = dict(record, group=record["source_group"])
+    record.pop("id", None)
+    return record
 
 
 def search_recalls(query: str = "", groups=(), scopes=(), authorities=()) -> list[dict]:
@@ -448,11 +510,12 @@ def search_recalls(query: str = "", groups=(), scopes=(), authorities=()) -> lis
 
 
 def related_recalls(record: dict) -> dict[str, list[dict]]:
-    rid, pkey, bkey = record.get("record_id"), record.get("product_key"), record.get("batch_key")
+    """Hồ sơ khác cùng tên (so gập hoa/thường) hoặc cùng mã lô (so đúng chuỗi, không đổi O/0, I/1)."""
+    rid, name, batch = record.get("record_id"), _fold(record.get("product_name", "")), record.get("batch_number", "")
     others = [r for r in recall_records() if r.get("record_id") != rid]
     return {
-        "same_name": [r for r in others if pkey and r.get("product_key") == pkey],
-        "same_batch": [r for r in others if bkey and r.get("batch_key") == bkey],
+        "same_name": [r for r in others if name and _fold(r.get("product_name", "")) == name],
+        "same_batch": [r for r in others if batch and r.get("batch_number") == batch],
     }
 
 
@@ -466,21 +529,21 @@ def recall_facets() -> dict[str, list[str]]:
 
 def recall_stats() -> dict:
     rows = recall_records()
-    by_group = {g: [r for r in rows if r["group"] == g] for g in GROUPS}
-    supp_scope = [r.get("recall_scope") for r in by_group["supplement"]]
+    state = catalog_state()
+    counts = state["counts"]
+    supp_scope = [r.get("recall_scope") for r in rows if r["group"] == "supplement"]
     authorities: dict[str, int] = {}
     for r in rows:
         a = r.get("issuing_authority") or "Không nêu"
         authorities[a] = authorities.get(a, 0) + 1
-    version = _catalog[0] if _catalog else ""
     return {
-        "batch_rows": len(by_group["clean"]) + len(by_group["review"]),
-        "clean_rows": len(by_group["clean"]),
-        "review_rows": len(by_group["review"]),
+        "batch_rows": counts["clean"] + counts["review"],
+        "clean_rows": counts["clean"],
+        "review_rows": counts["review"],
         "all_batches_rows": supp_scope.count("ALL_BATCHES"),
         "conditional_rows": supp_scope.count("CONDITIONAL"),
         "notices": len({r.get("recall_id") for r in rows} - {""}),
-        "snapshot": P.data_label(version),
-        "version": version,
+        "snapshot": P.data_label(state["snapshot_label"] or state["version_tag"]),
+        "version": state["version_tag"],
         "authorities": sorted(authorities.items(), key=lambda kv: (-kv[1], kv[0])),
     }

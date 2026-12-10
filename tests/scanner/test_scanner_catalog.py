@@ -1,4 +1,4 @@
-"""B1–B2: trang chủ và danh mục thu hồi (đọc từ data/processed qua services)."""
+"""Trang chủ và danh mục thu hồi: đọc snapshot thật qua read service của TV3 (T3.06, DB)."""
 
 import csv
 import re
@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 from django.urls import reverse
 
-# Danh mục đọc qua engine_client.load_dataset; fixture real_dataset nạp snapshot thật (data/processed).
-pytestmark = pytest.mark.usefixtures("real_dataset")
+# Danh mục đọc qua recalls.repository (list_records/get_record/get_dataset_state); catalog_db nhập snapshot thật vào DB test.
+pytestmark = pytest.mark.usefixtures("catalog_db")
 
 PROCESSED = Path(__file__).resolve().parents[2] / "data" / "processed"
 DATA_FILES = {"clean": "recall_batch_clean.csv", "review": "recall_batch_review.csv", "supplement": "recall_supplement.csv"}

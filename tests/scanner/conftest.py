@@ -4,9 +4,12 @@
 ``MOCK_DATASET`` (hợp đồng mục 7). Ảnh tạm của test nằm ở thư mục tạm của pytest, không chạm ``tmp/uploads``.
 """
 
+import io
+
 import pytest
 
 from scanner import engine_client, services
+
 
 class FakeEngine:
     """Thay ``app_api_mock.extract_images``: đếm số lần gọi, cho điều khiển dòng OCR theo từng ảnh.
@@ -80,3 +83,13 @@ def real_dataset(monkeypatch):
     monkeypatch.setattr(engine_client, "dataset_version", lambda: ds["version"])
     services.reset_caches()
     return ds
+
+
+@pytest.fixture
+def catalog_db(db):
+    """Snapshot thật (data/processed) nhập vào DB test bằng ``import_recalls``: nguồn của danh mục và trang chủ (T3.06)."""
+    from django.core.management import call_command
+
+    call_command("import_recalls", "--data-dir", str(services.settings.REPO_ROOT / "data" / "processed"),
+                 stdout=io.StringIO())
+    services.reset_caches()
