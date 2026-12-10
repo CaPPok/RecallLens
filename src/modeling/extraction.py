@@ -1,5 +1,6 @@
 """Independent rule-based extraction from OCR lines; no lookup-derived field values."""
 import re
+import unicodedata
 from src.utils.data_utils import name_key, text
 from src.preprocessing.vifoodlabel_preprocessing import classify_date
 
@@ -50,6 +51,56 @@ def extract(lines):
     if out['manufacture_date']['value'] and out['expiry_date']['value'] and out['manufacture_date']['value']>out['expiry_date']['value']:
         for k in ('manufacture_date','expiry_date'):out[k]['state']='INVALID_DATE';out[k]['value']=''
     return out
+
+# --- App path only (T2.06, KI-04). `extract` above is unchanged so DSC results stay reproducible.
+# The Latin OCR model drops or swaps Vietnamese diacritics on labels ("Số lô" -> "Só lô", "So lo").
+# Labels are matched ignoring diacritics only (words separated by whitespace, so 'Solo' is not 'Số lô'): no fuzzy matching, no O/0 or I/1 swaps, values untouched.
+FOLDED_LABELS = (
+    (r'so\s+lo(?:\s+san\s+xuat)?|ma\s+lo', 'Số lô'),
+    (r'ngay\s+san\s+xuat', 'Ngày sản xuất'),
+    (r'han\s+su\s+dung', 'Hạn sử dụng'),
+    (r'ten\s+(?:san\s+pham|thuc\s+pham)', 'Tên sản phẩm'),
+    (r'khoi\s+luong\s+tinh', 'Khối lượng tịnh'),
+    (r'nha\s+san\s+xuat|san\s+xuat\s+boi', 'Nhà sản xuất'),
+)
+FOLD_MARK = re.compile(r'(?<!\w)(?:' + '|'.join(f'(?P<l{i}>{p})' for i, (p, _) in enumerate(FOLDED_LABELS))
+                       + r')(?!\w)', re.I)
+
+
+def _fold_char(c):
+    if c in 'đĐ':
+        return 'd' if c == 'đ' else 'D'
+    return unicodedata.normalize('NFD', c)[0]
+
+
+def fold_diacritics(s):
+    """Remove Vietnamese diacritics one character at a time, so indices match the input string."""
+    return ''.join(_fold_char(c) for c in s)
+
+
+def restore_label_marks(lines):
+    """OCR lines (dict or str) -> new list of dicts whose diacritic-damaged field labels are rewritten
+    to the canonical Vietnamese label. Text outside the label span (the value) is copied unchanged."""
+    out = []
+    for x in lines:
+        line = {'text': text(x)} if isinstance(x, str) else dict(x)
+        s = text(line.get('text'))
+        folded = fold_diacritics(s)
+        parts, pos = [], 0
+        for m in FOLD_MARK.finditer(folded):
+            canonical = FOLDED_LABELS[int(m.lastgroup[1:])][1]
+            parts += [s[pos:m.start()], canonical]
+            pos = m.end()
+        if parts:
+            line['text'] = ''.join(parts) + s[pos:]
+        out.append(line)
+    return out
+
+
+def extract_app(lines):
+    """Extraction used by the web app: `extract` on lines with restored labels (KI-04)."""
+    return extract(restore_label_marks(lines))
+
 
 def to_query(fields,corrections=None,scope_verified=False):
     """Corrections are user-supplied, never credited to OCR. Scope verified after reading notice."""
