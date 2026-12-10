@@ -135,7 +135,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 - Nghiệm thu: lệnh sau in `[]`:
   `python -c "import pathlib as p;t=open('artifacts/README.md',encoding='utf-8').read();print([f.name for d in ('artifacts/figures','artifacts/metrics') for f in p.Path(d).glob('*') if f.is_file() and f.name not in t])"`
 
-### [~] T3.03 · Schema dữ liệu, models, import dry-run — Tây · Hạn 09/12 12:00
+### [x] T3.03 · Schema dữ liệu, models, import dry-run — Tây · Hạn 09/12 12:00
 - Phụ thuộc: T3.02. Đọc trước: `data/processed/*.csv` (header và vài dòng), `docs/APP_INTEGRATION.md` v0.2 (mục 5, 5.1, 8.3).
 - Việc:
   1. Đọc header ba tệp `recall_batch_clean.csv`, `recall_batch_review.csv`, `recall_supplement.csv` (đọc `dtype=str`). Ghi `docs/DATA_SCHEMA.md`: tên cột, ý nghĩa, ví dụ không chứa dữ liệu cá nhân, cột nào là định danh nguồn ổn định. Không xác định được định danh ổn định thì DỪNG và hỏi; không tự tạo khóa từ tên + mã lô.
@@ -204,7 +204,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 
 ## 10/12 (Thứ Năm)
 
-### [ ] T3.05 · Django Admin và phân quyền — Tây · Hạn 10/12 10:00
+### [~] T3.05 · Django Admin và phân quyền — Tây · Hạn 10/12 10:00
 - Phụ thuộc: T3.04. Đọc trước: `docs/DATA_SCHEMA.md`.
 - Việc:
   1. Đăng ký `Product`, `RecallNotice`, `RecallRecord`, `ImportRun` trong `app/recalls/admin.py`. `RecallRecord`: `list_display`, `list_filter` (`source_group`, `review_status`, `is_active`, `recall_scope`), `search_fields` (tên sản phẩm, mã lô, số văn bản). `ImportRun` chỉ đọc.
@@ -213,7 +213,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
   4. Không đặt mật khẩu mặc định trong repo. README ghi: tạo admin bằng `python app/manage.py createsuperuser`.
 - Nghiệm thu: `python -m pytest tests/recalls tests/accounts -q` (TC08: khách vào `/admin/` bị chuyển tới đăng nhập, khách vẫn vào được `/` và `/lookup/`; sửa hồ sơ làm tăng `version`).
 
-### [ ] T3.06 · Read service và adapter DB kèm version — Tây · Hạn 10/12 12:00
+### [~] T3.06 · Read service và adapter DB kèm version — Tây · Hạn 10/12 12:00
 - Phụ thuộc: T3.04, T3.05.
 - Việc: trong `app/recalls/repository.py` thêm `list_records(filters, page)` (lọc theo tên, mã lô, nguồn), `get_record(id)`, `get_dataset_state()`; `load_recall_dataset()` trả `version` dạng `<snapshot_label>#<DatasetState.version>` (R6, `DatasetState.version` là số nguyên); cache kết quả theo `DatasetState.version` và vô hiệu khi version đổi. Dữ liệu trả ra vẫn đúng hợp đồng v0.2 mục 5 (62 khóa, `str`, `""`).
 - Nghiệm thu: test cho thấy sửa một hồ sơ trong Admin thì lần gọi `load_recall_dataset()` kế tiếp trả `version` mới và dữ liệu mới; `python -m pytest tests/recalls -q` pass.
@@ -288,6 +288,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 | T3.04 | 09/12 | `import_recalls --backup` rồi `import_recalls`; `python -m pytest tests/recalls -q` | Lần 1: tạo 286, version 0 → 1; lần 2: không đổi 286, version giữ 1; `load_recall_dataset()` → 227/11/48, `2026-12-06#1`, 62 khóa `str`, 170/7 mã lô bắt đầu bằng `0`. 24 test TV3 pass (TC07, hợp đồng 8.3: idempotent, `0001`, validation theo nhóm/scope, trùng, rollback, version). Chờ fixture T1.03 để đối chiếu `expected.json` | 9902bb1 (chưa commit) |
 | T3.02–T3.04 | 09/12 | `pip install -r requirements.txt` (venv Python 3.12.8); `python -m pytest -q` | `pip check` không lỗi; 68 passed (44 test cũ + 24 test TV3), thoát 0 | 9902bb1 (chưa commit) |
 | T3.02–T3.04 | 09/12 19:30 | Tạo `.venv` mới bằng Python 3.14.10 (`uv`); `pip check`; `pytest -q`; `manage.py check`; `makemigrations --check`; `import_recalls --dry-run`; `scripts/smoke_env.py` | `pip check` không lỗi; **69 passed** (44 cũ + 25 TV3); `import_recalls --dry-run` 227/11/48, 0 lỗi; `SMOKE: PASS` (OCR đọc `0725`, các lần sau median 0.88 s, model đã tải sẵn trong `.venv`) | 9902bb1 (chưa commit) |
+| T3.05–T3.06 | 09/12 23:40 | `python -m pytest -q` (venv Python 3.14.10); `manage.py check`; `makemigrations --check --dry-run` | **83 passed** (44 cũ + 39 TV3: smoke, import, repository/cache, admin, accounts/TC08), 0 lỗi, 0 warning; `DataAdmin` group + `approve_recallrecord`, kiểm tra nghiệp vụ duyệt review→clean, recompute R1, `DatasetState.bump()` atomic, `list_records`/`get_record`/`get_dataset_state` + cache theo version. Chưa commit | 9902bb1 (chưa commit) |
 | T3.02 | 09/12 20:00 | Worktree sạch từ commit skeleton: `migrate`; `runserver` (DEBUG=False, `--insecure`); GET `/`, `/research/`, `/admin/login/`; `python -m pytest -q` | 3 trang trả 200, không lỗi 500; pytest pass trên commit skeleton. Đẩy thẳng `main` và tag `skeleton-v0` (ngoại lệ T3.02). Stub `scanner/__init__.py`, `apps.py` giống hệt nhánh `feature/tv4-scanner` để giảm xung đột | tag `skeleton-v0` |
 | T3.03 + T3.04 | 09/12 20:00 | Đẩy nhánh `feature/tv3-db-admin` (models, migration, `import_recalls`, `repository.py`, `tests/recalls`, `docs/DATA_SCHEMA.md`) | Chờ review (TV1) trước khi merge; T3.04 còn chờ fixture T1.03 để đối chiếu `expected.json` | nhánh `feature/tv3-db-admin` |
 | T2.02 + T3.01 | 09/12 20:30 | Tây đọc `docs/APP_INTEGRATION.md` v0.2, tích ô xác nhận TV3 | Ô Tây đã tích; còn chờ Kim. Ghi chú gửi Kim: `record_id` thực tế có thêm tiền tố `VN-V…`; DB rỗng trả `empty#0` và ba danh sách rỗng để `decide` ném `DATASET_EMPTY` | nhánh `feature/tv3-db-admin` |
@@ -302,6 +303,6 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
 | T2.02 + T3.01 | Tây (TV3) | ~~Tây tự xác nhận hợp đồng v0.2~~. Đã giải quyết 09/12: Kim và Tây đã xác nhận | 09/12 (cập nhật) |
 | T2.02 + T3.01 | Cả nhóm | ~~Thống nhất 2 thay đổi so với code cũ~~. Đã giải quyết 09/12 bằng văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC" mục 3 | 09/12 07:40 |
 | KI-02 | Cả nhóm | ~~Sửa `conftest.py`~~. Đã sửa 09/12 (44 passed). Còn lại: chỉ định chủ cho `tests/webapp`, `src/recallguard`, `app/streamlit_app.py` trong AGENTS.md mục 3 (nguồn: commit `92ebae9`, Tiên) | 09/12 |
-| T3.03–T3.06 | Tây (TV3) | ~~Cập nhật mô tả task theo hợp đồng v0.2~~. Claude đã cập nhật 09/12 theo cho phép của Kim. Còn lại: Tây đọc lại T3.03–T3.06 và báo nếu có điểm không đồng ý | 09/12 |
+| T3.03–T3.06 | Tây (TV3) | ~~Cập nhật mô tả task theo hợp đồng v0.2~~. Đã triển khai xong T3.03–T3.06 theo hợp đồng v0.2 (83 passed trên Python 3.14.10); còn chờ tích ô xác nhận v0.2, commit/PR và đối chiếu fixture T1.03 | 10/12 |
 | T4.03, T4.05 | Tiên (TV4) | ~~Cập nhật mô tả task theo hợp đồng v0.2~~. Claude đã cập nhật 09/12 theo cho phép của Kim. Còn lại: Tiên đọc lại T4.03, T4.05 | 09/12 |
 | T1.03 | Hội (TV1) | TV3 báo 2 mã lỗi mới của importer (`derived_error`, `scope_error`): khi tạo fixture cần tính lại 8 cột dẫn xuất (`product_key`, `batch_key`, `batch_candidate_key`, `manufacturer_key`, `package_key`, `manufacture_date_norm`, `expiry_date_norm`, `notice_date_norm`); gợi ý dùng `with_derived()` ở `tests/recalls/recall_fixtures.py` | 09/12 |

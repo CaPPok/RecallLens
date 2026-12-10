@@ -6,7 +6,7 @@ from django.db import transaction
 
 from recalls.columns import CSV_COLUMNS
 from recalls.models import DatasetState, RecallRecord
-from recalls.repository import load_recall_dataset
+from recalls.repository import get_dataset_state, get_record, list_records, load_recall_dataset
 
 from recall_fixtures import PROCESSED, header, run_import
 
@@ -61,3 +61,68 @@ def test_version_bump_requires_transaction():
     with transaction.atomic():
         assert DatasetState.bump('2026-12-06').version == 1
     assert load_recall_dataset()['version'] == '2026-12-06#1'
+
+
+def test_load_recall_dataset_caches_by_version_and_invalidates(django_assert_num_queries):
+    run_import('--data-dir', str(PROCESSED))
+    first = load_recall_dataset()
+    assert first['version'] == '2026-12-06#1'
+
+    # Second call at same version hits in-process cache (only 1 query for DatasetState).
+    with django_assert_num_queries(1):
+        second = load_recall_dataset()
+    assert second == first
+
+    # Mutating returned dict must not poison the cache.
+    second['clean'][0]['product_name'] = 'MUTATED'
+    assert load_recall_dataset()['clean'][0]['product_name'] != 'MUTATED'
+
+    # Bumping DatasetState invalidates the cache on the next call.
+    with transaction.atomic():
+        DatasetState.bump('2026-12-06')
+    third = load_recall_dataset()
+    assert third['version'] == '2026-12-06#2'
+
+
+def test_read_service_list_get_and_dataset_state():
+    empty_state = get_dataset_state()
+    assert empty_state['version'] == 0 and empty_state['version_tag'] == 'empty#0'
+    assert empty_state['counts']['total'] == 0
+
+    run_import('--data-dir', str(PROCESSED))
+    state = get_dataset_state()
+    assert state['snapshot_label'] == '2026-12-06'
+    assert state['version'] == 1
+    assert state['version_tag'] == '2026-12-06#1'
+    assert state['counts'] == {'clean': 227, 'review': 11, 'supplement': 48, 'total': 286}
+
+    page1 = list_records(page=1, page_size=10)
+    assert page1['total'] == 286 and len(page1['items']) == 10
+    assert page1['page'] == 1 and page1['has_next'] is True and page1['has_previous'] is False
+
+    # Filter by batch with leading zero preserved.
+    by_batch = list_records({'batch_number': '0725'})
+    assert by_batch['total'] >= 1
+    assert all('0725' in item['batch_number'] for item in by_batch['items'])
+
+    # Filter by source and product_name.
+    sample = page1['items'][0]
+    by_name = list_records({'product_name': sample['product_name'][:10]})
+    assert any(item['record_id'] == sample['record_id'] for item in by_name['items'])
+    by_source = list_records({'source': sample['issuing_authority'] or sample['source_url']})
+    assert by_source['total'] >= 1
+
+    # get_record works with both PK and record_id, returns all 62 CSV fields.
+    by_pk = get_record(sample['id'])
+    by_rid = get_record(sample['record_id'])
+    assert by_pk == by_rid
+    assert all(col in by_pk for col in CSV_COLUMNS)
+    assert get_record('NON-EXISTENT-ID') is None
+
+    # Additional filters: q, source_group, recall_scope.
+    by_group = list_records({'source_group': 'supplement'}, page=1, page_size=100)
+    assert by_group['total'] == 48
+    by_scope = list_records({'recall_scope': 'CONDITIONAL'})
+    assert by_scope['total'] == 1
+    by_q = list_records({'q': sample['record_id']})
+    assert by_q['total'] == 1 and by_q['items'][0]['record_id'] == sample['record_id']

@@ -1,4 +1,4 @@
-# DATA_SCHEMA.md — Dữ liệu thu hồi trong DB (T3.03)
+# DATA_SCHEMA.md — Dữ liệu thu hồi trong DB (T3.03–T3.06)
 
 Chủ tài liệu: Tây (TV3). Lập 09/12/2026 từ header và dữ liệu thật của `data/processed/recall_batch_clean.csv`, `recall_batch_review.csv`, `recall_supplement.csv` (snapshot 06/12/2026, đọc `dtype=str`, `keep_default_na=False`, `utf-8-sig`). Hợp đồng liên quan: `docs/APP_INTEGRATION.md` v0.2 mục 5, 5.1, 8.3.
 
@@ -131,13 +131,26 @@ Dry-run in theo từng tệp: số dòng đọc, hợp lệ và số dòng theo 
 - Dòng có trong DB nhưng không có trong CSV: giữ nguyên (không xóa).
 - `--backup`: sao lưu DB bằng SQLite online backup vào `RECALLLENS_BACKUP_DIR` (mặc định `backups/`, đã gitignore) và kiểm `integrity_check` trước khi ghi.
 
-## 5. `load_recall_dataset()` (`app/recalls/repository.py`)
+## 5. Read service và `load_recall_dataset()` (`app/recalls/repository.py`)
 
-- Trả `{"clean", "review", "supplement", "version"}`; mỗi dict đúng 62 khóa theo thứ tự CSV, giá trị `str`, không có ID Django.
+- `load_recall_dataset()` trả `{"clean", "review", "supplement", "version"}`; mỗi dict đúng 62 khóa theo thứ tự CSV, giá trị `str`, không có ID Django.
 - `clean`, `supplement`: chỉ `is_active=True`. `review`: mọi dòng nhóm review trừ `rejected` (kể cả dòng đã vô hiệu hóa, vì dòng review chỉ dẫn tới `UNCERTAIN`).
 - `version` = `<snapshot_label>#<DatasetState.version>`, ví dụ `2026-12-06#1`. DB chưa import: ba danh sách rỗng và `empty#0` (engine ném `DATASET_EMPTY`).
-- Đọc version và dữ liệu trong cùng một transaction. Cache theo version: T3.06.
+- Đọc version và dữ liệu trong cùng một transaction; cache trong tiến trình theo `(snapshot_label, DatasetState.version)` và tự vô hiệu ngay khi version đổi (T3.06).
+- Read service cho UI (`T4.05`): `list_records(filters, page, page_size)` (lọc `product_name`, `batch_number`, `source`, `q`, `source_group`, `recall_scope`), `get_record(record_id_or_pk)`, `get_dataset_state()`.
 
-## 6. Duyệt review đưa vào clean (T3.05, chưa làm)
+## 6. Django Admin, phân quyền và duyệt review đưa vào clean (T3.05)
 
-Danh sách kiểm tra nghiệp vụ sẽ chốt ở T3.05. Tối thiểu: có mã lô, có tên, có `source_url` hợp lệ, `recall_scope=SPECIFIC_BATCH`; tính lại cột dẫn xuất bằng logic repo; tăng `DatasetState.version` trong cùng transaction. Cho đến T3.05, Admin chỉ xem, không sửa.
+- Nhóm quyền **`DataAdmin`** được tạo tự động sau `migrate` (`post_migrate` ở `app/recalls/apps.py`): có quyền CRUD trên `Product`, `RecallNotice`, `RecallRecord`, quyền riêng `recalls.approve_recallrecord`, và chỉ xem `ImportRun`, `DatasetState`.
+- `ImportRun` và `DatasetState` luôn chỉ đọc trong Admin. Không có mật khẩu mặc định trong repo (`python app/manage.py createsuperuser`).
+- Mọi thao tác thêm/sửa/xóa `RecallRecord` làm thay đổi dữ liệu đối sánh đều: (a) tính lại cột dẫn xuất bằng logic chuẩn hóa của repo (`src/utils/data_utils.py`, R1); (b) tăng `DatasetState.version` trong cùng `transaction.atomic()` (R6). Lưu lỗi hoặc không thay đổi dữ liệu thì không tăng version.
+- Action Admin trên `RecallRecord`:
+  - **Vô hiệu hóa** (`is_active=False`) và **Kích hoạt** (`is_active=True`, bỏ qua dòng nhóm `review` hoặc `review_status` là `needs_review`/`rejected` để không kích hoạt dòng mơ hồ).
+  - **Duyệt đưa vào clean**: chỉ hiển thị và cho phép người có quyền `recalls.approve_recallrecord` + `change_recallrecord`. Không thể đổi trực tiếp `source_group` từ `review` sang `clean` trên form sửa.
+- Danh sách kiểm tra nghiệp vụ bắt buộc khi duyệt `review` → `clean` (`validate_for_clean_approval` ở `app/recalls/services.py`):
+  1. Dòng đang ở nhóm `review` và `review_status != 'rejected'`.
+  2. Đủ định danh: `record_id`, `recall_id`, `product_name` không rỗng.
+  3. `recall_scope == 'SPECIFIC_BATCH'` và `batch_number` không rỗng (nhóm clean chỉ nhận `SPECIFIC_BATCH` có mã lô).
+  4. `source_url` là URL `http://` hoặc `https://` hợp lệ (có host).
+  5. Các ngày khác rỗng (`manufacture_date`, `expiry_date`, `notice_date`) đúng chuẩn ISO `YYYY-MM-DD`, và `manufacture_date <= expiry_date` nếu cả hai có mặt.
+  6. Đạt đủ điều kiện: đặt `source_group='clean'`, `review_status='approved'`, `is_active=True`, tính lại cột dẫn xuất theo R1, đồng bộ `Product`/`RecallNotice`, ghi `LogEntry`, và tăng `DatasetState.version` trong cùng transaction. Không đạt: từ chối và báo rõ lý do, không tăng version.
