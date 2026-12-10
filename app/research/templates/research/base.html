@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'research/research.css' %}">
+{% endblock %}
+{% block content %}
+<section class="research" aria-labelledby="research-title">
+  <header class="mb-4">
+    <p class="text-uppercase small text-secondary mb-2">Nghiên cứu · RecallLens</p>
+    <h1 id="research-title">{{ page_title }}</h1>
+    <p class="text-secondary">{{ description }}</p>
+  </header>
+  <nav class="nav nav-pills gap-2 mb-4" aria-label="Các mục nghiên cứu">
+    {% for key, label in research_navigation %}
+    {% with route='research:'|add:key %}
+    <a class="nav-link{% if research_active == key %} active{% endif %}" href="{% url route %}"{% if research_active == key %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endwith %}
+    {% endfor %}
+  </nav>
+  {% block research_content %}{% endblock %}
+  <section aria-labelledby="sources-title" class="mt-4">
+    <h2 id="sources-title" class="h5">Nguồn dữ liệu</h2>
+    <div class="row g-3">
+      {% for source in sources %}
+      <div class="col-12 col-lg-6">
+        <article class="card h-100" data-artifact-status="{{ source.status }}">
+          <div class="card-body">
+            {% if source.status == 'ok' %}
+            <h3 class="h6">Đã có nguồn dữ liệu</h3>
+            {% else %}
+            <h3 class="h6">Chưa có dữ liệu</h3>
+            {% endif %}
+            <p class="mb-2">{{ source.message }}</p>
+            <p class="small mb-0">Nguồn: <code class="research-path">artifacts/{{ source.path }}</code></p>
+          </div>
+        </article>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+</section>
+{% endblock %}
