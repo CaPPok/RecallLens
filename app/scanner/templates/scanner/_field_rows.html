@@ -6,6 +6,7 @@
 <div class="alert alert-danger" role="alert">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>
 {% endif %}
 
+<div class="rl-fields">
 {% for row in rows %}
 <div class="rl-field" data-field="{{ row.key }}">
   <div class="rl-field__head">
@@ -30,22 +31,24 @@
   <div class="form-text">Gợi ý từ OCR: chỉ chọn nếu khớp với chữ trên bao bì.</div>
   {% endif %}
 
-  {% if row.confirm %}
+</div>
+{% endfor %}
+
+{# Ba ô xác nhận gom vào MỘT khối ở cuối form: vẫn là ba ô riêng, người dùng tự tick từng ô (quy tắc 5). #}
+<div class="rl-field rl-confirm-group" data-field="confirm" role="group" aria-labelledby="rl-confirm-title">
+  <div class="rl-field__head"><span class="fw-semibold" id="rl-confirm-title">Xác nhận trước khi đối chiếu</span></div>
+  {% for row in rows %}{% if row.confirm %}
   <div class="form-check rl-confirm">
     {{ row.confirm }}
     <label class="form-check-label" for="{{ row.confirm.id_for_label }}">{{ row.confirm.label }}</label>
     {% for e in row.confirm.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
   </div>
-  {% endif %}
-</div>
-{% endfor %}
-
-<div class="rl-field" data-field="scope">
-  <div class="rl-field__head"><span class="fw-semibold">Phạm vi thông báo</span></div>
-  <div class="form-check rl-confirm mt-0">
+  {% endif %}{% endfor %}
+  <div class="form-check rl-confirm">
     {{ form.confirm_scope }}
     <label class="form-check-label" for="{{ form.confirm_scope.id_for_label }}">{{ form.confirm_scope.label }}</label>
     <div class="form-text">{{ form.confirm_scope.help_text }}</div>
     {% for e in form.confirm_scope.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
   </div>
+</div>
 </div>

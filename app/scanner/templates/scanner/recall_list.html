@@ -1,43 +1,59 @@
 {% extends "base.html" %}
 {% block title %}Danh mục thu hồi{% endblock %}
+{% block container_class %}rl-container--wide{% endblock %}
 
 {% block content %}
 <h1 class="rl-page-title">Danh mục thu hồi</h1>
-<p class="rl-lead">Hồ sơ thu hồi đã thu thập (snapshot {{ snapshot_label }}). Không phải danh mục đầy đủ hay cảnh báo thời gian thực.</p>
+<p class="rl-lead">Hồ sơ thu hồi đã thu thập từ văn bản chính thức.</p>
 
 {% if error_status %}{% include "scanner/_error_card.html" %}{% else %}
+
+<nav class="rl-filter-pills" aria-label="Lọc nhanh theo nhóm">
+  <a class="rl-pill{% if not groups %} is-active{% endif %}" href="{% url 'scanner:recall_list' %}{% if q %}?q={{ q|urlencode }}{% endif %}">Tất cả</a>
+  <a class="rl-pill{% if 'clean' in groups and groups|length == 1 %} is-active{% endif %}" href="{% url 'scanner:recall_list' %}?group=clean{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Đã xác nhận</a>
+  <a class="rl-pill{% if 'review' in groups and groups|length == 1 %} is-active{% endif %}" href="{% url 'scanner:recall_list' %}?group=review{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Cần rà soát</a>
+  <a class="rl-pill{% if 'supplement' in groups and groups|length == 1 %} is-active{% endif %}" href="{% url 'scanner:recall_list' %}?group=supplement{% if q %}&amp;q={{ q|urlencode }}{% endif %}">Thu hồi toàn bộ / có điều kiện</a>
+</nav>
 
 <form method="get" class="rl-card" role="search" aria-label="Tìm hồ sơ thu hồi">
   <label class="form-label fw-semibold" for="rl-q">Tìm theo tên, mã lô hoặc số văn bản</label>
   <div class="d-flex gap-2">
-    <input class="form-control" type="search" id="rl-q" name="q" value="{{ q }}" maxlength="100" placeholder="vd: NAN, 0725, 402/ATTP" autocomplete="off" spellcheck="false">
+    <input class="form-control rl-mono" type="search" id="rl-q" name="q" value="{{ q }}" maxlength="100" placeholder="vd: NAN, 0725, 402/ATTP" autocomplete="off" spellcheck="false">
     <button class="btn btn-primary" type="submit">Tìm</button>
   </div>
   <details class="rl-filters mt-2"{% if groups or scopes or authorities %} open{% endif %}>
-    <summary>Bộ lọc{% if groups or scopes or authorities %} (đang lọc){% endif %}</summary>
-    <fieldset class="rl-filter-group">
-      <legend>Nhóm dữ liệu</legend>
-      {% for value, label in group_options %}
-      <div class="form-check"><input class="form-check-input" type="checkbox" name="group" value="{{ value }}" id="g-{{ value }}"{% if value in groups %} checked{% endif %}><label class="form-check-label" for="g-{{ value }}">{{ label }}</label></div>
-      {% endfor %}
-    </fieldset>
-    <fieldset class="rl-filter-group">
-      <legend>Phạm vi thu hồi</legend>
-      {% for value, label in scope_options %}
-      <div class="form-check"><input class="form-check-input" type="checkbox" name="scope" value="{{ value }}" id="s-{{ value }}"{% if value in scopes %} checked{% endif %}><label class="form-check-label" for="s-{{ value }}">{{ label }}</label></div>
-      {% endfor %}
-    </fieldset>
-    <fieldset class="rl-filter-group">
-      <legend>Cơ quan</legend>
-      {% for value in authority_options %}
-      <div class="form-check"><input class="form-check-input" type="checkbox" name="authority" value="{{ value }}" id="a-{{ forloop.counter }}"{% if value in authorities %} checked{% endif %}><label class="form-check-label rl-break" for="a-{{ forloop.counter }}">{{ value }}</label></div>
-      {% endfor %}
-    </fieldset>
+    <summary>Bộ lọc nâng cao{% if groups or scopes or authorities %} (đang lọc){% endif %}</summary>
+    <div class="row g-3 mt-1">
+      <div class="col-12 col-md-4">
+        <fieldset class="rl-filter-group">
+          <legend>Nhóm dữ liệu</legend>
+          {% for value, label in group_options %}
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="group" value="{{ value }}" id="g-{{ value }}"{% if value in groups %} checked{% endif %}><label class="form-check-label" for="g-{{ value }}">{{ label }}</label></div>
+          {% endfor %}
+        </fieldset>
+      </div>
+      <div class="col-12 col-md-4">
+        <fieldset class="rl-filter-group">
+          <legend>Phạm vi thu hồi</legend>
+          {% for value, label in scope_options %}
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="scope" value="{{ value }}" id="s-{{ value }}"{% if value in scopes %} checked{% endif %}><label class="form-check-label" for="s-{{ value }}">{{ label }}</label></div>
+          {% endfor %}
+        </fieldset>
+      </div>
+      <div class="col-12 col-md-4">
+        <fieldset class="rl-filter-group">
+          <legend>Cơ quan</legend>
+          {% for value in authority_options %}
+          <div class="form-check"><input class="form-check-input" type="checkbox" name="authority" value="{{ value }}" id="a-{{ forloop.counter }}"{% if value in authorities %} checked{% endif %}><label class="form-check-label rl-break" for="a-{{ forloop.counter }}">{{ value }}</label></div>
+          {% endfor %}
+        </fieldset>
+      </div>
+    </div>
     <div class="rl-actions"><button class="btn btn-primary" type="submit">Áp dụng</button><a class="btn btn-outline-secondary" href="{% url 'scanner:recall_list' %}">Xóa lọc</a></div>
   </details>
 </form>
 
-<p class="small mb-2" data-result-count>{{ result_count }} / {{ total }} hồ sơ{% if page.paginator.num_pages > 1 %} · trang {{ page.number }}/{{ page.paginator.num_pages }}{% endif %}</p>
+<p class="small mb-2 text-body-secondary rl-mono" data-result-count>{{ result_count }} / {{ total }} hồ sơ{% if page.paginator.num_pages > 1 %} · trang {{ page.number }}/{{ page.paginator.num_pages }}{% endif %}</p>
 
 {% if records %}
 <ul class="rl-record-cards d-md-none">
@@ -48,31 +64,33 @@
         <span class="rl-record-card__title">{{ r.product_name }}</span>
         <span class="rl-badge rl-badge--{{ r.group_tone }}">{{ r.group_label }}</span>
       </div>
-      <div class="rl-record-card__meta">Số lô: <code class="rl-code">{{ r.batch_number|default:"—" }}</code>{% if r.package_size %} · {{ r.package_size }}{% endif %}</div>
-      <div class="rl-record-card__meta">{{ r.scope_label }} · {{ r.document_number|default:"không nêu số" }} · {{ r.notice_date|default:"—" }}</div>
-      {% if r.is_review %}<div class="rl-record-card__meta text-warning-emphasis">Cần rà soát, không dùng làm căn cứ xác nhận</div>{% endif %}
+      <div class="rl-record-card__meta mt-1">Số lô: <code class="rl-code">{{ r.batch_number|default:"—" }}</code>{% if r.package_size %} · {{ r.package_size }}{% endif %}</div>
+      <div class="rl-record-card__meta">{{ r.scope_label }} · {{ r.document_number|default:"không nêu số" }} · <span class="rl-mono">{{ r.notice_date|default:"—" }}</span></div>
+      {% if r.is_review %}<div class="rl-record-card__meta text-warning-emphasis mt-1">Cần rà soát, không dùng làm căn cứ xác nhận</div>{% endif %}
     </a>
   </li>
   {% endfor %}
 </ul>
 
 <div class="d-none d-md-block">
-  <table class="table table-sm rl-table align-middle bg-white">
-    <thead><tr><th scope="col">Sản phẩm</th><th scope="col">Số lô</th><th scope="col">Quy cách</th><th scope="col">Phạm vi</th><th scope="col">Văn bản</th><th scope="col">Ngày</th><th scope="col">Nhóm</th></tr></thead>
+  <div class="rl-card p-0 overflow-hidden">
+  <table class="table table-hover table-sm rl-table align-middle mb-0 bg-white">
+    <thead><tr><th scope="col" class="ps-3">Sản phẩm</th><th scope="col">Số lô</th><th scope="col">Quy cách</th><th scope="col">Phạm vi</th><th scope="col">Văn bản</th><th scope="col">Ngày</th><th scope="col" class="pe-3">Nhóm</th></tr></thead>
     <tbody>
       {% for r in records %}
       <tr data-record="{{ r.record_id }}">
-        <td><a href="{% url 'scanner:recall_detail' record_id=r.record_id %}">{{ r.product_name }}</a></td>
+        <td class="ps-3"><a class="fw-semibold text-decoration-none" href="{% url 'scanner:recall_detail' record_id=r.record_id %}">{{ r.product_name }}</a></td>
         <td><code class="rl-code">{{ r.batch_number|default:"—" }}</code></td>
         <td>{{ r.package_size }}</td>
         <td>{{ r.scope_label }}</td>
-        <td>{{ r.document_number|default:"không nêu số" }}</td>
-        <td>{{ r.notice_date }}</td>
-        <td><span class="rl-badge rl-badge--{{ r.group_tone }}">{{ r.group_label }}</span></td>
+        <td class="rl-mono">{{ r.document_number|default:"không nêu số" }}</td>
+        <td class="rl-mono">{{ r.notice_date }}</td>
+        <td class="pe-3"><span class="rl-badge rl-badge--{{ r.group_tone }}">{{ r.group_label }}</span></td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+  </div>
 </div>
 
 {% if page.paginator.num_pages > 1 %}

@@ -1,71 +1,155 @@
 {% extends "base.html" %}
+{% load static scanner_tags %}
 {% block title %}Trang chủ{% endblock %}
 
 {% block content %}
-<section class="rl-hero">
-  <h1 class="rl-hero__title">Sản phẩm của bạn có thuộc lô bị thu hồi?</h1>
-  <p class="rl-lead mb-3">Chụp bao bì thực phẩm đóng gói, RecallLens đọc tên, số lô, NSX/HSD và đối chiếu với các hồ sơ thu hồi chính thức tại Việt Nam đã được thu thập.</p>
-  <div class="rl-actions">
-    <a class="btn btn-primary btn-lg" href="{% url 'scanner:upload' %}">Kiểm tra sản phẩm</a>
-    <a class="btn btn-outline-primary btn-lg" href="{% url 'scanner:manual' %}">Tra cứu thủ công</a>
-  </div>
-</section>
+<div class="rl-layout rl-layout--home">
+<div class="rl-layout__main">
 
-<section class="rl-card" aria-labelledby="rl-howto">
-  <h2 class="rl-card__title" id="rl-howto">Chụp ảnh trong 3 bước</h2>
-  <ol class="rl-steps">
-    <li class="rl-step">
-      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-        <rect x="14" y="6" width="36" height="52" rx="4" fill="#eef4ff" stroke="#1849a9" stroke-width="2.5"/>
-        <rect x="20" y="14" width="24" height="6" rx="1.5" fill="#1849a9"/>
-        <rect x="20" y="24" width="18" height="3" rx="1.5" fill="#667085"/>
-        <rect x="20" y="30" width="22" height="3" rx="1.5" fill="#667085"/>
-        <rect x="20" y="46" width="12" height="5" rx="1.5" fill="#6938ef"/>
-      </svg>
-      <div><div class="rl-step__title">1. Mặt trước</div><div class="small">Tên sản phẩm và quy cách (khối lượng, số viên) nằm trọn trong khung.</div></div>
-    </li>
-    <li class="rl-step">
-      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-        <ellipse cx="32" cy="32" rx="26" ry="26" fill="#fdf2fa" stroke="#c11574" stroke-width="2.5"/>
-        <ellipse cx="32" cy="32" rx="18" ry="18" fill="none" stroke="#c11574" stroke-width="1.5" stroke-dasharray="3 3"/>
-        <text x="32" y="29" text-anchor="middle" font-family="monospace" font-size="8" font-weight="700" fill="#101828">LOT 0725</text>
-        <text x="32" y="40" text-anchor="middle" font-family="monospace" font-size="6.5" fill="#101828">HSD 09/27</text>
-      </svg>
-      <div><div class="rl-step__title">2. Số lô, NSX, HSD</div><div class="small">Thường ở đáy lon, nắp hoặc mép hộp. Chụp gần, rõ từng ký tự.</div></div>
-    </li>
-    <li class="rl-step">
-      <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">
-        <circle cx="50" cy="12" r="6" fill="#fdb022"/>
-        <g stroke="#fdb022" stroke-width="2" stroke-linecap="round"><path d="M50 2v2M60 12h-2M57 5l-1.5 1.5M43 5l1.5 1.5"/></g>
-        <rect x="18" y="16" width="26" height="44" rx="5" fill="#fff" stroke="#101828" stroke-width="2.5"/>
-        <rect x="22" y="22" width="18" height="28" rx="2" fill="#eef4ff"/>
-        <path d="M8 38h48" stroke="#0e9384" stroke-width="2" stroke-dasharray="4 3"/>
-        <circle cx="31" cy="55" r="2" fill="#101828"/>
-      </svg>
-      <div><div class="rl-step__title">3. Giữ máy thẳng, đủ sáng</div><div class="small">Chữ nằm ngang, không lóa, không rung. Có thể chụp tối đa 4 ảnh.</div></div>
-    </li>
-  </ol>
+{# Thẻ hero: vào quét ảnh. Số liệu bên dưới là số dòng thật trong snapshot đang dùng, không phải thống kê lượt quét. #}
+<section class="rl-hero" aria-labelledby="rl-hero-title" data-hero-drop>
+  <form method="post" action="{% url 'scanner:upload' %}" enctype="multipart/form-data" data-home-scan>
+    {% csrf_token %}
+    <div class="rl-hero__top">
+      <div>
+        <h1 class="rl-hero__title" id="rl-hero-title">Quét bao bì thực phẩm</h1>
+        <p class="rl-hero__sub">Đối sánh với dữ liệu thu hồi tại Việt Nam</p>
+        <div class="rl-hero__cta">
+          <input id="rl-home-camera" class="rl-visually-hidden" type="file" name="images" accept="image/*" capture="environment" onchange="this.form.submit()">
+          <label class="btn rl-btn-light" for="rl-home-camera"><svg class="rl-i" aria-hidden="true"><use href="#i-camera"/></svg>Chụp ảnh OCR</label>
+          <input id="rl-home-upload" class="rl-visually-hidden" type="file" name="images" accept="image/*" multiple onchange="this.form.submit()">
+          <label class="btn rl-btn-glass" for="rl-home-upload"><svg class="rl-i" aria-hidden="true"><use href="#i-upload"/></svg>Tải ảnh lên</label>
+        </div>
+        <p class="rl-hero__drop">Trên máy tính, kéo thả ảnh vào thẻ này để bắt đầu.</p>
+      </div>
+      {% if stats and stats.batch_rows %}
+      <div class="rl-ring" style="--p: {{ clean_pct }}" role="img" aria-label="{{ clean_pct }}% dòng dữ liệu đủ điều kiện đối chiếu">
+        <span class="rl-ring__val">{{ clean_pct }}%</span>
+      </div>
+      {% endif %}
+    </div>
+    <p class="rl-hero__hint">Hệ thống không tự sửa ký tự dễ nhầm, bạn xác nhận: <span class="text-nowrap"><code>0</code>/<code>O</code> · <code>1</code>/<code>I</code> · <code>5</code>/<code>S</code></span></p>
+  </form>
+  {% if stats %}
+  <dl class="rl-metrics" data-hero-metrics>
+    <div class="rl-metric"><dt>Dòng theo lô</dt><dd>{{ stats.batch_rows }}</dd><div class="rl-track" aria-hidden="true"><span style="--w: 100%"></span></div></div>
+    <div class="rl-metric"><dt>Đủ điều kiện</dt><dd>{{ stats.clean_rows }}</dd><div class="rl-track" aria-hidden="true"><span style="--w: {{ clean_pct }}%"></span></div></div>
+    <div class="rl-metric"><dt>Cần rà soát</dt><dd>{{ stats.review_rows }}</dd><div class="rl-track" aria-hidden="true"><span style="--w: {{ review_pct }}%"></span></div></div>
+  </dl>
+  {% endif %}
 </section>
 
 {% if error_status %}{% include "scanner/_error_card.html" %}{% endif %}
 
-{% if stats %}
-<section class="rl-card" aria-labelledby="rl-data">
-  <h2 class="rl-card__title" id="rl-data">Dữ liệu đang dùng</h2>
-  <dl class="rl-stats">
-    <div class="rl-stat"><dt>Dòng thu hồi theo lô</dt><dd>{{ stats.batch_rows }}</dd></div>
-    <div class="rl-stat"><dt>Sản phẩm thu hồi toàn bộ</dt><dd>{{ stats.all_batches_rows }}</dd></div>
-    <div class="rl-stat"><dt>Văn bản / đợt thu hồi</dt><dd>{{ stats.notices }}</dd></div>
-    <div class="rl-stat"><dt>Snapshot</dt><dd>{{ snapshot_label }}</dd></div>
-  </dl>
-  <p class="small text-body-secondary">Trong {{ stats.batch_rows }} dòng theo lô: {{ stats.clean_rows }} dòng đủ điều kiện đối chiếu, {{ stats.review_rows }} dòng cần rà soát nguồn.{% if stats.conditional_rows %} Thêm {{ stats.conditional_rows }} hồ sơ thu hồi có điều kiện.{% endif %}</p>
-  <h3 class="h6">Cơ quan, nguồn công bố</h3>
-  <ul class="rl-authorities">
-    {% for name, count in stats.authorities %}<li class="rl-break">{{ name }} <span class="text-body-secondary">({{ count }} dòng)</span></li>{% endfor %}
+<h2 class="rl-section-title" id="rl-tiles-title">Bốn thông tin cần đọc rõ</h2>
+<ul class="rl-tiles" aria-labelledby="rl-tiles-title">
+  <li class="rl-tile">
+    <div class="rl-tile__top">
+      <span class="rl-badge-icon"><svg class="rl-i" aria-hidden="true"><use href="#i-tag"/></svg></span>
+      <p class="rl-tile__hint">Mặt trước, nằm trọn trong khung.</p>
+    </div>
+    <div class="rl-tile__bottom">
+      <h3 class="rl-tile__title">Tên sản phẩm</h3>
+      <a class="rl-iconbtn rl-iconbtn--ink" href="{% url 'scanner:upload' %}" aria-label="Chụp ảnh tên sản phẩm"><svg class="rl-i" aria-hidden="true"><use href="#i-plus"/></svg></a>
+    </div>
+  </li>
+  <li class="rl-tile">
+    <div class="rl-tile__top">
+      <span class="rl-badge-icon"><svg class="rl-i" aria-hidden="true"><use href="#i-hash"/></svg></span>
+      <p class="rl-tile__hint">Thường ở đáy lon, nắp hoặc mép hộp.</p>
+    </div>
+    <div class="rl-tile__bottom">
+      <h3 class="rl-tile__title">Số lô<small>Lot / Batch</small></h3>
+      <a class="rl-iconbtn rl-iconbtn--ink" href="{% url 'scanner:upload' %}" aria-label="Chụp ảnh số lô"><svg class="rl-i" aria-hidden="true"><use href="#i-plus"/></svg></a>
+    </div>
+  </li>
+  <li class="rl-tile">
+    <div class="rl-tile__top">
+      <span class="rl-badge-icon"><svg class="rl-i" aria-hidden="true"><use href="#i-calendar"/></svg></span>
+      <p class="rl-tile__hint">Chụp gần, rõ từng ký tự.</p>
+    </div>
+    <div class="rl-tile__bottom">
+      <h3 class="rl-tile__title">NSX &amp; HSD<small>Ngày sản xuất, hạn dùng</small></h3>
+      <a class="rl-iconbtn rl-iconbtn--ink" href="{% url 'scanner:upload' %}" aria-label="Chụp ảnh ngày sản xuất và hạn dùng"><svg class="rl-i" aria-hidden="true"><use href="#i-plus"/></svg></a>
+    </div>
+  </li>
+  <li class="rl-tile">
+    <div class="rl-tile__top">
+      <span class="rl-badge-icon"><svg class="rl-i" aria-hidden="true"><use href="#i-package"/></svg></span>
+      <p class="rl-tile__hint">Khối lượng, số viên in trên mặt trước.</p>
+    </div>
+    <div class="rl-tile__bottom">
+      <h3 class="rl-tile__title">Quy cách</h3>
+      <a class="rl-iconbtn rl-iconbtn--ink" href="{% url 'scanner:upload' %}" aria-label="Chụp ảnh quy cách đóng gói"><svg class="rl-i" aria-hidden="true"><use href="#i-plus"/></svg></a>
+    </div>
+  </li>
+</ul>
+<p class="small text-body-secondary">Giữ máy thẳng, đủ sáng, chữ nằm ngang, không lóa. Tối đa {{ max_files }} ảnh mỗi lượt. <a href="{% url 'scanner:upload' %}">Chọn nhiều ảnh &amp; xem hướng dẫn chụp</a>.</p>
+
+</div>
+<aside class="rl-layout__side" aria-label="Dữ liệu thu hồi">
+
+{% if recent_recalls %}
+<section class="rl-panel" aria-labelledby="rl-recent-title">
+  <div class="d-flex justify-content-between align-items-baseline gap-2 mb-2">
+    <h2 class="mb-0 fs-6 fw-bold" id="rl-recent-title">Một số hồ sơ trong dữ liệu</h2>
+    <a class="small fw-semibold" href="{% url 'scanner:recall_list' %}">Xem tất cả</a>
+  </div>
+  <ul class="rl-rows">
+    {% for r in recent_recalls %}
+    <li>
+      <a class="rl-row{% if r.is_review %} rl-row--review{% endif %}" href="{% url 'scanner:recall_detail' record_id=r.record_id %}" data-record="{{ r.record_id }}">
+        <span class="rl-row__thumb" aria-hidden="true"><svg class="rl-i" aria-hidden="true"><use href="#{% if r.is_review %}i-alert{% else %}i-package{% endif %}"/></svg></span>
+        <span class="rl-row__body">
+          <span class="rl-row__title d-block">{{ r.product_name }}</span>
+          <span class="rl-row__meta d-block">Số lô: <code class="rl-code">{{ r.batch_number|default:"—" }}</code>{% if r.notice_date %} · <span class="rl-mono">{{ r.notice_date }}</span>{% endif %}</span>
+          <span class="rl-badge rl-badge--{{ r.group_tone }}">{{ r.group_label }}</span>
+        </span>
+        <span class="rl-iconbtn rl-iconbtn--sand" aria-hidden="true"><svg class="rl-i" aria-hidden="true"><use href="#i-chevron"/></svg></span>
+      </a>
+    </li>
+    {% endfor %}
   </ul>
+</section>
+{% endif %}
+
+<section class="rl-panel rl-fallback" aria-labelledby="rl-fallback-title">
+  <h2 id="rl-fallback-title">Bổ sung thông tin chưa rõ</h2>
+  <p>Khi chữ trên ảnh mờ hoặc OCR đọc thiếu, trang xác minh đánh dấu ô còn trống và bạn có hai cách bổ sung.</p>
+  <ul class="rl-fallback__list">
+    <li><svg class="rl-i" aria-hidden="true"><use href="#i-camera"/></svg>Chụp thêm ảnh mặt có số lô (tối đa {{ max_files }} ảnh).</li>
+    <li><svg class="rl-i" aria-hidden="true"><use href="#i-edit"/></svg>Sửa hoặc nhập tay từng ô, rồi tự xác nhận.</li>
+  </ul>
+  <div class="rl-fallback__actions">
+    <a class="btn rl-btn-sand" href="{% url 'scanner:manual' %}">Nhập thông tin thủ công <svg class="rl-i" aria-hidden="true"><use href="#i-plus"/></svg></a>
+  </div>
+</section>
+
+<section class="rl-panel rl-quick-search" aria-labelledby="rl-quick-search-label">
+  <form method="get" action="{% url 'scanner:recall_list' %}" role="search">
+    <label class="rl-quick-search__label" id="rl-quick-search-label" for="rl-home-q">Tra nhanh trong danh mục (tên sản phẩm, số lô)</label>
+    <div class="d-flex gap-2">
+      <input class="form-control rl-mono" type="search" id="rl-home-q" name="q" maxlength="100" placeholder="vd: NAN, 0725, 0001..." autocomplete="off" spellcheck="false">
+      <button class="btn btn-primary" type="submit">Tìm</button>
+    </div>
+  </form>
+</section>
+
+{% if stats %}
+<section class="rl-panel" aria-labelledby="rl-data">
+  <h2 id="rl-data">Dữ liệu đang dùng</h2>
+  <dl class="rl-stats">
+    <div class="rl-stat"><dt>Thu hồi theo lô</dt><dd>{{ stats.batch_rows }}</dd></div>
+    <div class="rl-stat"><dt>Toàn bộ sản phẩm</dt><dd>{{ stats.all_batches_rows }}</dd></div>
+    <div class="rl-stat"><dt>Văn bản thu hồi</dt><dd>{{ stats.notices }}</dd></div>
+  </dl>
   <p class="mt-3 mb-0"><a href="{% url 'scanner:recall_list' %}">Xem danh mục thu hồi</a></p>
 </section>
 {% endif %}
 
-<p class="rl-disclaimer" data-disclaimer>{{ disclaimer }}</p>
+</aside>
+</div>
+
 {% endblock %}
+
+{% block extra_js %}<script src="{% static_v 'scanner/home.js' %}" defer></script>{% endblock %}

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Tra cứu thủ công{% endblock %}
+{% block body_class %}rl-has-bottom-bar{% endblock %}
 
 {% block content %}
 <h1 class="rl-page-title">Tra cứu bằng tên và số lô</h1>
@@ -7,15 +8,24 @@
 
 {% if error_status %}{% include "scanner/_error_card.html" %}{% endif %}
 
-<form method="post" class="rl-card" data-busy novalidate>
+<form method="post" class="rl-form rl-form--grid" id="rl-manual-form" data-busy novalidate>
   {% csrf_token %}
   {% include "scanner/_field_rows.html" %}
   <div class="rl-actions mt-3">
-    <button type="submit" class="btn btn-primary">
-      <span class="rl-idle-label">Tra cứu</span>
-      <span class="rl-busy-indicator"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang đối chiếu…</span>
-    </button>
     <a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Kiểm tra bằng ảnh</a>
   </div>
 </form>
+{% endblock %}
+
+{% block bottom_bar %}
+<div class="rl-bottom-bar">
+  <div class="container rl-container rl-container--scanner">
+    <div class="rl-bottom-bar__inner">
+      <button type="submit" form="rl-manual-form" class="btn btn-primary">
+        <span class="rl-idle-label">Tra cứu &amp; Đối chiếu</span>
+        <span class="rl-busy-indicator"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang đối chiếu…</span>
+      </button>
+    </div>
+  </div>
+</div>
 {% endblock %}

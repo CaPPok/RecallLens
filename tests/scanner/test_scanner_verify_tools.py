@@ -199,4 +199,4 @@ def test_field_hints_and_ocr_seconds(client, fake_engine):
     assert "Chỉ đọc được câu chỉ dẫn vị trí in" in expiry
     name = re.search(r'data-field="product_name".*?data-field="batch_number"', html, re.S).group(0)
     assert "data-hint" not in name  # trường đọc được thì không cần gợi ý
-    assert re.search(r"data-ocr-seconds>[\d,.]+ giây", html)
+    assert "data-ocr-seconds" not in html  # bản demo: không hiện thời gian OCR

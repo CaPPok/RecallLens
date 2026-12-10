@@ -85,7 +85,21 @@ def test_mock_banner_only_when_engine_is_mock(client, settings):
     assert "data-mock-banner" not in html and "DỮ LIỆU MÔ PHỎNG" not in html
 
 
-def test_footer_states_data_scope_on_every_page(client):
+def test_demo_pages_have_no_snapshot_or_footer(client):
+    # Bản demo SSIIC (10/12): bỏ snapshot (chip, thanh trái, dải) và footer; thông điệp bắt buộc chỉ ở trang kết quả.
     for url in ("/", "/scan/", "/lookup/", "/catalog/"):
         html = client.get(url).content.decode()
-        assert "Kết quả chưa tìm thấy không xác nhận" in html and "snapshot" in html, url
+        for marker in ("rl-snapshot-strip", "rl-snapshot-chip", "rl-rail__foot", "rl-footer"):
+            assert marker not in html, (url, marker)
+        assert "Kết quả chưa tìm thấy không xác nhận" not in html, url
+
+
+def test_fonts_and_shell_assets_are_local(client):
+    html = client.get("/").content.decode()
+    for rel in ("common/css/fonts.css", "common/css/shell.css", "common/vendor/fonts/plus-jakarta-sans-latin-600-normal.woff2",
+                "common/vendor/fonts/plus-jakarta-sans-vietnamese-600-normal.woff2"):
+        assert finders.find(rel), rel
+    assert "fonts.googleapis" not in html and "fonts.gstatic" not in html
+    # Điều hướng: thanh trái (laptop) và thanh tab dưới (điện thoại) cùng trỏ tới route thật.
+    assert 'class="rl-rail"' in html and 'class="rl-tabbar"' in html
+    assert html.count('aria-current="page"') == 2  # Trang chủ ở cả hai thanh

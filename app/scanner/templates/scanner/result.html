@@ -1,33 +1,73 @@
 {% extends "base.html" %}
+{% load scanner_tags %}
 {% block title %}Kết quả đối chiếu{% endblock %}
+{% block body_class %}rl-has-bottom-bar{% endblock %}
 
 {% block content %}
 <h1 class="rl-page-title">Kết quả đối chiếu</h1>
+
+<div class="rl-layout rl-layout--split">
+<div class="rl-layout__main">
 
 <section class="rl-status rl-status--{{ status.tone }}" data-status="{{ status.code }}" aria-labelledby="rl-status-headline">
   <div class="rl-status__head">
     <span class="rl-status__icon" aria-hidden="true">{{ status.icon }}</span>
     <div>
       <div class="rl-status__label">{{ status.label }}</div>
+      {% if status.code == "NOT_MATCHED" %}
+      {# NOT_MATCHED: một câu chính (lý do cụ thể) + thông điệp bắt buộc; không lặp nhãn/khuyến nghị (rà soát 10/12). #}
+      <p class="rl-status__headline" id="rl-status-headline">{{ reason.text }}</p>
+      {% else %}
       <p class="rl-status__headline" id="rl-status-headline">{{ status.headline }}</p>
+      {% endif %}
     </div>
   </div>
   <div class="rl-status__body">
-    <p><strong>Lý do:</strong> {{ reason.text }} <span class="text-body-secondary small">({{ reason_code }})</span></p>
+    {% if status.code == "NOT_MATCHED" %}
+    <p class="rl-status__code">Mã lý do: <span class="rl-mono">{{ reason_code }}</span></p>
+    {% else %}
+    <p><strong>Lý do:</strong> {{ reason.text }} <span class="text-body-secondary small rl-mono">({{ reason_code }})</span></p>
+    {% endif %}
     {% if fields_to_check %}
     <p class="mb-1"><strong>Cần kiểm tra:</strong></p>
     <ul data-fields-to-check>{% for f in fields_to_check %}<li>{{ f.label }}</li>{% endfor %}</ul>
     {% endif %}
-    <p>{{ status.advice }}</p>
+    {% if status.code != "NOT_MATCHED" %}<p>{{ status.advice }}</p>{% endif %}
   </div>
   <p class="rl-disclaimer mb-0" data-disclaimer>{{ disclaimer }}</p>
 </section>
 
+{% if comparison_rows %}
+<section class="rl-card" aria-labelledby="rl-compare-title">
+  <h2 class="rl-card__title" id="rl-compare-title">So sánh nhanh thông tin</h2>
+  <div class="table-responsive">
+    <table class="table table-sm rl-compare-table" data-comparison-table>
+      <thead>
+        <tr>
+          <th scope="col">Trường</th>
+          <th scope="col">Trên bao bì</th>
+          <th scope="col">Hồ sơ thu hồi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in comparison_rows %}
+        <tr class="rl-compare-row--{{ row.match_state }}">
+          <th scope="row" class="fw-semibold">
+            {{ row.label }}
+            {% if row.match_state == "exact" %}<div><span class="rl-badge rl-badge--match">✓ {{ row.match_label }}</span></div>
+            {% elif row.match_state == "partial" %}<div><span class="rl-badge rl-badge--match">≈ {{ row.match_label }}</span></div>{% endif %}
+          </th>
+          <td class="{% if row.is_mono %}rl-mono{% endif %}">{{ row.package_val|dash }}</td>
+          <td class="{% if row.is_mono %}rl-mono{% endif %}">{{ row.record_val|dash }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
 <div class="rl-actions mb-4">
-  {% if has_batch_choices %}
-  <a class="btn btn-primary" href="{% url 'scanner:verify' review_id=scan.id %}#rl-batch-choice">Chọn mã lô đúng</a>
-  {% endif %}
-  <a class="btn {% if has_batch_choices %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% url 'scanner:verify' review_id=scan.id %}">{% if status.code == "UNCERTAIN" %}Xác minh lại{% else %}Sửa / xác nhận thông tin{% endif %}</a>
   {% if status.code == "UNCERTAIN" and scan.origin == "ocr" and scan.remaining_images %}
   <a class="btn btn-outline-primary" href="{% url 'scanner:add_images' review_id=scan.id %}">Bổ sung ảnh (mặt có số lô)</a>
   {% endif %}
@@ -39,26 +79,28 @@
   {% endif %}
 </div>
 
+</div>
+<div class="rl-layout__side">
 {% if evidence %}
 <section class="rl-card" aria-labelledby="rl-evidence">
   <h2 class="rl-card__title" id="rl-evidence">{% if status.code == "MATCHED" %}Hồ sơ thu hồi trùng khớp{% else %}Hồ sơ liên quan cần đọc{% endif %}</h2>
   <div class="table-responsive">
-    <table class="table table-sm align-middle rl-evidence-table" data-evidence-table>
+    <table class="table table-sm align-middle rl-evidence-table rl-table-stack" data-evidence-table>
       <thead><tr><th scope="col">Số văn bản</th><th scope="col">Nguồn</th><th scope="col">Vị trí</th><th scope="col">Phạm vi</th><th scope="col">Điều kiện</th></tr></thead>
       <tbody>
         {% for r in evidence %}
         <tr data-record="{{ r.record_id }}">
-          <td class="rl-break">{{ r.document_number|default:"không nêu số" }}</td>
-          <td>{% if r.source_url %}<a href="{{ r.source_url }}" target="_blank" rel="noopener noreferrer">Mở văn bản</a>{% else %}—{% endif %}</td>
-          <td class="rl-break">{{ r.source_locator|default:"—" }}</td>
-          <td>{{ r.scope_label|default:"—" }}</td>
-          <td class="rl-break">{{ r.conditions|default:"—" }}</td>
+          <td class="rl-nowrap rl-mono" data-label="Số văn bản">{{ r.document_number|default:"không nêu số" }}</td>
+          <td data-label="Nguồn">{% if r.source_url %}<a href="{{ r.source_url }}" target="_blank" rel="noopener noreferrer">Mở văn bản</a>{% else %}—{% endif %}</td>
+          <td class="rl-break" data-label="Vị trí">{{ r.source_locator|default:"—" }}</td>
+          <td data-label="Phạm vi">{{ r.scope_label|default:"—" }}</td>
+          <td class="rl-break" data-label="Điều kiện">{{ r.conditions|default:"—" }}</td>
         </tr>
         {% endfor %}
       </tbody>
     </table>
   </div>
-  {% for r in evidence %}{% include "scanner/_record.html" with r=r %}{% endfor %}
+  {% if not comparison_rows %}{% for r in evidence %}{% include "scanner/_record.html" with r=r %}{% endfor %}{% endif %}
 </section>
 {% endif %}
 
@@ -70,18 +112,30 @@
 </section>
 {% endif %}
 
-<section class="rl-card" aria-labelledby="rl-used">
-  <h2 class="rl-card__title" id="rl-used">Thông tin đã dùng để đối chiếu</h2>
-  <dl class="rl-dl">
+<details class="rl-card rl-used">
+  <summary id="rl-used">Thông tin đã dùng để đối chiếu</summary>
+  <dl class="rl-dl mt-3">
     {% for v in used_values %}
     <dt>{{ v.label }}</dt>
-    <dd>{% if v.value %}<span class="rl-break">{{ v.value }}</span> <span class="rl-badge">{{ v.source }}</span>{% else %}<span class="text-body-secondary">Không có</span>{% endif %}</dd>
+    <dd>{% if v.value %}<span class="rl-break rl-mono">{{ v.value }}</span> <span class="rl-badge">{{ v.source }}</span>{% else %}<span class="text-body-secondary">Không có</span>{% endif %}</dd>
     {% endfor %}
     <dt>Phạm vi thông báo</dt>
     <dd>{% if scan.scope_verified %}Bạn đã xác nhận{% else %}Chưa xác nhận{% endif %}</dd>
   </dl>
-  <p class="small text-body-secondary mt-3 mb-0">
-    Phương pháp M2 · Snapshot {{ snapshot_label }} · Phiên bản dữ liệu {{ scan.data_version }}{% if scan.origin == "ocr" %} · {{ scan.image_count }} ảnh{% endif %}
-  </p>
-</section>
+</details>
+</div>
+</div>
+{% endblock %}
+
+{% block bottom_bar %}
+<div class="rl-bottom-bar">
+  <div class="container rl-container rl-container--scanner">
+    <div class="rl-bottom-bar__inner">
+      {% if has_batch_choices %}
+      <a class="btn btn-primary" href="{% url 'scanner:verify' review_id=scan.id %}#rl-batch-choice">Chọn mã lô đúng</a>
+      {% endif %}
+      <a class="btn {% if has_batch_choices %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% url 'scanner:verify' review_id=scan.id %}">{% if status.code == "UNCERTAIN" %}Xác minh lại{% else %}Sửa / xác nhận thông tin{% endif %}</a>
+    </div>
+  </div>
+</div>
 {% endblock %}

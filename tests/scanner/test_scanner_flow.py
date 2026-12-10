@@ -15,7 +15,6 @@ from scanner import engine_client
 from scanner import messages as P
 from src.modeling.app_contract import EngineError
 
-DISCLAIMER_START = "Đối chiếu với dữ liệu thu hồi đã thu thập đến "
 
 
 def png():
@@ -72,7 +71,7 @@ def test_review_resubmit_rematches_without_running_ocr_again(client, fake_engine
     assert resp.status_code == 302 and resp["Location"].endswith(f"/scan/result/{rid}/")
     html = client.get(resp["Location"]).content.decode()
     assert status_of(html) == "MATCHED"
-    assert A_ID in html and "Mở văn bản nguồn" in html
+    assert A_ID in html and "Mở văn bản</a>" in html
     assert "Hồ sơ gần giống" not in html  # ứng viên chỉ hiện khi UNCERTAIN
 
     resp = client.post(reverse("scanner:verify", args=[rid]), {**VERIFY_ALL, "batch_number": "0999"})
@@ -137,9 +136,12 @@ def test_manual_lookup_three_statuses_with_disclaimer(client, data, expected):
     html = client.get(resp["Location"]).content.decode()
     assert status_of(html) == expected
     card = re.search(r'<section class="rl-status.*?</section>', html, re.S).group(0)
-    assert P.status_display(expected).headline in card
-    assert DISCLAIMER_START + "fixture-1" in card  # thông điệp bắt buộc kèm phiên bản dữ liệu thật của engine
-    assert html.count(DISCLAIMER_START) >= 2  # và ở footer
+    if expected == "NOT_MATCHED":  # một câu chính = lý do cụ thể, không lặp nhãn/khuyến nghị
+        assert P.status_display(expected).headline not in card and P.status_display(expected).advice not in card
+    else:
+        assert P.status_display(expected).headline in card
+    assert P.disclaimer("fixture-1") in card  # thông điệp bắt buộc kèm phiên bản dữ liệu thật của engine
+    assert html.count(P.disclaimer("fixture-1")) == 1  # chỉ trong thẻ kết quả; bản demo bỏ footer
 
 
 def test_manual_lookup_uses_manual_input_source(client):

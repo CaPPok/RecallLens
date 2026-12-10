@@ -1,0 +1,59 @@
+/* RecallLens — bảng màu và chữ dùng chung (giao diện ấm, 10/12/2026).
+ * Nạp ngay sau Bootstrap cục bộ trong app/templates/base.html để Scanner (TV4) và Research (TV1)
+ * dùng cùng token, không cần build step. Không dùng CDN: font nằm ở common/vendor/fonts/ (xem fonts.css).
+ *
+ * Quy ước màu: nâu cam (--rl-accent) là màu thương hiệu và trạng thái đang chọn; than (--rl-ink) là màu
+ * nút hành động chính. Ba màu trạng thái đối chiếu nằm ở tokens.css và KHÔNG dùng cho việc trang trí.
+ */
+
+:root {
+  /* Nền và bề mặt: phân lớp bằng tương phản nền kem / thẻ trắng, không dùng viền */
+  --rl-bg: #F6F2E7;
+  --rl-surface: #FFFFFF;
+  --rl-surface-alt: #FBF8F1;
+  --rl-sand: #EAE3D5;
+  --rl-border: #E6DFCF;            /* chỉ dùng làm đường phân cách mảnh bên trong thẻ */
+
+  /* Thương hiệu */
+  --rl-accent: #E45F2F;
+  --rl-accent-hover: #C94E20;
+  --rl-accent-ink: #B4411B;        /* chữ/liên kết màu nhấn trên nền kem (đủ tương phản 4.5:1) */
+  --rl-accent-soft: #FBE6DC;
+  --rl-ink: #282828;
+
+  /* Vai trò "primary" cũ của app.css: nút hành động chính = than, liên kết = nâu cam đậm */
+  --rl-primary: var(--rl-ink);
+  --rl-primary-hover: #000000;
+  --rl-primary-soft: #F1EBDD;
+  --rl-primary-contrast: #FFFFFF;
+
+  --rl-text-main: #282828;
+  --rl-text: #282828;
+  --rl-muted: #7A756D;             /* nhãn phụ, chữ lớn */
+  --rl-text-muted: #6B665E;        /* chữ nhỏ trên nền kem/trắng: đậm hơn một chút để đạt 4.5:1 */
+
+  /* Chữ: Plus Jakarta Sans (có đủ dấu tiếng Việt), chạy cục bộ */
+  --rl-font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial, sans-serif;
+  --rl-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+
+  /* Kích thước khung */
+  --rl-header-h: 64px;
+  --rl-tabbar-h: 68px;
+  --rl-rail-w: 240px;
+  --rl-bottom-bar-h: 72px;
+  --rl-container-scanner: 560px;
+  --rl-container-wide: 1200px;
+
+  /* Bootstrap */
+  --bs-body-font-family: var(--rl-font);
+  --bs-body-color: var(--rl-text-main);
+  --bs-body-bg: var(--rl-bg);
+  --bs-primary: var(--rl-ink);
+  --bs-primary-rgb: 40, 40, 40;
+  --bs-link-color: var(--rl-accent-ink);
+  --bs-link-color-rgb: 180, 65, 27;
+  --bs-link-hover-color: #8F3010;
+  --bs-border-color: var(--rl-border);
+  --bs-secondary-color: var(--rl-text-muted);
+  --bs-secondary-bg: var(--rl-sand);
+}

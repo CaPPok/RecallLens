@@ -1,75 +1,105 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static scanner_tags %}
 {% block title %}Xác minh thông tin{% endblock %}
+{% block body_class %}rl-has-bottom-bar{% endblock %}
 
 {% block content %}
 <h1 class="rl-page-title">Xác minh thông tin</h1>
 <p class="rl-lead">
-  {% if scan.origin == "ocr" %}Đã nhận dạng {{ scan.image_count }} ảnh trong <strong data-ocr-seconds>{{ scan.ocr_seconds|floatformat:1 }} giây</strong>. {% endif %}
-  Đối chiếu từng trường với chữ in trên bao bì; sửa hoặc bổ sung nếu sai/thiếu. OCR có thể đọc nhầm ký tự (O/0, I/1…).
+  Đối chiếu từng trường với chữ in trên bao bì; sửa hoặc bổ sung nếu sai/thiếu. Lưu ý phân biệt <code class="rl-code">0</code>/<code class="rl-code">O</code>, <code class="rl-code">1</code>/<code class="rl-code">I</code>.
 </p>
 
 {% if error_status %}{% include "scanner/_error_card.html" %}{% endif %}
 
+<div class="rl-layout{% if ocr_images %} rl-layout--review{% endif %}">
 {% if ocr_images %}
-<section class="rl-card rl-ocr" id="rl-ocr-view" data-ocr-view aria-labelledby="rl-ocr-title">
-  <div class="rl-ocr__head">
-    <h2 class="rl-card__title mb-0" id="rl-ocr-title">Ảnh và vùng chữ đọc được</h2>
-    <button type="button" class="btn btn-sm btn-outline-secondary" data-toggle-boxes aria-pressed="true">Ẩn khung</button>
-  </div>
-  <p class="small text-body-secondary mt-2">Chạm vào một khung trên ảnh hoặc một dòng chữ bên dưới để chọn điền vào ô thông tin.</p>
-  <ul class="rl-legend" aria-label="Chú thích màu khung">
-    <li><span class="rl-swatch rl-swatch--product_name"></span>Tên</li>
-    <li><span class="rl-swatch rl-swatch--batch_number"></span>Số lô</li>
-    <li><span class="rl-swatch rl-swatch--manufacture_date"></span>NSX</li>
-    <li><span class="rl-swatch rl-swatch--expiry_date"></span>HSD</li>
-    <li><span class="rl-swatch rl-swatch--package_size"></span>Quy cách</li>
-    <li><span class="rl-swatch rl-swatch--suggested"></span>Gợi ý tên</li>
-    <li><span class="rl-swatch rl-swatch--other"></span>Khác</li>
-  </ul>
-
-  <div class="rl-ocr__images">
-    {% for img in ocr_images %}
-    <figure class="rl-ocr-figure" data-image="{{ img.index }}">
-      <div class="rl-ocr-stage">
-        <img src="{{ img.url }}" alt="Ảnh {{ img.number }} đã chụp" width="{{ img.width }}" height="{{ img.height }}" decoding="async">
-        <svg class="rl-ocr-overlay" viewBox="0 0 {{ img.ocr_width }} {{ img.ocr_height }}" preserveAspectRatio="none" aria-hidden="true">
-          {% for line in img.lines %}{% if line.points %}<polygon class="rl-box rl-box--{{ line.role }}" points="{{ line.points }}" data-line="{{ line.index }}"></polygon>{% endif %}{% endfor %}
-        </svg>
-      </div>
-      <figcaption class="small text-body-secondary">Ảnh {{ img.number }} · {{ img.lines|length }} dòng</figcaption>
-    </figure>
-    {% endfor %}
-  </div>
-
-  <h3 class="h6 mt-3">Dòng chữ OCR ({{ ocr_lines|length }})</h3>
-  {% if ocr_lines %}
-  <ol class="rl-ocr-lines">
-    {% for line in ocr_lines %}
-    <li>
-      <button type="button" class="rl-ocr-line rl-ocr-line--{{ line.role }}" data-line="{{ line.index }}">
-        <span class="rl-ocr-line__text">{{ line.text }}</span>
-        <span class="rl-ocr-line__meta">Ảnh {{ line.image_index|add:1 }}{% for r in line.role_labels %} · <strong>{{ r }}</strong>{% endfor %}{% if line.suggested %} · gợi ý tên{% endif %}</span>
-      </button>
-    </li>
-    {% endfor %}
-  </ol>
-  {% else %}
-  <p class="mb-0">OCR không đọc được chữ nào. Hãy chụp lại rõ hơn hoặc nhập tay.</p>
-  {% endif %}
-
-  <div class="rl-line-picker" data-line-picker hidden role="dialog" aria-modal="false" aria-labelledby="rl-picker-title">
-    <p class="mb-2" id="rl-picker-title"><span class="small text-body-secondary">Dòng đã chọn:</span><br><q class="rl-break fw-semibold" data-picker-text></q></p>
-    <p class="small mb-2">Điền vào ô:</p>
-    <div class="rl-line-picker__buttons">
-      {% for key, label in fill_short_labels %}<button type="button" class="btn btn-sm btn-outline-primary" data-pick="{{ key }}">{{ label }}</button>{% endfor %}
-      <button type="button" class="btn btn-sm btn-link" data-pick-cancel>Hủy</button>
+<div class="rl-layout__side rl-layout__side--sticky">
+<details class="rl-ocr-strip" open id="rl-ocr-view" data-ocr-view>
+  <summary class="rl-ocr-strip__summary">
+    <span class="d-flex align-items-center gap-2">
+      <span>Ảnh &amp; vùng chữ OCR ({{ ocr_images|length }} ảnh)</span>
+    </span>
+    <span class="rl-ocr-strip__thumbs" aria-hidden="true">
+      {% for img in ocr_images %}
+      <img class="rl-ocr-strip__thumb" src="{{ img.url }}" alt="">
+      {% endfor %}
+    </span>
+  </summary>
+  <div class="rl-ocr-strip__body">
+    <div class="rl-ocr__head mb-2">
+      <span class="small text-body-secondary">Chạm khung chữ để điền, hoặc bấm Phóng to để soi mã lô.</span>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-toggle-boxes aria-pressed="true">Ẩn khung</button>
     </div>
-    <p class="small text-danger mb-0 mt-2" data-picker-msg aria-live="polite"></p>
+    <ul class="rl-legend" aria-label="Chú thích màu khung">
+      <li><span class="rl-swatch rl-swatch--product_name"></span>Tên</li>
+      <li><span class="rl-swatch rl-swatch--batch_number"></span>Số lô</li>
+      <li><span class="rl-swatch rl-swatch--manufacture_date"></span>NSX</li>
+      <li><span class="rl-swatch rl-swatch--expiry_date"></span>HSD</li>
+      <li><span class="rl-swatch rl-swatch--package_size"></span>Quy cách</li>
+      <li><span class="rl-swatch rl-swatch--suggested"></span>Gợi ý tên</li>
+      <li><span class="rl-swatch rl-swatch--other"></span>Khác</li>
+    </ul>
+
+    <div class="rl-ocr__images">
+      {% for img in ocr_images %}
+      <figure class="rl-ocr-figure" data-image="{{ img.index }}">
+        <div class="rl-ocr-stage">
+          <img src="{{ img.url }}" alt="Ảnh {{ img.number }} đã chụp" width="{{ img.width }}" height="{{ img.height }}" decoding="async">
+          <svg class="rl-ocr-overlay" viewBox="0 0 {{ img.ocr_width }} {{ img.ocr_height }}" preserveAspectRatio="none" aria-hidden="true">
+            {% for line in img.lines %}{% if line.points %}<polygon class="rl-box rl-box--{{ line.role }}" points="{{ line.points }}" data-line="{{ line.index }}"></polygon>{% endif %}{% endfor %}
+          </svg>
+        </div>
+        <figcaption class="d-flex justify-content-between align-items-center mt-1 small text-body-secondary">
+          <span>Ảnh {{ img.number }} · {{ img.lines|length }} dòng</span>
+          <button type="button" class="btn btn-sm btn-link p-0" data-zoom-src="{{ img.url }}" data-zoom-label="Ảnh {{ img.number }}">Phóng to</button>
+        </figcaption>
+      </figure>
+      {% endfor %}
+    </div>
+
+    {% if ocr_lines %}
+    <details class="rl-ocr-lines-fold">
+    <summary>Dòng chữ OCR ({{ ocr_lines|length }}): chạm một dòng để điền</summary>
+    <ol class="rl-ocr-lines">
+      {% for line in ocr_lines %}
+      <li>
+        <button type="button" class="rl-ocr-line rl-ocr-line--{{ line.role }}" data-line="{{ line.index }}">
+          <span class="rl-ocr-line__text">{{ line.text }}</span>
+          <span class="rl-ocr-line__meta">Ảnh {{ line.image_index|add:1 }}{% for r in line.role_labels %} · <strong>{{ r }}</strong>{% endfor %}{% if line.suggested %} · gợi ý tên{% endif %}</span>
+        </button>
+      </li>
+      {% endfor %}
+    </ol>
+    </details>
+    {% else %}
+    <p class="mb-0">OCR không đọc được chữ nào. Hãy chụp lại rõ hơn hoặc nhập tay.</p>
+    {% endif %}
+
+    <div class="rl-line-picker" data-line-picker hidden role="dialog" aria-modal="false" aria-labelledby="rl-picker-title">
+      <p class="mb-2" id="rl-picker-title"><span class="small text-body-secondary">Dòng đã chọn:</span><br><q class="rl-break fw-semibold rl-mono" data-picker-text></q></p>
+      <p class="small mb-2">Điền vào ô:</p>
+      <div class="rl-line-picker__buttons">
+        {% for key, label in fill_short_labels %}<button type="button" class="btn btn-sm btn-outline-primary" data-pick="{{ key }}">{{ label }}</button>{% endfor %}
+        <button type="button" class="btn btn-sm btn-link" data-pick-cancel>Hủy</button>
+      </div>
+      <p class="small text-danger mb-0 mt-2" data-picker-msg aria-live="polite"></p>
+    </div>
+    {{ line_fill|json_script:"rl-line-fill" }}
   </div>
-  {{ line_fill|json_script:"rl-line-fill" }}
-</section>
+</details>
+
+<div class="rl-zoom-dialog" data-zoom-dialog hidden role="dialog" aria-modal="true" aria-label="Phóng to ảnh bao bì">
+  <div class="rl-zoom-dialog__bar">
+    <strong data-zoom-title>Ảnh bao bì</strong>
+    <button type="button" class="btn btn-sm btn-light" data-zoom-close>Đóng</button>
+  </div>
+  <div class="rl-zoom-dialog__stage">
+    <img src="" alt="Ảnh phóng to" data-zoom-img>
+  </div>
+</div>
+</div>
 {% endif %}
+<div class="rl-layout__main">
 
 {% if batch_choices %}
 <section class="rl-card rl-choice" id="rl-batch-choice" aria-labelledby="rl-choice-title">
@@ -93,14 +123,10 @@
 </section>
 {% endif %}
 
-<form method="post" class="rl-card" data-busy novalidate id="rl-verify-form">
+<form method="post" class="rl-form" data-busy novalidate id="rl-verify-form">
   {% csrf_token %}
   {% include "scanner/_field_rows.html" %}
   <div class="rl-actions mt-3">
-    <button type="submit" class="btn btn-primary">
-      <span class="rl-idle-label">Đối chiếu</span>
-      <span class="rl-busy-indicator"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang đối chiếu…</span>
-    </button>
     {% if scan.origin == "ocr" %}
     {% if scan.remaining_images %}<a class="btn btn-outline-primary" href="{% url 'scanner:add_images' review_id=scan.id %}">Bổ sung ảnh (mặt có số lô)</a>{% endif %}
     <a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Chụp lại từ đầu</a>
@@ -120,6 +146,21 @@
   {% endif %}
 </details>
 {% endif %}
+</div>
+</div>
 {% endblock %}
 
-{% block extra_js %}{% if ocr_images %}<script src="{% static 'scanner/verify.js' %}" defer></script>{% endif %}{% endblock %}
+{% block bottom_bar %}
+<div class="rl-bottom-bar">
+  <div class="container rl-container rl-container--scanner">
+    <div class="rl-bottom-bar__inner">
+      <button type="submit" form="rl-verify-form" class="btn btn-primary">
+        <span class="rl-idle-label">Xác nhận &amp; Đối chiếu</span>
+        <span class="rl-busy-indicator"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang đối chiếu…</span>
+      </button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}{% if ocr_images %}<script src="{% static_v 'scanner/verify.js' %}" defer></script>{% endif %}{% endblock %}
