@@ -381,10 +381,17 @@ def _fill_values(index: int, text: str, fields: dict) -> dict[str, str]:
     return fill
 
 
+# Trạng thái mà ứng viên chỉ là gợi ý, chưa phải giá trị của trường. REVIEW_UNPARSED: thấy nhãn đứng riêng, ứng
+# viên lấy từ dòng sau (hợp đồng v0.4 mục 3.2); engine cố ý để trống giá trị nên dòng đó không được tô như đã điền.
+CANDIDATES_AS_SUGGESTIONS = ("AMBIGUOUS", "REVIEW_UNPARSED")
+
+
 def ocr_line_options(scan: Scan) -> list[dict]:
     """Mỗi dòng OCR -> polygon, vai trò hiện tại (dòng đang cấp giá trị cho trường nào) và giá trị điền."""
     roles: dict[int, list[str]] = {}
     for key, f in scan.fields.items():
+        if f.get("state") == "REVIEW_UNPARSED":
+            continue
         for c in f.get("candidates") or []:
             if isinstance(c.get("line_index"), int):
                 roles.setdefault(c["line_index"], []).append(key)

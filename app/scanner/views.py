@@ -163,8 +163,10 @@ def _field_rows(form: VerificationForm, fields: dict) -> list[dict]:
         f = fields.get(k) or {}
         state = f.get("state", "MISSING")
         state_label, state_tone = P.field_state(state)
+        # Ứng viên là gợi ý (người dùng chọn) khi engine không tự điền: nhiều giá trị, hoặc nhãn đứng riêng một dòng
+        # và giá trị ở dòng sau (REVIEW_UNPARSED, hợp đồng v0.4 mục 3.2).
         suggestions = list(f.get("suggestions") or []) + [c["value"] for c in f.get("candidates") or []
-                                                          if state == "AMBIGUOUS"]
+                                                          if state in services.CANDIDATES_AS_SUGGESTIONS]
         rows.append({
             "key": k,
             "field": form[k],

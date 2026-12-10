@@ -200,3 +200,23 @@ def test_field_hints_and_ocr_seconds(client, fake_engine):
     name = re.search(r'data-field="product_name".*?data-field="batch_number"', html, re.S).group(0)
     assert "data-hint" not in name  # trường đọc được thì không cần gợi ý
     assert "data-ocr-seconds" not in html  # bản demo: không hiện thời gian OCR
+
+
+def test_label_alone_shows_next_line_candidates_as_suggestions_not_filled(client, fake_engine):
+    """KI-10 (chữ in dọc): nhãn "NSX"/"HSD" đứng riêng, giá trị ở dòng sau. Engine để trống (REVIEW_UNPARSED, hợp đồng
+    v0.4 mục 3.2): trang review hiện ứng viên thành nút gợi ý, không tô dòng như đã điền, ô ngày vẫn trống."""
+    fake_engine.lines = [
+        {"text": f"Tên sản phẩm: {A_NAME}", "confidence": .9, "polygon": POLY_NAME},
+        {"text": "HSD", "confidence": .9, "polygon": POLY_LOT},
+        {"text": "27 06 27", "confidence": .9, "polygon": POLY_HSD},
+    ]
+    rid = start(client)
+    html = verify_html(client, rid)
+    expiry = re.search(r'data-field="expiry_date".*?data-field="package_size"', html, re.S).group(0)
+    assert "Thấy nhãn, chưa đọc được giá trị" in expiry
+    assert "dòng bên cạnh" in expiry
+    assert 'data-fill-value="2027-06-27"' in expiry
+    assert not re.search(r'value="[^"]+"', re.search(r'<input[^>]*name="expiry_date"[^>]*>', expiry).group(0))
+    assert 'class="rl-box rl-box--expiry_date"' not in html  # dòng "27 06 27" không được tô như đã là HSD
+    fills = json.loads(re.search(r'<script id="rl-line-fill" type="application/json">(.*?)</script>', html, re.S).group(1))
+    assert fills["2"]["expiry_date"] == "2027-06-27"  # người dùng tự chạm dòng thì vẫn điền được
