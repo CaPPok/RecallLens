@@ -1,0 +1,17 @@
+{
+  "compared": "extraction.extract (DSC) vs extraction.extract_app (app)",
+  "ocr_runs": 86,
+  "changed_field_rows": 82,
+  "by_field_transition": {
+    "expiry_date:MISSING->REFERENCE_ONLY": 6,
+    "expiry_date:MISSING->RELATIVE_DURATION": 10,
+    "expiry_date:MISSING->REVIEW_UNPARSED": 7,
+    "manufacture_date:MISSING->REFERENCE_ONLY": 5,
+    "manufacture_date:MISSING->REVIEW_UNPARSED": 23,
+    "manufacturer:MISSING->AVAILABLE": 4,
+    "package_size:MISSING->AVAILABLE": 4,
+    "product_name:SUGGESTED->SUGGESTED": 23
+  },
+  "app_value_became_available": 8,
+  "note": "Behaviour diff on stored OCR lines; not an accuracy measurement."
+}

@@ -74,6 +74,10 @@ Sáu khóa: `product_name`, `batch_number`, `manufacture_date`, `expiry_date`, `
 - `value` là `str`, rỗng nếu `state` khác `AVAILABLE`. Mã lô luôn là chuỗi, giữ số 0 đầu.
 - Ngày đã chuẩn hóa dạng `YYYY-MM-DD`.
 - `product_name` có thêm `suggestions`: tối đa 5 dòng OCR gợi ý, chỉ là gợi ý, người dùng phải xác nhận.
+- Ghi chú hành vi (T2.06, 10/12/2026). `extract_images` dùng `extraction.extract_app`; `extract` của DSC giữ nguyên. Chữ ký, mã trạng thái, mã lý do không đổi.
+  - Nhãn tiếng Việt khớp cả khi OCR mất hoặc đổi dấu ("Só lô", "So lo", "Ngay san xuat"; các chữ phải cách nhau). Giá trị giữ nguyên, không đổi ký tự nào. `ocr_lines` trả về vẫn là văn bản OCR gốc.
+  - Nhãn số lô, NSX, HSD đứng một mình trên dòng (giá trị ở dòng kế, như chữ in dọc) ra `REVIEW_UNPARSED`, `value` rỗng. Nếu dòng kế đọc được thì giá trị đó chỉ vào `candidates`, không tự điền: thứ tự dòng OCR không bảo đảm nên có thể là giá trị của nhãn khác. Trước T2.06 ca này ra `MISSING`.
+  - `suggestions` bỏ dòng có ít hơn 3 chữ cái, hoặc nhiều chữ số hơn chữ cái (ngày, giờ, ký hiệu như `27 10 26 B2 16:30`, `"SG"`).
 
 | `state` | Nghĩa |
 | --- | --- |
