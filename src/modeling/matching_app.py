@@ -1,16 +1,45 @@
-"""App M2 v2: shared decision tree with scope-aware conflict checks and two-way retrieval."""
+"""App M2 v2: shared decision tree with scope-aware conflict checks and two-way retrieval.
+
+v0.7: lot candidates follow the user's lot checkbox (exact when ticked, near or look-alike when not);
+near product names (missing words, missing diacritics) are candidates, also for all-batch records."""
+from collections import Counter
 from functools import lru_cache
 import re
 
 from src.modeling.app_contract import APP_CANDIDATE_LIMIT, CONFIRMATION_KEYS
-from src.modeling.extraction import to_query
+from src.modeling.extraction import fold_diacritics, to_query
 from src.modeling.matching import RecallMatcher, evidence, similarity
-from src.utils.data_utils import edit_distance, iso_date, name_key, text
+from src.utils.data_utils import batch_key, edit_distance, iso_date, name_key, text
 
 
 IDENTITY_FIELDS = (("package_size", "package_key"), ("manufacturer", "manufacturer_key"),
                    ("responsible_company", "responsible_company"), ("geographic_scope", "geographic_scope"))
 DATES = ("manufacture_date", "expiry_date")
+
+# Lot comparison follows the user's lot checkbox (contract v0.7, section 4.6):
+# - batch_verified ticked: the typed lot is compared exactly (case aside); near lots are not candidates.
+# - not ticked: lots within one edit or with the same look-alike shape are candidates (UNCERTAIN).
+# The shape only offers candidates for review; it never confirms a lot and never rewrites one.
+LOOKALIKE = str.maketrans({"O": "0", "I": "1", "L": "1", "S": "5", "B": "8", "Z": "2", "G": "6"})
+LOT_SEPARATORS = re.compile(r"[\s./_-]+")
+
+
+def lot_shape(value) -> str:
+    """Lot code -> visual shape: upper case, separators dropped, look-alike glyphs merged
+    (O/0, I/L/1, S/5, B/8, Z/2, G/6). Two lots with the same shape may be one lot misread."""
+    return LOT_SEPARATORS.sub("", text(value).upper()).translate(LOOKALIKE)
+
+
+# Near product names (contract v0.7, section 4.6). Candidates only: a near name never becomes evidence.
+NAME_RATIO = .85            # SequenceMatcher ratio, on the name as typed or with diacritics removed
+GENERIC_TOKEN_SHARE = .05   # a word in more than 5% of the distinct record names is generic (category, brand)
+MIN_SHARED_TOKENS = 2       # distinctive words shared with the record
+MAX_EXTRA_TOKENS = 1        # distinctive typed words absent from the record
+
+
+def name_tokens(value) -> frozenset[str]:
+    """Product name -> its words, lower case, without Vietnamese diacritics."""
+    return frozenset(re.findall(r"\w+", fold_diacritics(name_key(value))))
 
 
 def app_query(fields: dict, corrections: dict | None, confirmations: dict | None, source: str) -> dict:
@@ -48,6 +77,29 @@ def _attributes(query, row, include_dates):
 class AppMatcher(RecallMatcher):
     """Use the DSC exact-decision rules with app-specific retrieval and abstention checks."""
 
+    def __init__(self, clean, review, supplement):
+        super().__init__(clean, review, supplement)
+        self._tokens = {k: name_tokens(k) for k in {r["product_key"] for r in self.all}}
+        df = Counter(t for tokens in self._tokens.values() for t in tokens)
+        limit = GENERIC_TOKEN_SHARE * len(self._tokens)
+        self._generic = frozenset(t for t, count in df.items() if count > limit)
+
+    def _name_near(self, typed: str, key: str) -> bool:
+        """Typed name near a record name (key = product_key): ratio >= NAME_RATIO as typed or without
+        diacritics, or, on distinctive words (generic ones such as category or frequent brand removed), at least
+        MIN_SHARED_TOKENS shared and either the typed words all in the record (words left out) or the record
+        words all typed plus at most MAX_EXTRA_TOKENS more (words added). A word swapped for another
+        ("NUTRIQUEEN KIDS" vs "NUTRIQUEEN HEALTH") is a sibling product, not near."""
+        if similarity(typed, key) >= NAME_RATIO:
+            return True
+        if similarity(fold_diacritics(typed), fold_diacritics(key)) >= NAME_RATIO:
+            return True
+        mine = name_tokens(typed) - self._generic
+        theirs = self._tokens.get(key, name_tokens(key)) - self._generic
+        extra, missing = mine - theirs, theirs - mine
+        return len(mine & theirs) >= MIN_SHARED_TOKENS and (
+            not extra or not missing and len(extra) <= MAX_EXTRA_TOKENS)
+
     def match(self, query: dict, method: str = "M2") -> dict:
         """Normalize a copy of the app query and return the public M2 decision."""
         if method != "M2":
@@ -58,22 +110,46 @@ class AppMatcher(RecallMatcher):
         mfg, expiry = (normalized[field] for field in DATES)
         normalized["invalid_dates"] = any(text(query.get(k)) and not normalized[k] for k in DATES) or bool(
             mfg and expiry and mfg > expiry)
-        return super().match(normalized, method)
+        decision = super().match(normalized, method)
+        if decision["reason"] == "VERIFIED_LOT_ABSENT_FROM_SNAPSHOT" and self._same_lot_other_case(normalized):
+            # Lot ticked but typed in another case than the record: not a different lot, not proven the same.
+            return dict(decision, status="UNCERTAIN", reason="NEAR_CANDIDATES_VERIFY")
+        return decision
+
+    def _same_lot_other_case(self, q) -> bool:
+        """True when a lot record of the same product differs from the typed lot only in letter case."""
+        n, b = name_key(q.get("product_name")), batch_key(q.get("batch_number"))
+        return bool(b) and any(r["product_key"] == n and r["recall_scope"] == "SPECIFIC_BATCH"
+                               and r["batch_key"] != b and r["batch_key"].upper() == b.upper() for r in self.all)
 
     def _candidates(self, q, n, b):
         names = [n] if n else [name_key(x) for x in q.get("suggested_product_names", []) if name_key(x)]
+        lot_ticked = q.get("batch_verified") is True
+        max_distance = 0 if lot_ticked else 1   # ticked: exact lot (case aside); not ticked: one edit
+        shape = lot_shape(b) if b and not lot_ticked else ""
 
         @lru_cache(maxsize=None)
         def name_score(key):
             return max((similarity(name, key) for name in names), default=0.)
 
         @lru_cache(maxsize=None)
+        def name_near(key):
+            return any(self._name_near(name, key) for name in names)
+
+        @lru_cache(maxsize=None)
         def distance(key):
+            """Edit distance on upper case; None when either lot is empty."""
             if not b or not key:
                 return None
-            if abs(len(b) - len(key)) > 1:
-                return 2  # outside retrieval threshold; never emitted
             return edit_distance(b.upper(), key.upper())
+
+        @lru_cache(maxsize=None)
+        def lot_near(key):
+            """None: no lot to compare; True/False: the record lot counts as near the typed lot."""
+            bd = distance(key)
+            if bd is None:
+                return None
+            return bd <= max_distance or bool(shape) and lot_shape(key) == shape
 
         ranked = []
         # validate_dataset guarantees unique record_id across the three groups.
@@ -81,11 +157,14 @@ class AppMatcher(RecallMatcher):
         for row in self.all:
             lot, key = row["batch_key"], row["product_key"]
             bd = distance(lot)
+            near = lot_near(lot)
             exact_name = bool(n and n == key)
-            if bd is not None and bd > 1:
+            if near is False:
                 continue
             ns = name_score(key)
-            by_name = (exact_name or ns >= .85) and (not b or bd is not None or exact_name)
+            # A record with a lot must have a near lot (checked above); a record without a lot (all batches,
+            # conditional) applies whatever lot was typed, so the name alone decides (v0.7).
+            by_name = exact_name or name_near(key)
             by_lot = bd == 0 and row["recall_scope"] == "SPECIFIC_BATCH"
             if not (by_name or by_lot):
                 continue

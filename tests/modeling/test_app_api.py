@@ -269,12 +269,14 @@ def test_validated_and_built_once_per_version(monkeypatch, fields, ds):
 # --------------------------------------------------------------------------- Regression: analyze_images
 
 
-@pytest.mark.parametrize("corrections,scope", [
-    (None, False),
-    ({"product_name": "SẢN PHẨM MẪU A", "batch_number": "0725"}, True),
-    ({"product_name": "SẢN PHẨM MẪU A", "batch_number": "O725"}, True),
+@pytest.mark.parametrize("corrections,scope,same_candidates", [
+    (None, False, True),
+    ({"product_name": "SẢN PHẨM MẪU A", "batch_number": "0725"}, True, True),
+    # v0.7 (contract 4.6): the lot box is ticked, so the app compares "O725" exactly and drops the 0725
+    # near-lot candidate that the DSC pipeline still lists. Status and reason stay the same.
+    ({"product_name": "SẢN PHẨM MẪU A", "batch_number": "O725"}, True, False),
 ])
-def test_analyze_images_unchanged(fresh_engine, ds, corrections, scope):
+def test_analyze_images_unchanged(fresh_engine, ds, corrections, scope, same_candidates):
     """Old pipeline (flags from corrections) == new wrapper given the same flags as confirmations."""
     matcher = RecallMatcher(ds["clean"], ds["review"], ds["supplement"])
     old = analyze_images(FakeEngine(), matcher, [IMG], "original", corrections, scope)
@@ -282,5 +284,9 @@ def test_analyze_images_unchanged(fresh_engine, ds, corrections, scope):
     assert new["ocr_lines"] == old["ocr_lines"] and new["fields"] == old["fields"]
     confirmations = {k: bool(old["query"][k]) for k in app_contract.CONFIRMATION_KEYS}
     d = app_api.decide(new["fields"], corrections, confirmations, ds)
-    for key in ("status", "reason", "evidence", "candidates", "snapshot"):
+    for key in ("status", "reason", "evidence", "snapshot"):
         assert d[key] == old["decision"][key], key
+    if same_candidates:
+        assert d["candidates"] == old["decision"]["candidates"]
+    else:
+        assert [c["batch_number"] for c in old["decision"]["candidates"]] == ["0725"] and d["candidates"] == []

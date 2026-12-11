@@ -159,11 +159,20 @@ def test_not_matched_never_says_safe(client):
 
 
 def test_uncertain_shows_near_candidates_and_fields_to_check(client):
-    resp = client.post(reverse("scanner:manual"), {**VERIFY_ALL, "batch_number": "O725", "confirm_scope": ""})
+    # Ô lô không tick: mã lô so lệch, lô gần giống là ứng viên (hợp đồng v0.7 mục 4.6, usecase 2).
+    resp = client.post(reverse("scanner:manual"), {**VERIFY_ALL, "batch_number": "O725",
+                                                   "confirm_batch_number": "", "confirm_scope": ""})
     html = client.get(resp["Location"]).content.decode()
     assert status_of(html) == "UNCERTAIN"
     assert "NEAR_CANDIDATES_VERIFY" in html and "data-fields-to-check" in html
     assert "Hồ sơ gần giống" in html and A_ID in html  # cùng tên, lô lệch một ký tự
+
+
+def test_ticked_near_lot_is_compared_exactly(client):
+    # Ô lô đã tick: mã lô so khớp chính xác, lô gần giống không là ứng viên (hợp đồng v0.7 mục 4.6, usecase 1).
+    resp = client.post(reverse("scanner:manual"), {**VERIFY_ALL, "batch_number": "O725"})
+    html = client.get(resp["Location"]).content.decode()
+    assert status_of(html) == "NOT_MATCHED" and "Hồ sơ gần giống" not in html
 
 
 @pytest.mark.parametrize("data,status,reason,record", [
