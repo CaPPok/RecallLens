@@ -5,6 +5,7 @@ import pytest
 
 from src.evaluation.equivalence import empty_fields
 from src.modeling import app_api, csv_dataset
+from src.modeling.app_contract import decide_as_user
 
 
 FLAGS = dict(identity_verified=True, batch_verified=True, scope_verified=True)
@@ -19,7 +20,7 @@ def dataset():
 def decide(ds, flags=None, source="MANUAL", **values):
     row = ds["clean"][0]
     corrections = {"product_name": row["product_name"], "batch_number": row["batch_number"], **values}
-    return app_api.decide(empty_fields(), corrections, FLAGS if flags is None else flags, ds, input_source=source)
+    return decide_as_user(app_api.decide, empty_fields(), corrections, FLAGS if flags is None else flags, ds, input_source=source)
 
 
 @pytest.mark.parametrize("expiry,reason", [
@@ -63,7 +64,9 @@ def test_candidate_union_before_truncation_and_verified_other_product(dataset):
     ids = [r["record_id"] for r in d["candidates"]]
     assert len(ids) == len(set(ids)) == 10 and ids[0] == "20" and "21" in ids
     assert d["status"] == "UNCERTAIN"
-    assert decide(dataset, product_name="Milk Powder", batch_number="0001")["reason"] == "VERIFIED_LOT_ABSENT_FROM_SNAPSHOT"
+    # v0.8: confirmed name and lot, but "Milk Powder" 0002 (one edit) and "Milk Powders" 0001 remain relevant
+    # near candidates, so the absence is not verified.
+    assert decide(dataset, product_name="Milk Powder", batch_number="0001")["reason"] == "NEAR_CANDIDATES_VERIFY"
 
 
 @pytest.mark.parametrize("field", ["package_size", "manufacturer", "responsible_company", "geographic_scope"])

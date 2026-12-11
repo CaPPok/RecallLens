@@ -3,6 +3,7 @@ import pytest
 
 from src.evaluation.equivalence import empty_fields
 from src.modeling import app_api, csv_dataset
+from src.modeling.app_contract import decide_as_user
 
 ALL = {"identity_verified": True, "batch_verified": True, "scope_verified": True}
 
@@ -13,7 +14,7 @@ def ds():
 
 
 def _decide(ds, name, lot, conf=ALL, source="MANUAL"):
-    return app_api.decide(empty_fields(), {"product_name": name, "batch_number": lot}, conf, ds, input_source=source)
+    return decide_as_user(app_api.decide, empty_fields(), {"product_name": name, "batch_number": lot}, conf, ds, input_source=source)
 
 
 @pytest.mark.parametrize("name", ["Nestle NAN", "Sữa NAN", "abc"])
@@ -21,7 +22,9 @@ def _decide(ds, name, lot, conf=ALL, source="MANUAL"):
 def test_recalled_lot_with_unknown_name_is_uncertain(ds, name, source):
     d = _decide(ds, name, "51700017C2", source=source)
     assert (d["status"], d["reason"]) == ("UNCERTAIN", "NEAR_CANDIDATES_VERIFY")
-    assert [c["record_id"] for c in d["candidates"]] == ["VN-B015"] and d["evidence"] == []
+    ids = [c["record_id"] for c in d["candidates"]]
+    # v0.8: near lots stay candidates after confirmation, so a near-named record one edit away may follow.
+    assert ids[0] == "VN-B015" and set(ids) <= {"VN-B015", "VN-B010"} and d["evidence"] == []
     assert d["candidates"][0]["batch_edit_distance"] == 0
 
 

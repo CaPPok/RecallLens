@@ -121,7 +121,7 @@ def decide(fields: dict, corrections: dict | None, confirmations: dict | None, d
     if input_source not in INPUT_SOURCES:
         raise ValueError(f"input_source phải thuộc {INPUT_SOURCES}: {input_source!r}")
     validate_dataset(dataset)
-    query = app_query(fields, corrections, confirmations, input_source)
+    query = app_query(fields, corrections, confirmations, input_source, dataset_version=MOCK_DATASET["version"])
     if text(query["batch_number"]).upper() == "ERR":
         raise EngineError("OCR_FAILED", "lỗi OCR mô phỏng (mã lô ERR)")
     decision = apply_review_guard(_MATCHER.match(query, "M2"), _REVIEW_IDS)

@@ -61,7 +61,11 @@ def run(fields, ds, lot=None, product=None, confirmations=None, **kw):
         corrections["batch_number"] = lot
     if product is not None:
         corrections["product_name"] = product
-    return app_api.decide(fields, corrections, confirmations or {}, ds, **kw)
+    confirmations = confirmations or {}
+    if confirmations.get("scope_verified") is True:
+        # v0.8 (contract 4.8): scope is answered for the one shown record; simulate the user answering "APPLIES".
+        return app_contract.decide_with_scope_answer(app_api.decide, fields, corrections, confirmations, ds, **kw)
+    return app_api.decide(fields, corrections, confirmations, ds, **kw)
 
 
 # --------------------------------------------------------------------------- Signatures
@@ -176,7 +180,8 @@ def test_unknown_input_source_is_value_error(fields, ds):
 
 @pytest.mark.parametrize("product,lot,status,reason", [
     (None, "0725", "MATCHED", "EXACT_IDENTITY_BATCH_SCOPE"),
-    (None, "O725", "NOT_MATCHED", "VERIFIED_LOT_ABSENT_FROM_SNAPSHOT"),
+    # v0.8: a confirmed look-alike lot no longer hides the recalled 0725 (UNCERTAIN with the candidate).
+    (None, "O725", "UNCERTAIN", "NEAR_CANDIDATES_VERIFY"),
     (None, "", "UNCERTAIN", "MISSING_BATCH"),
     ("BÁNH QUY MẪU B", "0001", "MATCHED", "EXACT_IDENTITY_BATCH_SCOPE"),
     ("SỮA BỘT MẪU C", "0042", "UNCERTAIN", "SOURCE_REVIEW_REQUIRED"),
@@ -185,8 +190,8 @@ def test_unknown_input_source_is_value_error(fields, ds):
 ])
 def test_same_decisions_as_mock_on_dataset_min(fields, ds, product, lot, status, reason):
     real = run(fields, ds, lot=lot, product=product, confirmations=ALL)
-    mock = app_api_mock.decide(fields, {"batch_number": lot, **({"product_name": product} if product else {})},
-                               ALL, ds)
+    mock = app_contract.decide_with_scope_answer(
+        app_api_mock.decide, fields, {"batch_number": lot, **({"product_name": product} if product else {})}, ALL, ds)
     assert (real["status"], real["reason"]) == (status, reason)
     assert (mock["status"], mock["reason"]) == (status, reason)
     assert [e["record_id"] for e in real["evidence"]] == [e["record_id"] for e in mock["evidence"]]
@@ -272,8 +277,8 @@ def test_validated_and_built_once_per_version(monkeypatch, fields, ds):
 @pytest.mark.parametrize("corrections,scope,same_candidates", [
     (None, False, True),
     ({"product_name": "SẢN PHẨM MẪU A", "batch_number": "0725"}, True, True),
-    # v0.7 (contract 4.6): the lot box is ticked, so the app compares "O725" exactly and drops the 0725
-    # near-lot candidate that the DSC pipeline still lists. Status and reason stay the same.
+    # v0.8 (contract 4.8): the DSC pipeline says NOT_MATCHED VERIFIED_LOT_ABSENT for a confirmed "O725"; the app
+    # keeps the recalled 0725 as a candidate and says UNCERTAIN. This is the documented difference.
     ({"product_name": "SẢN PHẨM MẪU A", "batch_number": "O725"}, True, False),
 ])
 def test_analyze_images_unchanged(fresh_engine, ds, corrections, scope, same_candidates):
@@ -283,10 +288,16 @@ def test_analyze_images_unchanged(fresh_engine, ds, corrections, scope, same_can
     new = app_api.extract_images([IMG])
     assert new["ocr_lines"] == old["ocr_lines"] and new["fields"] == old["fields"]
     confirmations = {k: bool(old["query"][k]) for k in app_contract.CONFIRMATION_KEYS}
-    d = app_api.decide(new["fields"], corrections, confirmations, ds)
-    for key in ("status", "reason", "evidence", "snapshot"):
-        assert d[key] == old["decision"][key], key
+    d = app_contract.decide_with_scope_answer(app_api.decide, new["fields"], corrections, confirmations, ds) \
+        if confirmations["scope_verified"] else app_api.decide(new["fields"], corrections, confirmations, ds)
     if same_candidates:
+        for key in ("status", "evidence", "snapshot"):
+            assert d[key] == old["decision"][key], key
+        # v0.8: the app asks for name and lot before scope; the DSC pipeline asks for scope first.
+        expected = {"VERIFY_NOTICE_SCOPE": "VERIFY_OCR_IDENTITY_AND_BATCH"} if not scope else {}
+        assert d["reason"] == expected.get(old["decision"]["reason"], old["decision"]["reason"])
         assert d["candidates"] == old["decision"]["candidates"]
     else:
-        assert [c["batch_number"] for c in old["decision"]["candidates"]] == ["0725"] and d["candidates"] == []
+        assert (old["decision"]["status"], old["decision"]["reason"]) == ("NOT_MATCHED", "VERIFIED_LOT_ABSENT_FROM_SNAPSHOT")
+        assert (d["status"], d["reason"]) == ("UNCERTAIN", "NEAR_CANDIDATES_VERIFY")
+        assert [c["batch_number"] for c in d["candidates"]] == ["0725"] == [c["batch_number"] for c in old["decision"]["candidates"]]

@@ -1,0 +1,16 @@
+{% comment %}
+  Khối xác nhận (hợp đồng v0.8, mục 4.8), đặt TRONG form xác minh/tra cứu. Biến: scan (có thể không có), manual (bool).
+  - Ô tick «Xác nhận thông tin» (name="action" value="confirm"), không bao giờ tick sẵn. Ô ẩn action=unconfirmed
+    đứng trước: không tick thì server nhận "unconfirmed"; tick thì giá trị sau cùng ("confirm") được dùng.
+  - Nút «Đối chiếu» ở thanh dưới chỉ gửi form, không mang giá trị action.
+  Xác nhận không bao gồm phạm vi văn bản (hỏi ở trang kết quả, khi đã hiện hồ sơ).
+{% endcomment %}
+<section class="rl-confirm-box" aria-labelledby="rl-confirm-title" data-confirm-box>
+  <h2 class="rl-confirm-box__title" id="rl-confirm-title">Trước khi xác nhận</h2>
+  <p class="mb-2" data-confirm-help>Kiểm tra tên sản phẩm và từng ký tự của mã lô với bao bì trước khi tiếp tục.</p>
+  <input type="hidden" name="action" value="unconfirmed">
+  <div class="form-check mb-2">
+    <input class="form-check-input" type="checkbox" name="action" value="confirm" id="rl-confirm-action" data-action-confirm>
+    <label class="form-check-label" for="rl-confirm-action">Xác nhận thông tin</label>
+  </div>
+</section>

@@ -21,3 +21,45 @@ def image_bytes(fmt="PNG", size=(40, 30)) -> bytes:
 def stored_review(client, review_id) -> dict:
     """Trạng thái review trong session (JSON) của ``client``."""
     return client.session["scanner_reviews"][review_id]
+
+
+# --------------------------------------------------------------------------- Hợp đồng v0.8 (mục 4.8)
+# Xác nhận tên + mã lô là MỘT nút bấm (name="action"); phạm vi trả lời ở trang kết quả cho đúng một hồ sơ.
+CONFIRM = {"action": "confirm"}
+UNCONFIRMED = {"action": "unconfirmed"}
+SCOPE_ASK_REASONS = ("VERIFY_NOTICE_SCOPE", "SCOPE_NOT_APPLICABLE", "SCOPE_UNDETERMINED")
+
+
+def review_id_of(resp) -> str:
+    import re
+    return re.search(r"/scan/(?:review|result)/([0-9a-f]{32})/", resp["Location"]).group(1)
+
+
+def answer_scope(client, review_id, answer="APPLIES"):
+    """Trả lời câu hỏi phạm vi đang hiện (như người dùng bấm nút) nếu kết quả đang hỏi; trả response POST hoặc None."""
+    from django.urls import reverse
+    state = stored_review(client, review_id)
+    if state["decision"]["reason"] not in SCOPE_ASK_REASONS or len(state["evidence"]) != 1:
+        return None
+    return client.post(reverse("scanner:scope", args=[review_id]), {
+        "record_id": state["evidence"][0]["record_id"], "dataset_version": state["data_version"], "answer": answer})
+
+
+def submit(client, url, data, scope=None):
+    """POST form xác minh/tra cứu; nếu ``scope`` và kết quả hỏi phạm vi thì trả lời luôn. Trả response cuối (302)."""
+    resp = client.post(url, data)
+    if scope is None or resp.status_code != 302:
+        return resp
+    answered = answer_scope(client, review_id_of(resp), scope)
+    return answered if answered is not None else resp
+
+
+def assert_not_preconfirmed(html: str) -> None:
+    """Giao diện 11/12: đúng MỘT ô tick «Xác nhận thông tin» (name="action" value="confirm"), không bao giờ tick sẵn;
+    ô ẩn đi kèm luôn là action=unconfirmed và đứng trước ô tick (tick thì giá trị sau cùng "confirm" được dùng)."""
+    import re
+    boxes = re.findall(r'<input[^>]*type="checkbox"[^>]*>', html)
+    assert len(boxes) == 1 and 'name="action" value="confirm"' in boxes[0] and "checked" not in boxes[0], boxes
+    hidden = re.findall(r'<input type="hidden" name="action"[^>]*>', html)
+    assert hidden == ['<input type="hidden" name="action" value="unconfirmed">'], hidden
+    assert html.index(hidden[0]) < html.index(boxes[0])

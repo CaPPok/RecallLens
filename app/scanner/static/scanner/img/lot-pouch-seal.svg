@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="t">
+  <title id="t">Ví dụ minh họa: mã lô in trên mép hàn của túi</title>
+  <!-- Túi hư cấu, không nhãn hiệu -->
+  <path d="M40 30 L160 30 L160 178 Q160 188 150 188 L50 188 Q40 188 40 178 Z" fill="#EAE3D5" stroke="#282828" stroke-width="3"/>
+  <!-- Mép hàn: sọc răng cưa -->
+  <rect x="40" y="30" width="120" height="28" fill="#FFFFFF" stroke="#282828" stroke-width="3"/>
+  <path d="M40 58 L46 52 L52 58 L58 52 L64 58 L70 52 L76 58 L82 52 L88 58 L94 52 L100 58 L106 52 L112 58 L118 52 L124 58 L130 52 L136 58 L142 52 L148 58 L154 52 L160 58" fill="none" stroke="#7A756D" stroke-width="2"/>
+  <rect x="62" y="96" width="76" height="52" rx="6" fill="#FFFFFF" stroke="#7A756D" stroke-width="2"/>
+  <!-- Vùng in mã trên mép hàn: khung nét đứt -->
+  <rect x="58" y="24" width="84" height="30" rx="4" fill="none" stroke="#282828" stroke-width="2.5" stroke-dasharray="6 4"/>
+  <line x1="70" y1="36" x2="130" y2="36" stroke="#282828" stroke-width="3"/>
+  <line x1="70" y1="45" x2="114" y2="45" stroke="#282828" stroke-width="3"/>
+  <!-- Mũi tên -->
+  <path d="M188 92 L148 50" stroke="#B4411B" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <path d="M148 50 L162 52 M148 50 L151 63" stroke="#B4411B" stroke-width="4" fill="none" stroke-linecap="round"/>
+</svg>

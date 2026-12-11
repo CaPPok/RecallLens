@@ -52,6 +52,27 @@
 </form>
 {% endif %}
 </div>
+{% if not full %}
+{# Khung chụp trong trang: chỉ bật khi trình duyệt cho dùng camera (HTTPS hoặc localhost). Còn lại dùng camera gốc của máy qua input. #}
+<dialog class="rl-camera" data-camera aria-labelledby="rl-camera-guide">
+  <div class="rl-camera__view">
+    <video class="rl-camera__video" playsinline muted autoplay data-camera-video></video>
+    <div class="rl-camera__frame" aria-hidden="true"><span></span></div>
+    <div class="rl-camera__top">
+      <button type="button" class="rl-iconbtn" data-camera-close aria-label="Quay lại trang tải ảnh"><svg class="rl-i" aria-hidden="true"><use href="#i-back"/></svg></button>
+      <p class="rl-camera__pill" id="rl-camera-guide">Chụp rõ tên sản phẩm, số lô và NSX/HSD</p>
+      <button type="button" class="rl-iconbtn" data-camera-close aria-label="Đóng khung chụp"><svg class="rl-i" aria-hidden="true"><use href="#i-close"/></svg></button>
+    </div>
+    <p class="rl-camera__count" data-camera-count aria-live="polite"></p>
+    <div class="rl-camera__controls">
+      <button type="button" class="rl-camera__side" data-camera-gallery aria-label="Chọn ảnh từ thư viện"><svg class="rl-i" aria-hidden="true"><use href="#i-image"/></svg></button>
+      <button type="button" class="rl-camera__shutter" data-camera-shutter aria-label="Chụp ảnh"></button>
+      <button type="button" class="rl-camera__side" data-camera-flash aria-label="Đèn flash" aria-pressed="false" hidden><svg class="rl-i" aria-hidden="true"><use href="#i-flash"/></svg></button>
+      <span class="rl-camera__side rl-camera__side--ghost" data-camera-flash-ghost aria-hidden="true"></span>
+    </div>
+  </div>
+</dialog>
+{% endif %}
 <aside class="rl-layout__side">
 <div class="rl-card">
   <h2 class="rl-card__title">Mẹo chụp rõ chữ</h2>

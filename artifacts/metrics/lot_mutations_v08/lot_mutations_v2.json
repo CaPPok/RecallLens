@@ -1,0 +1,85 @@
+{
+  "dataset_version": "csv-2026-12-06",
+  "clean_records": 227,
+  "method": {
+    "mutations": "per clean record: look-alike swap at each position (0/O, 1/I, 1/L, 5/S, 8/B, 2/Z, 6/G), deletion of each character, each digit +1 mod 10",
+    "deduplication": "within one record only (mutated != original, no repeated value); the same (product, mutated lot) can recur across records of the same product",
+    "input": "exact product name of the record, name and lot confirmed, MANUAL, no scope answer",
+    "candidate_limit": 10,
+    "research": "matching.RecallMatcher M2 with identity, batch and scope flags all True"
+  },
+  "pairs": 3091,
+  "unique_product_lot_pairs": 3018,
+  "app_status": {
+    "UNCERTAIN": 3091
+  },
+  "app_status_reason": {
+    "UNCERTAIN/MULTIPLE_EXACT_RECORDS": 1,
+    "UNCERTAIN/NEAR_CANDIDATES_VERIFY": 3074,
+    "UNCERTAIN/VERIFY_NOTICE_SCOPE": 16
+  },
+  "app_status_by_kind": {
+    "deletion:UNCERTAIN": 1065,
+    "digit_substitution:UNCERTAIN": 1113,
+    "look_alike:UNCERTAIN": 913
+  },
+  "research_to_app_status": {
+    "MATCHED -> UNCERTAIN": 16,
+    "NOT_MATCHED -> UNCERTAIN": 3074,
+    "UNCERTAIN -> UNCERTAIN": 1
+  },
+  "collisions": {
+    "same_product": {
+      "UNCERTAIN/MULTIPLE_EXACT_RECORDS": 1,
+      "UNCERTAIN/VERIFY_NOTICE_SCOPE": 14
+    },
+    "other_product_only": {
+      "UNCERTAIN/NEAR_CANDIDATES_VERIFY": 249,
+      "UNCERTAIN/VERIFY_NOTICE_SCOPE": 2
+    }
+  },
+  "original_record_in_candidates": 3091,
+  "original_record_in_evidence": 0,
+  "candidate_count": {
+    "min": 1,
+    "median": 1,
+    "max": 10,
+    "at_limit": 110,
+    "zero": 0
+  },
+  "controls": {
+    "exact_lot_no_scope_answer": {
+      "UNCERTAIN/MULTIPLE_EXACT_RECORDS": 10,
+      "UNCERTAIN/SOURCE_REVIEW_REQUIRED": 2,
+      "UNCERTAIN/VERIFY_NOTICE_SCOPE": 215
+    },
+    "exact_lot_answer_applies": {
+      "MATCHED/EXACT_IDENTITY_BATCH_SCOPE": 215,
+      "UNCERTAIN/MULTIPLE_EXACT_RECORDS": 10,
+      "UNCERTAIN/SOURCE_REVIEW_REQUIRED": 2
+    },
+    "exact_lot_answer_not_applicable": {
+      "UNCERTAIN/MULTIPLE_EXACT_RECORDS": 10,
+      "UNCERTAIN/SCOPE_NOT_APPLICABLE": 215,
+      "UNCERTAIN/SOURCE_REVIEW_REQUIRED": 2
+    },
+    "clearly_different_lot_ZQ9999999": {
+      "NOT_MATCHED/VERIFIED_LOT_ABSENT_FROM_SNAPSHOT": 227
+    },
+    "wrong_name_original_lot": {
+      "UNCERTAIN/NEAR_CANDIDATES_VERIFY": 227
+    },
+    "review_records_answer_applies": {
+      "UNCERTAIN/SOURCE_REVIEW_REQUIRED": 11
+    },
+    "supplement_records_answer_applies": {
+      "ALL_BATCHES": {
+        "MATCHED/ALL_BATCHES_SCOPE_VERIFIED": 45,
+        "UNCERTAIN/MULTIPLE_SCOPE_RECORDS": 2
+      },
+      "CONDITIONAL": {
+        "UNCERTAIN/CONDITIONAL_SCOPE_REVIEW": 1
+      }
+    }
+  }
+}

@@ -163,7 +163,7 @@ REASONS: dict[str, ReasonDisplay] = {
         ("product_name", "scope")),
     "MULTIPLE_SCOPE_RECORDS": ReasonDisplay("Có nhiều văn bản thu hồi toàn bộ cùng tên; cần đọc từng nguồn.", ("scope",)),
     "ALL_BATCHES_SCOPE_VERIFIED": ReasonDisplay(
-        "Sản phẩm thuộc thông báo thu hồi toàn bộ (mọi lô); danh tính và phạm vi đã được bạn xác nhận."),
+        "Sản phẩm thuộc thông báo thu hồi toàn bộ (mọi lô); bạn đã xác nhận tên và cho biết sản phẩm phù hợp với phạm vi."),
     "MISSING_BATCH": ReasonDisplay("Chưa có số lô.", ("batch_number",)),
     "SOURCE_REVIEW_REQUIRED": ReasonDisplay("Trùng hồ sơ đang được rà soát nguồn; chưa đủ căn cứ kết luận."),
     "ATTRIBUTE_CONFLICT": ReasonDisplay(
@@ -171,17 +171,52 @@ REASONS: dict[str, ReasonDisplay] = {
     "MULTIPLE_EXACT_RECORDS": ReasonDisplay(
         "Nhiều hồ sơ cùng tên và số lô; cần thêm NSX/HSD/quy cách để phân biệt.", _ATTR),
     "VERIFY_NOTICE_SCOPE": ReasonDisplay(
-        "Tên và số lô trùng hồ sơ; cần đọc và xác nhận phạm vi thông báo (địa bàn, đơn vị nhập khẩu/chịu trách nhiệm).",
+        "Thông tin bạn xác nhận trùng một hồ sơ thu hồi; hãy đọc phạm vi của hồ sơ này và trả lời câu hỏi bên dưới.",
+        ("scope",)),
+    "SCOPE_NOT_APPLICABLE": ReasonDisplay(
+        "Bạn cho biết thông tin trên bao bì không phù hợp với phạm vi của hồ sơ trùng. Chưa đủ căn cứ để kết luận; "
+        "hãy kiểm tra lại đơn vị nhập khẩu/chịu trách nhiệm và địa bàn với văn bản nguồn.", ("scope",)),
+    "SCOPE_UNDETERMINED": ReasonDisplay(
+        "Bạn chưa xác định được sản phẩm có thuộc phạm vi của hồ sơ trùng hay không; cần đọc văn bản nguồn.",
         ("scope",)),
     "VERIFY_OCR_IDENTITY_AND_BATCH": ReasonDisplay(
         "Tên và số lô do OCR đọc trùng hồ sơ; cần bạn xác nhận lại với bao bì.", _ID),
-    "EXACT_IDENTITY_BATCH_SCOPE": ReasonDisplay("Tên, số lô và phạm vi đã xác nhận trùng hồ sơ thu hồi."),
+    "EXACT_IDENTITY_BATCH_SCOPE": ReasonDisplay(
+        "Tên và số lô trùng hồ sơ thu hồi, và bạn cho biết sản phẩm phù hợp với phạm vi của hồ sơ."),
     "VERIFIED_LOT_ABSENT_FROM_SNAPSHOT": ReasonDisplay(
-        "Tên có trong dữ liệu nhưng số lô đã xác nhận không thuộc các lô được công bố trong dữ liệu đã thu thập."),
-    "NEAR_CANDIDATES_VERIFY": ReasonDisplay("Có hồ sơ gần giống (tên hoặc số lô lệch nhẹ); cần kiểm tra lại.", _ID),
+        "Tên có trong dữ liệu nhưng số lô bạn đã xác nhận không thuộc các lô được công bố trong dữ liệu đã thu thập, "
+        "và không có mã lô gần giống của sản phẩm này."),
+    "NEAR_CANDIDATES_VERIFY": ReasonDisplay(
+        "Có hồ sơ gần giống (tên hoặc số lô lệch nhẹ, kể cả khi bạn đã xác nhận); cần so lại từng ký tự với bao bì.", _ID),
     "VERIFY_OCR_FIELDS": ReasonDisplay("Thông tin do OCR đọc chưa được xác nhận.", _ID),
     "NO_EXACT_RECORD_IN_SNAPSHOT": ReasonDisplay("Không có hồ sơ trùng tên và số lô trong dữ liệu đã thu thập."),
 }
+
+
+# Phạm vi (hợp đồng v0.8, mục 4.8): chỉ hỏi sau khi đã hiện đúng một hồ sơ; câu hỏi ghép từ giá trị có trong hồ sơ.
+SCOPE_ASK_REASONS = ("VERIFY_NOTICE_SCOPE", "SCOPE_NOT_APPLICABLE", "SCOPE_UNDETERMINED")
+SCOPE_ANSWER_LABELS = {"APPLIES": "Phù hợp", "NOT_APPLICABLE": "Không phù hợp", "UNKNOWN": "Chưa xác định"}
+
+
+def scope_question(row: dict) -> dict:
+    """Câu hỏi phạm vi cho MỘT hồ sơ: chỉ dùng điều kiện có trong hồ sơ, không suy diễn.
+
+    Output: {"conditions": [(nhãn, giá trị)], "question": str}. Hồ sơ không nêu điều kiện nào thì ``question`` rỗng:
+    không hỏi câu chung chung "có phù hợp không?" khi không có gì để người dùng so với bao bì (kết quả giữ cần xác minh,
+    xem ``services.scope_target``)."""
+    conditions = [(label, str(row.get(key) or "").strip()) for label, key in (
+        ("Đơn vị chịu trách nhiệm/nhập khẩu", "responsible_company"),
+        ("Nhà sản xuất", "manufacturer"),
+        ("Địa bàn", "geographic_scope"),
+        ("Quy cách", "package_size"),
+    ) if str(row.get(key) or "").strip()]
+    if conditions:
+        question = ("Hồ sơ này áp dụng cho sản phẩm có " + "; ".join(f"{label.lower()}: {value}"
+                                                               for label, value in conditions)
+                    + ". Thông tin trên bao bì của bạn có phù hợp không?")
+    else:
+        question = ""
+    return {"conditions": conditions, "question": question}
 
 
 def reason_display(code: str | None) -> ReasonDisplay:

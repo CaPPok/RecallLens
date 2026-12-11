@@ -6,6 +6,11 @@
 <div class="alert alert-danger" role="alert">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>
 {% endif %}
 
+{% comment %}
+  Chặn gửi ngầm (Enter / nút "Go" trên bàn phím điện thoại): nút gửi đầu tiên của form bị vô hiệu hóa, nên chỉ nút
+  «Đối chiếu» ở thanh dưới mới gửi được form.
+{% endcomment %}
+<button type="submit" disabled hidden aria-hidden="true" tabindex="-1" data-block-implicit-submit></button>
 <div class="rl-fields">
 {% for row in rows %}
 <div class="rl-field" data-field="{{ row.key }}">
@@ -26,30 +31,15 @@
   {% if row.tentative %}<div class="mb-1"><span class="rl-badge rl-badge--warn" data-tentative>Gợi ý, chưa chắc</span></div>{% endif %}
   <div class="rl-chips" role="group" aria-label="Gợi ý cho {{ row.field.label|lower }}">
     {% for s in row.suggestions %}
-    <button type="button" class="rl-chip" data-fill-target="{{ row.field.id_for_label }}" data-fill-value="{{ s }}"{% if row.confirm %} data-confirm-target="{{ row.confirm.id_for_label }}"{% endif %}>{{ s }}</button>
+    <button type="button" class="rl-chip" data-fill-target="{{ row.field.id_for_label }}" data-fill-value="{{ s }}">{{ s }}</button>
     {% endfor %}
   </div>
-  <div class="form-text">{% if row.tentative %}Chữ OCR đọc ở gần nhãn, có thể là giá trị của nhãn khác. Chỉ chọn nếu đúng với bao bì; ô vẫn trống và bạn phải tự tick xác nhận.{% else %}Gợi ý từ OCR: chỉ chọn nếu khớp với chữ trên bao bì.{% endif %}</div>
+  <div class="form-text">{% if row.tentative %}Chữ OCR đọc ở gần nhãn, có thể là giá trị của nhãn khác. Chỉ chọn nếu đúng với bao bì; chọn xong vẫn phải tự so lại trước khi bấm xác nhận.{% else %}Gợi ý từ OCR: chỉ chọn nếu khớp với chữ trên bao bì.{% endif %}</div>
   {% endif %}
 
 </div>
 {% endfor %}
 
-{# Ba ô xác nhận gom vào MỘT khối ở cuối form: vẫn là ba ô riêng, người dùng tự tick từng ô (quy tắc 5). #}
-<div class="rl-field rl-confirm-group" data-field="confirm" role="group" aria-labelledby="rl-confirm-title">
-  <div class="rl-field__head"><span class="fw-semibold" id="rl-confirm-title">Xác nhận trước khi đối chiếu</span></div>
-  {% for row in rows %}{% if row.confirm %}
-  <div class="form-check rl-confirm">
-    {{ row.confirm }}
-    <label class="form-check-label" for="{{ row.confirm.id_for_label }}">{{ row.confirm.label }}</label>
-    {% for e in row.confirm.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
-  </div>
-  {% endif %}{% endfor %}
-  <div class="form-check rl-confirm">
-    {{ form.confirm_scope }}
-    <label class="form-check-label" for="{{ form.confirm_scope.id_for_label }}">{{ form.confirm_scope.label }}</label>
-    <div class="form-text">{{ form.confirm_scope.help_text }}</div>
-    {% for e in form.confirm_scope.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
-  </div>
-</div>
+{# Hợp đồng v0.8 (mục 4.8): không còn ô tick. Xác nhận là MỘT nút bấm có chủ đích ở cuối trang (name="action"). #}
+{% for e in form.action.errors %}<div class="alert alert-danger" role="alert">{{ e }}</div>{% endfor %}
 </div>

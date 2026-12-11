@@ -1,14 +1,23 @@
 """App M2 v2: shared decision tree with scope-aware conflict checks and two-way retrieval.
 
-v0.7: lot candidates follow the user's lot checkbox (exact when ticked, near or look-alike when not);
-near product names (missing words, missing diacritics) are candidates, also for all-batch records."""
+v0.7: near product names (missing words, missing diacritics) are candidates, also for all-batch records.
+v0.8 (contract section 4.8): the app decision tree lives here (`AppMatcher.match`); `matching.RecallMatcher`
+(DSC research, M2 oracle) is unchanged.
+- Confirming the lot means "these are the characters I read"; it no longer narrows candidates. Near or look-alike
+  lots of a similar product stay candidates, and when no qualifying exact record exists they give UNCERTAIN.
+- Scope is answered per shown record (`scope_answer` = {"record_id", "answer"}), never as a bare flag.
+  APPLIES lets the remaining rules decide; NOT_APPLICABLE / UNKNOWN stay UNCERTAIN.
+- A confirmed name and lot absent from the snapshot gives NOT_MATCHED without a scope answer (there is no record
+  whose scope could be read), but only when no relevant near candidate remains."""
 from collections import Counter
 from functools import lru_cache
 import re
 
-from src.modeling.app_contract import APP_CANDIDATE_LIMIT, CONFIRMATION_KEYS
+from src.modeling.app_contract import APP_CANDIDATE_LIMIT, CONFIRMATION_KEYS, bound_scope_answer
 from src.modeling.extraction import fold_diacritics, to_query
-from src.modeling.matching import RecallMatcher, evidence, similarity
+from src.modeling.matching import SNAPSHOT, RecallMatcher, evidence, similarity
+
+DISCLAIMER = "Đối chiếu snapshot chọn lọc; không xác nhận an toàn hay trạng thái thu hồi hiện tại."
 from src.utils.data_utils import batch_key, edit_distance, iso_date, name_key, text
 
 
@@ -16,9 +25,8 @@ IDENTITY_FIELDS = (("package_size", "package_key"), ("manufacturer", "manufactur
                    ("responsible_company", "responsible_company"), ("geographic_scope", "geographic_scope"))
 DATES = ("manufacture_date", "expiry_date")
 
-# Lot comparison follows the user's lot checkbox (contract v0.7, section 4.6):
-# - batch_verified ticked: the typed lot is compared exactly (case aside); near lots are not candidates.
-# - not ticked: lots within one edit or with the same look-alike shape are candidates (UNCERTAIN).
+# Near lots (contract section 4.6): lots within one edit or with the same look-alike shape are candidates, whether
+# or not the lot was confirmed (v0.8; v0.7 dropped them once the lot box was ticked).
 # The shape only offers candidates for review; it never confirms a lot and never rewrites one.
 LOOKALIKE = str.maketrans({"O": "0", "I": "1", "L": "1", "S": "5", "B": "8", "Z": "2", "G": "6"})
 LOT_SEPARATORS = re.compile(r"[\s./_-]+")
@@ -42,13 +50,19 @@ def name_tokens(value) -> frozenset[str]:
     return frozenset(re.findall(r"\w+", fold_diacritics(name_key(value))))
 
 
-def app_query(fields: dict, corrections: dict | None, confirmations: dict | None, source: str) -> dict:
-    """Build a private query from OCR/manual inputs and explicit boolean confirmations."""
+def app_query(fields: dict, corrections: dict | None, confirmations: dict | None, source: str,
+              dataset_version: str = "") -> dict:
+    """Build a private query from OCR/manual inputs and explicit confirmations.
+
+    identity_verified / batch_verified: only a real bool True counts. scope_verified is always False here: scope
+    comes only from confirmations["scope"] bound to `dataset_version` (`scope_answer`, contract section 4.8)."""
     query = to_query(fields, corrections, False)
     for field in ("responsible_company", "geographic_scope"):
         if corrections and field in corrections:
             query[field] = text(corrections[field])
     query.update({k: (confirmations or {}).get(k) is True for k in CONFIRMATION_KEYS})
+    query["scope_verified"] = False
+    query["scope_answer"] = bound_scope_answer(confirmations, dataset_version)
     query["input_source"] = source
     return query
 
@@ -101,32 +115,108 @@ class AppMatcher(RecallMatcher):
             not extra or not missing and len(extra) <= MAX_EXTRA_TOKENS)
 
     def match(self, query: dict, method: str = "M2") -> dict:
-        """Normalize a copy of the app query and return the public M2 decision."""
+        """Normalize a copy of the app query and return the public M2 decision (contract v0.8, section 4.8)."""
         if method != "M2":
             raise ValueError("AppMatcher only implements M2")
-        normalized = dict(query)
+        q = dict(query)
         for field in DATES:
-            normalized[field] = _date(query.get(field))
-        mfg, expiry = (normalized[field] for field in DATES)
-        normalized["invalid_dates"] = any(text(query.get(k)) and not normalized[k] for k in DATES) or bool(
+            q[field] = _date(query.get(field))
+        mfg, expiry = (q[field] for field in DATES)
+        q["invalid_dates"] = any(text(query.get(k)) and not q[k] for k in DATES) or bool(
             mfg and expiry and mfg > expiry)
-        decision = super().match(normalized, method)
-        if decision["reason"] == "VERIFIED_LOT_ABSENT_FROM_SNAPSHOT" and self._same_lot_other_case(normalized):
-            # Lot ticked but typed in another case than the record: not a different lot, not proven the same.
-            return dict(decision, status="UNCERTAIN", reason="NEAR_CANDIDATES_VERIFY")
-        return decision
-
-    def _same_lot_other_case(self, q) -> bool:
-        """True when a lot record of the same product differs from the typed lot only in letter case."""
         n, b = name_key(q.get("product_name")), batch_key(q.get("batch_number"))
-        return bool(b) and any(r["product_key"] == n and r["recall_scope"] == "SPECIFIC_BATCH"
-                               and r["batch_key"] != b and r["batch_key"].upper() == b.upper() for r in self.all)
+        candidates = self._candidates(q, n, b)
+
+        def result(status, reason, rows=()):
+            return {"method": "M2", "status": status, "reason": reason, "snapshot": SNAPSHOT,
+                    "evidence": [evidence(r) for r in rows], "candidates": list(candidates),
+                    "disclaimer": DISCLAIMER}
+
+        def flag(key):
+            return q.get(key) is True
+
+        ocr = q.get("input_source") == "OCR"
+        if not n:
+            return result("UNCERTAIN", "MISSING_OR_UNVERIFIED_PRODUCT")
+        named = [r for r in self.all if r["product_key"] == n]
+        review_ids = {r["record_id"] for r in self.review}
+        clean_ids = {r["record_id"] for r in self.clean}
+        if q.get("product_state") not in (None, "", "AVAILABLE") or q.get("batch_state") not in (
+                None, "", "AVAILABLE", "MISSING", "NOT_VISIBLE"):
+            return result("UNCERTAIN", "AMBIGUOUS_INPUT")
+        if q.get("market") and name_key(q["market"]) != "vn":
+            return result("UNCERTAIN", "MARKET_NOT_VERIFIED")
+        supp = [r for r in named if r["recall_scope"] != "SPECIFIC_BATCH"]
+        guard = self._guard(q, named, supp, b, review_ids)
+        if guard:
+            reason, rows = guard
+            return result("UNCERTAIN", reason, rows)
+        if supp:
+            # Only ALL_BATCHES remain here (conditional records stop in the guard and never reach MATCHED).
+            if not flag("identity_verified"):
+                return result("UNCERTAIN", "VERIFY_PRODUCT_AND_LOCAL_SCOPE", supp)
+            if len(supp) != 1:
+                return result("UNCERTAIN", "MULTIPLE_SCOPE_RECORDS", supp)
+            return self._scoped(q, supp[0], "ALL_BATCHES_SCOPE_VERIFIED", result)
+        if not b or q.get("batch_state") in ("MISSING", "NOT_VISIBLE"):
+            return result("UNCERTAIN", "MISSING_BATCH")
+        exact = [r for r in named if r["batch_key"] == b]
+        if any(r["record_id"] in review_ids for r in exact):
+            return result("UNCERTAIN", "SOURCE_REVIEW_REQUIRED", exact)
+        hit = [r for r in exact if r["record_id"] in clean_ids]
+        if hit:
+            compatible = [r for r in hit if not self._conflicts(q, r)]
+            if not compatible:
+                return result("UNCERTAIN", "ATTRIBUTE_CONFLICT", hit)
+            if len(compatible) > 1:
+                return result("UNCERTAIN", "MULTIPLE_EXACT_RECORDS", compatible)
+            # Name and lot first (the user confirms what was read), then the scope of the one shown record.
+            if ocr and not (flag("identity_verified") and flag("batch_verified")):
+                return result("UNCERTAIN", "VERIFY_OCR_IDENTITY_AND_BATCH", compatible)
+            return self._scoped(q, compatible[0], "EXACT_IDENTITY_BATCH_SCOPE", result)
+        # No qualifying exact record. Relevant near candidates (same or near product) always win over a verified
+        # absence: confirming the characters read does not mean "ignore similar recall records".
+        if any(self._relevant(n, c) or self._same_lot_longer_name(n, b, c) for c in candidates):
+            return result("UNCERTAIN", "NEAR_CANDIDATES_VERIFY")
+        if named and flag("identity_verified") and flag("batch_verified"):
+            return result("NOT_MATCHED", "VERIFIED_LOT_ABSENT_FROM_SNAPSHOT")
+        if candidates:
+            return result("UNCERTAIN", "NEAR_CANDIDATES_VERIFY")
+        if ocr and not (flag("identity_verified") and flag("batch_verified")):
+            return result("UNCERTAIN", "VERIFY_OCR_FIELDS")
+        return result("NOT_MATCHED", "NO_EXACT_RECORD_IN_SNAPSHOT")
+
+    @staticmethod
+    def _scoped(q, row, matched_reason, result):
+        """Scope step for the one record shown: ask, or apply the user's answer bound to this record only."""
+        answer = q.get("scope_answer") or {}
+        if answer.get("record_id") != row["record_id"]:
+            return result("UNCERTAIN", "VERIFY_NOTICE_SCOPE", [row])
+        if answer.get("answer") == "APPLIES":
+            return result("MATCHED", matched_reason, [row])
+        if answer.get("answer") == "NOT_APPLICABLE":
+            return result("UNCERTAIN", "SCOPE_NOT_APPLICABLE", [row])
+        return result("UNCERTAIN", "SCOPE_UNDETERMINED", [row])
+
+    def _relevant(self, n: str, candidate: dict) -> bool:
+        """A candidate of the same or a near product (not a different product that only shares the lot)."""
+        key = name_key(candidate.get("product_name"))
+        return bool(n) and (key == n or self._name_near(n, key))
+
+    @staticmethod
+    def _same_lot_longer_name(n: str, b: str, candidate: dict) -> bool:
+        """The record carries exactly the typed lot, under a name containing every typed word (with or without
+        diacritics): the user may have typed only part of the name ("HAGASCONE" for "HAGASCONE FORTE").
+        Such a record is never a verified absence (review 11/12, KI-07 probe VN-VP066)."""
+        if not n or not b or batch_key(candidate.get("batch_number")).casefold() != b.casefold():
+            return False
+        key = name_key(candidate.get("product_name"))
+        return name_tokens(fold_diacritics(n)) <= name_tokens(fold_diacritics(key))
 
     def _candidates(self, q, n, b):
         names = [n] if n else [name_key(x) for x in q.get("suggested_product_names", []) if name_key(x)]
-        lot_ticked = q.get("batch_verified") is True
-        max_distance = 0 if lot_ticked else 1   # ticked: exact lot (case aside); not ticked: one edit
-        shape = lot_shape(b) if b and not lot_ticked else ""
+        max_distance = 1                        # one edit, confirmed or not (v0.8)
+        shape = lot_shape(b) if b else ""
 
         @lru_cache(maxsize=None)
         def name_score(key):

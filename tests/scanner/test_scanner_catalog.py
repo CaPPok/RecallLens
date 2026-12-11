@@ -35,7 +35,11 @@ def test_home_shows_actions_stats_and_disclaimer(client):
     # Bản demo SSIIC (10/12): trang chủ không hiện snapshot, nguồn công bố hay disclaimer;
     # thông điệp bắt buộc chỉ nằm trên trang kết quả (quy tắc 2).
     assert "<dd>06/12/2026</dd>" not in html and "Kết quả chưa tìm thấy không xác nhận" not in html
-    assert "<img" not in html  # rà soát 10/12: không hình minh họa trang trí; chỉ biểu tượng nét (sprite) cạnh nhãn
+    # Rà soát 10/12: không hình minh họa trang trí. Ngoại lệ 11/12: hình hướng dẫn tìm mã lô (có alt "Ví dụ minh họa",
+    # tệp cục bộ scanner/img/) nằm trong khối hướng dẫn; ngoài khối đó vẫn không có <img>.
+    outside_guide = re.sub(r"<section[^>]*data-lot-guide.*?</section>", "", html, flags=re.S)
+    assert "<img" not in outside_guide
+    assert all("/static/scanner/img/" in tag and 'alt="Ví dụ minh họa:' in tag for tag in re.findall(r"<img[^>]*>", html))
     assert "nổi bật" not in html
 
 

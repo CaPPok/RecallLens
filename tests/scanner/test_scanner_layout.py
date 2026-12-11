@@ -6,6 +6,8 @@ import pytest
 from django.contrib.staticfiles import finders
 from django.urls import reverse
 
+from scanner_mock_data import CONFIRM
+
 from scanner import messages as P
 from scanner import services
 
@@ -17,7 +19,7 @@ pytestmark = pytest.mark.usefixtures("catalog_db")
 def review_id(client):
     resp = client.post(reverse("scanner:manual"), {
         "product_name": "Nestlé NAN OPTIPRO PLUS 2 800g", "batch_number": "51700017C2",
-        "confirm_product_name": "on", "confirm_batch_number": "on", "confirm_scope": "on"})
+        **CONFIRM})
     assert resp.status_code == 302
     return re.search(r"/scan/result/([0-9a-f]{32})/", resp["Location"]).group(1)
 

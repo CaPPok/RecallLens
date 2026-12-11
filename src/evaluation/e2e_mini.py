@@ -36,6 +36,7 @@ if str(ROOT) not in sys.path:  # allow `python src/evaluation/e2e_mini.py` from 
 from PIL import Image  # noqa: E402
 
 from src.modeling import app_api, csv_dataset  # noqa: E402
+from src.modeling.app_contract import decide_as_user
 from src.modeling.app_contract import EngineError  # noqa: E402
 from src.preprocessing.vifoodlabel_preprocessing import classify_date  # noqa: E402
 from src.utils.data_utils import name_key, text  # noqa: E402
@@ -146,7 +147,7 @@ def run(rows: list[dict], image_dir: Path, dataset: dict, variant: str = "origin
         res["fields"]["product_name"]["in_suggestions"] = bool(gt_name) and any(
             _norm("product_name", x) == gt_name for x in res["product_suggestions"])
         for name, conf in (("accept_ocr_simulated", ALL_TRUE), ("no_confirmation", {})):
-            d = app_api.decide(fields, {}, conf, dataset, input_source="OCR")
+            d = decide_as_user(app_api.decide, fields, {}, conf, dataset, input_source="OCR")
             res[name] = {"status": d["status"], "reason": d["reason"],
                          "evidence": [e["record_id"] for e in d["evidence"]]}
         results.append(res)

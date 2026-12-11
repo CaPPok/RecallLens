@@ -12,6 +12,7 @@ urlpatterns = [
     path("scan/", views.upload, name="upload"),
     re_path(rf"^scan/review/{REVIEW_ID}/$", views.verify, name="verify"),
     re_path(rf"^scan/result/{REVIEW_ID}/$", views.result, name="result"),
+    re_path(rf"^scan/result/{REVIEW_ID}/scope/$", views.scope, name="scope"),
     re_path(rf"^scan/review/{REVIEW_ID}/add/$", views.add_images, name="add_images"),
     re_path(rf"^scan/review/{REVIEW_ID}/image/(?P<index>[0-3])\.jpg$", views.preview_image, name="preview"),
     path("lookup/", views.manual, name="manual"),

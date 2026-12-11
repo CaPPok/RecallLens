@@ -4,6 +4,7 @@ import re
 
 import pytest
 from django.urls import reverse
+from scanner_mock_data import CONFIRM, assert_not_preconfirmed, submit
 
 from scanner import services
 from test_scanner_verify_tools import start, verify_html
@@ -24,14 +25,12 @@ def test_date_line_fills_both_nsx_and_hsd(client, fake_engine):
     # T4.07: the UI shows and fills dates as dd/mm/yyyy (the engine still receives ISO)
     assert fills["2"]["manufacture_date"] == fills["2"]["expiry_date"] == "09/06/2027"
     assert fills["1"]["manufacture_date"] == fills["1"]["expiry_date"] == "19/06/2025"
-    for name in ("confirm_product_name", "confirm_batch_number", "confirm_scope"):
-        assert "checked" not in re.search(rf'<input[^>]*name="{name}"[^>]*>', html).group(0)
+    assert_not_preconfirmed(html)  # điền một dòng không xác nhận gì
 
 
 def _result(client, name, lot):
-    resp = client.post(reverse("scanner:manual"), {"product_name": name, "batch_number": lot,
-                                                   "confirm_product_name": "on", "confirm_batch_number": "on",
-                                                   "confirm_scope": "on"})
+    resp = submit(client, reverse("scanner:manual"), {"product_name": name, "batch_number": lot, **CONFIRM},
+                  scope="APPLIES")
     return client.get(resp["Location"]).content.decode()
 
 

@@ -8,6 +8,7 @@ import pytest
 
 from src.evaluation.equivalence import empty_fields
 from src.modeling import app_api, csv_dataset
+from src.modeling.app_contract import decide_as_user
 from src.modeling.matching_app import AppMatcher, name_tokens
 
 ALL = {"identity_verified": True, "batch_verified": True, "scope_verified": True}
@@ -27,7 +28,7 @@ def matcher(ds):
 
 
 def _decide(ds, name, lot="", confirmations=ALL, source="MANUAL"):
-    return app_api.decide(empty_fields(), {"product_name": name, "batch_number": lot}, confirmations, ds,
+    return decide_as_user(app_api.decide, empty_fields(), {"product_name": name, "batch_number": lot}, confirmations, ds,
                           input_source=source)
 
 

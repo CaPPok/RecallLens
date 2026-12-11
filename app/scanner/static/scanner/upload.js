@@ -104,4 +104,98 @@
   });
 
   sync();
+
+  /* Khung chụp trong trang (laptop có webcam, hoặc điện thoại mở qua HTTPS). Ảnh chụp được đưa vào cùng
+   * danh sách như ảnh chọn từ máy, nên vẫn qua đúng các kiểm tra số lượng/kích thước ở trên và ở server.
+   * Trình duyệt không cho dùng camera (HTTP trong mạng LAN, từ chối quyền): giữ nút chụp gốc của máy. */
+  var cam = document.querySelector("dialog[data-camera]");
+  var camLabel = form.querySelector('label[for="id_camera"]');
+  var library = document.getElementById("id_library");
+  if (!cam || !camLabel || typeof cam.showModal !== "function" || !window.isSecureContext
+      || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") return;
+
+  var video = cam.querySelector("[data-camera-video]");
+  var shutter = cam.querySelector("[data-camera-shutter]");
+  var flash = cam.querySelector("[data-camera-flash]");
+  var flashGhost = cam.querySelector("[data-camera-flash-ghost]");
+  var count = cam.querySelector("[data-camera-count]");
+  var stream = null;
+  var torchOn = false;
+
+  function stop() {
+    if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+    stream = null;
+    video.srcObject = null;
+    torchOn = false;
+  }
+
+  function close() {
+    stop();
+    if (cam.open) cam.close();
+  }
+
+  function showCount() {
+    count.textContent = files.length ? "Đã có " + files.length + "/" + maxFiles + " ảnh" : "";
+  }
+
+  function open() {
+    navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+    }).then(function (s) {
+      stream = s;
+      video.srcObject = s;
+      var track = s.getVideoTracks()[0];
+      var caps = track && track.getCapabilities ? track.getCapabilities() : {};
+      flash.hidden = !caps.torch;
+      flashGhost.hidden = !!caps.torch;
+      flash.setAttribute("aria-pressed", "false");
+      showCount();
+      cam.showModal();
+      shutter.focus();
+    }).catch(function () {
+      say("Không mở được camera trong trình duyệt. Hãy dùng nút «Tải ảnh lên» để chọn ảnh đã chụp.", true);
+    });
+  }
+
+  camLabel.addEventListener("click", function (event) {
+    event.preventDefault();
+    if (files.length >= maxFiles) {
+      say("Chỉ được chọn tối đa " + maxFiles + " ảnh.", true);
+      return;
+    }
+    open();
+  });
+
+  shutter.addEventListener("click", function () {
+    if (!stream || !video.videoWidth) return;
+    var canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+    shutter.disabled = true;
+    canvas.toBlob(function (blob) {
+      shutter.disabled = false;
+      if (!blob) return;
+      add([new File([blob], "camera-" + Date.now() + ".jpg", { type: "image/jpeg" })]);
+      showCount();
+      if (files.length >= maxFiles) close();
+    }, "image/jpeg", 0.92);
+  });
+
+  flash.addEventListener("click", function () {
+    var track = stream && stream.getVideoTracks()[0];
+    if (!track) return;
+    torchOn = !torchOn;
+    track.applyConstraints({ advanced: [{ torch: torchOn }] }).then(function () {
+      flash.setAttribute("aria-pressed", String(torchOn));
+    }).catch(function () { torchOn = !torchOn; });
+  });
+
+  cam.querySelectorAll("[data-camera-close]").forEach(function (b) { b.addEventListener("click", close); });
+  cam.querySelector("[data-camera-gallery]").addEventListener("click", function () {
+    close();
+    if (library) library.click();
+  });
+  cam.addEventListener("close", stop);
 })();

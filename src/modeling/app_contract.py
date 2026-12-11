@@ -8,7 +8,7 @@ from __future__ import annotations
 
 STATUSES = ("MATCHED", "NOT_MATCHED", "UNCERTAIN")
 
-# 18 reason codes the app can receive from M2 (contract section 4.4).
+# 20 reason codes the app can receive from M2 (contract section 4.4; v0.8 adds the two SCOPE_ answers).
 # NAME_ONLY_BASELINE exists only for M0 (evaluation) and is not listed.
 REASONS = {
     "MATCHED": ("EXACT_IDENTITY_BATCH_SCOPE", "ALL_BATCHES_SCOPE_VERIFIED"),
@@ -18,13 +18,42 @@ REASONS = {
         "CONDITIONAL_SCOPE_REVIEW", "VERIFY_PRODUCT_AND_LOCAL_SCOPE", "MULTIPLE_SCOPE_RECORDS",
         "MISSING_BATCH", "SOURCE_REVIEW_REQUIRED", "ATTRIBUTE_CONFLICT", "MULTIPLE_EXACT_RECORDS",
         "VERIFY_NOTICE_SCOPE", "VERIFY_OCR_IDENTITY_AND_BATCH", "NEAR_CANDIDATES_VERIFY",
-        "VERIFY_OCR_FIELDS",
+        "VERIFY_OCR_FIELDS", "SCOPE_NOT_APPLICABLE", "SCOPE_UNDETERMINED",
     ),
 }
 
 INPUT_SOURCES = ("OCR", "MANUAL")
 
 CONFIRMATION_KEYS = ("identity_verified", "batch_verified", "scope_verified")
+
+# v0.8 (contract section 4.8): the user's answer about the scope of ONE shown record. It is passed as
+# confirmations["scope"] = {"record_id", "dataset_version", "answer"} and only counts for that record and that
+# dataset version. On the app path (`app_api.decide`, mock) the bare boolean `scope_verified` is ignored.
+SCOPE_KEY = "scope"
+SCOPE_ANSWERS = ("APPLIES", "NOT_APPLICABLE", "UNKNOWN")
+
+
+def scope_answer(record_id: str, dataset_version: str, answer: str) -> dict:
+    """Build confirmations["scope"]. Raises ValueError for an answer outside SCOPE_ANSWERS."""
+    if answer not in SCOPE_ANSWERS:
+        raise ValueError(f"answer phải thuộc {SCOPE_ANSWERS}: {answer!r}")
+    return {"record_id": str(record_id), "dataset_version": str(dataset_version), "answer": answer}
+
+
+def bound_scope_answer(confirmations: dict | None, dataset_version: str) -> dict | None:
+    """confirmations["scope"] when it is well formed and bound to `dataset_version`, else None.
+
+    Output: {"record_id", "answer"} for the matcher. A stale (other version) or malformed answer is dropped,
+    so the decision asks again instead of reusing it.
+    """
+    raw = (confirmations or {}).get(SCOPE_KEY)
+    if not isinstance(raw, dict):
+        return None
+    record_id, version, answer = raw.get("record_id"), raw.get("dataset_version"), raw.get("answer")
+    if not (isinstance(record_id, str) and record_id and isinstance(version, str) and version == dataset_version
+            and answer in SCOPE_ANSWERS):
+        return None
+    return {"record_id": record_id, "answer": answer}
 
 FIELD_KEYS = ("product_name", "batch_number", "manufacture_date", "expiry_date",
               "package_size", "manufacturer")
@@ -85,6 +114,36 @@ class EngineError(Exception):
     def to_dict(self) -> dict:
         """JSON-friendly form: {"code", "message"}."""
         return {"code": self.code, "message": self.message}
+
+
+def decide_with_scope_answer(decide, fields, corrections, confirmations, dataset, answer: str = "APPLIES",
+                             *, input_source: str = "OCR") -> dict:
+    """Simulate the app's two steps (contract section 4.8) for tests and evaluation scripts.
+
+    Step 1: decide without any scope answer. Step 2, only when step 1 asks about the scope of exactly one shown
+    record (VERIFY_NOTICE_SCOPE): decide again with `answer` bound to that record and dataset version. Any
+    scope key already in `confirmations` (bare flag or answer) is dropped first, so nothing is reused.
+    Input: `decide` (app_api.decide or app_api_mock.decide) and its arguments. Output: the last decision.
+    """
+    conf = {k: v for k, v in (confirmations or {}).items() if k not in ("scope_verified", SCOPE_KEY)}
+    decision = decide(fields, corrections, conf, dataset, input_source=input_source)
+    if decision.get("reason") == "VERIFY_NOTICE_SCOPE" and len(decision.get("evidence", [])) == 1:
+        conf[SCOPE_KEY] = scope_answer(decision["evidence"][0]["record_id"], decision["dataset_version"], answer)
+        decision = decide(fields, corrections, conf, dataset, input_source=input_source)
+    return decision
+
+
+def decide_as_user(decide, fields, corrections, confirmations, dataset, *, input_source: str = "OCR") -> dict:
+    """Adapter for tests and evaluation scripts written before v0.8.
+
+    A bare `scope_verified=True` stood for "the user read the scope and it applies". It is replayed as the v0.8 flow:
+    answer "APPLIES" for the one record the decision shows (`decide_with_scope_answer`). Without that flag this is
+    a plain `decide`. The app itself never sends the bare flag.
+    """
+    if (confirmations or {}).get("scope_verified") is True:
+        return decide_with_scope_answer(decide, fields, corrections, confirmations, dataset, "APPLIES",
+                                        input_source=input_source)
+    return decide(fields, corrections, confirmations, dataset, input_source=input_source)
 
 
 def apply_review_guard(decision: dict, review_ids: set[str]) -> dict:
