@@ -1,0 +1,11 @@
+Rows: 21; valid distinct images: 21
+quality: clear=11, blur=3, tilt=7
+print_type: printed=12, inkjet=8, embossed=1
+Non-empty labels: product_name=5, batch_number=3, manufacture_date=16, expiry_date=13
+Inkjet/embossed (all): 9
+Inkjet/embossed with labelled lot: 1
+Blur/tilt: 10
+ERROR: Need >=5 inkjet/embossed images WITH a labelled lot; found 1
+VALIDATION: FAIL
+Note: human review of label meaning and provenance is separate.
+Exit code: 1
