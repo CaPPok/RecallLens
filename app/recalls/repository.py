@@ -180,7 +180,10 @@ def list_records(filters: dict | None = None, page: int = 1, page_size: int = 20
     if recall_scope:
         qs = qs.filter(recall_scope=recall_scope)
 
-    page_size = max(1, min(int(page_size), 100))
+    try:
+        page_size = max(1, min(int(page_size), 100))
+    except (TypeError, ValueError):
+        page_size = 20
     paginator = Paginator(qs.values(*LIST_FIELDS), page_size)
     page_obj = paginator.get_page(page)
     return {

@@ -67,7 +67,7 @@ Chỉ chạy trong LAN hoặc hotspot; không mở `runserver` ra Internet (AGEN
 
 ### 5. Tham khảo
 
-- Quản trị dữ liệu (`T3.05`): `migrate` tự tạo nhóm quyền `DataAdmin` (CRUD `Product`, `RecallNotice`, `RecallRecord`, quyền duyệt `recalls.approve_recallrecord`, chỉ xem `ImportRun` và `DatasetState`).
+- Quản trị dữ liệu: xem [docs/ADMIN_GUIDE.md](docs/ADMIN_GUIDE.md). `migrate` tự tạo ba nhóm quyền `DataEditor` (thêm, sửa), `DataReviewer` (duyệt review → clean), `DataAdmin` (cả hai, thêm nhập CSV qua web); xóa cứng chỉ superuser. Sao lưu và khôi phục: `backup_recalls <tệp>`, `restore_recalls <tệp> --yes`.
 - Biến cấu hình: `.env.example`. Schema dữ liệu, import, Admin và read service: [docs/DATA_SCHEMA.md](docs/DATA_SCHEMA.md). Hợp đồng engine ↔ app: [docs/APP_INTEGRATION.md](docs/APP_INTEGRATION.md).
 - Lệnh nghiên cứu (tiền xử lý, EDA, đánh giá): [docs/RUN_GUIDE.md](docs/RUN_GUIDE.md).
 

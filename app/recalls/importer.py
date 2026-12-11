@@ -232,8 +232,14 @@ def _upsert_notice(row: dict) -> RecallNotice:
     return notice
 
 
-def apply_plan(plan: ImportPlan, *, backup: bool = False) -> ImportRun:
-    """Write the plan in one transaction. Fatal errors roll back everything and log a failed ImportRun."""
+def apply_plan(plan: ImportPlan, *, backup: bool = False, actor=None, actor_label: str = 'cli',
+               reason: str = '', source_label: str = '') -> ImportRun:
+    """Write the plan in one transaction. Fatal errors roll back everything and log a failed ImportRun.
+
+    A successful run also writes one `AuditEntry(action='import')` in the same transaction (ADM-19).
+    `source_label` replaces the temp folder path in `ImportRun.data_dir` for web uploads.
+    """
+    from .audit import log_change  # local import: audit imports models only, avoids a cycle
     started = timezone.now()
     before = DatasetState.current()
     version_before = before.version if before else 0
@@ -278,9 +284,14 @@ def apply_plan(plan: ImportPlan, *, backup: bool = False) -> ImportRun:
             state = DatasetState.bump(plan.snapshot_label()) if changed else DatasetState.current()
             version_after = state.version if state else 0
             run = ImportRun.objects.create(
-                started_at=started, data_dir=str(plan.data_dir), status=ImportRun.STATUS_SUCCESS,
+                started_at=started, data_dir=source_label or str(plan.data_dir),
+                status=ImportRun.STATUS_SUCCESS,
                 counts={'files': plan.counts, 'totals': totals}, errors=errors,
                 version_before=version_before, version_after=version_after, backup_path=backup_path)
+            log_change(actor, 'import', run, reason=reason, actor_username=actor_label,
+                       after={'import_run': run.pk, 'totals': totals,
+                              'version_before': version_before, 'version_after': version_after,
+                              'backup_path': backup_path, 'data_dir': run.data_dir})
         return run
     except Exception as exc:
         record_failed_import(

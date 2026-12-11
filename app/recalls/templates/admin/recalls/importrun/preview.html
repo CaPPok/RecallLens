@@ -1,0 +1,67 @@
+{% extends "admin/base_site.html" %}
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">Trang chủ</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url 'admin:recalls_importrun_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; Xem trước
+</div>
+{% endblock %}
+{% block content %}
+<div id="content-main">
+  <p>Bước 2/2: kết quả kiểm tra. <strong>Chưa có gì được ghi vào CSDL.</strong></p>
+
+  <h2>Số dòng theo tệp</h2>
+  <table>
+    <thead><tr><th>Tệp</th><th>Đọc</th><th>Hợp lệ</th><th>Trùng</th><th>Định danh</th><th>Phạm vi</th>
+      <th>Nguồn</th><th>Mã lô</th><th>Ngày</th><th>Dẫn xuất</th></tr></thead>
+    <tbody>
+    {% for f in files %}
+      <tr><td>{{ f.name }}</td><td>{{ f.read }}</td><td>{{ f.valid }}</td><td>{{ f.duplicate }}</td>
+        <td>{{ f.identity_error }}</td><td>{{ f.scope_error }}</td><td>{{ f.source_error }}</td>
+        <td>{{ f.batch_error }}</td><td>{{ f.date_error }}</td><td>{{ f.derived_error }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>So với CSDL hiện tại</h2>
+  <ul>
+    <li>Tạo mới: <strong>{{ preview.created }}</strong></li>
+    <li>Cập nhật: <strong>{{ preview.updated }}</strong></li>
+    <li>Không đổi: {{ preview.unchanged }}</li>
+    <li>Xung đột nhóm (giữ nguyên, cần xử lý tay): {{ preview.group_conflict }}</li>
+    <li>Phiên bản dữ liệu hiện tại: {{ version_now }};
+      {% if would_bump %}sẽ tăng 1 sau khi nhập.{% else %}không đổi.{% endif %}</li>
+  </ul>
+
+  {% if error_count %}
+    <h2>Dòng bị bỏ qua ({{ error_count }}{% if error_count > 100 %}, hiển thị 100 dòng đầu{% endif %})</h2>
+    <table>
+      <thead><tr><th>Tệp</th><th>Dòng</th><th>record_id</th><th>Mã lỗi</th><th>Chi tiết</th></tr></thead>
+      <tbody>
+      {% for e in errors %}
+        <tr><td>{{ e.file }}</td><td>{{ e.line }}</td><td>{{ e.record_id }}</td><td>{{ e.code }}</td><td>{{ e.message }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  {% endif %}
+
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="step" value="confirm">
+    {{ confirm_form.token }}
+    <fieldset class="module aligned">
+      {% for field in confirm_form.visible_fields %}
+        <div class="form-row{% if field.errors %} errors{% endif %}">
+          {{ field.errors }}
+          <div>{{ field.label_tag }} {{ field }}</div>
+        </div>
+      {% endfor %}
+    </fieldset>
+    <div class="submit-row">
+      <input type="submit" class="default" value="Xác nhận nhập vào CSDL">
+      <button type="submit" name="step" value="cancel" formnovalidate>Hủy, xóa tệp tạm</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

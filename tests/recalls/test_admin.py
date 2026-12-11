@@ -32,6 +32,8 @@ def _form_payload(rec: RecallRecord, **overrides) -> dict:
         'source_group': rec.source_group,
         'review_status': rec.review_status,
         'is_active': 'on' if rec.is_active else '',
+        'change_reason': 'Kiểm thử: sửa theo văn bản gốc',
+        'expected_version': rec.version,
     }
     for col in CSV_COLUMNS:
         data[col] = getattr(rec, col)
@@ -214,17 +216,24 @@ def test_admin_add_and_delete_bump_version_and_readonly_models_blocked(client):
     # DatasetState is strictly read-only.
     assert client.get(reverse('admin:recalls_datasetstate_add')).status_code == 403
 
-    # Adding a valid clean record recomputes derived fields and bumps version 1 -> 2.
+    # Adding a valid record (new rows start in review) recomputes derived fields and bumps version 1 -> 2.
     base = RecallRecord.objects.filter(source_group='clean').first()
     add_url = reverse('admin:recalls_recallrecord_add')
-    resp = client.post(add_url, _form_payload(base, record_id='T-ADMIN-ADD', batch_number='0007'))
+    resp = client.post(add_url, _form_payload(base, record_id='T-ADMIN-ADD', batch_number='0007',
+                                             source_group='review', review_status='needs_review'))
     assert resp.status_code == 302
     added = RecallRecord.objects.get(record_id='T-ADMIN-ADD')
     assert added.batch_key == '0007' and added.leading_zero == 'True'
     assert DatasetState.current().version == 2
 
-    # Deleting via Admin bumps version 2 -> 3 and invalidates repository cache.
+    # ADM-17: DataAdmin cannot hard-delete; nothing changes.
     del_url = reverse('admin:recalls_recallrecord_delete', args=[added.pk])
+    assert client.post(del_url, {'post': 'yes'}).status_code == 403
+    assert RecallRecord.objects.filter(record_id='T-ADMIN-ADD').exists()
+    assert DatasetState.current().version == 2
+
+    # Superuser delete bumps version 2 -> 3 and invalidates repository cache.
+    client.force_login(User.objects.create_superuser('root', password='StrongPassword!123'))
     resp = client.post(del_url, {'post': 'yes'})
     assert resp.status_code == 302
     assert not RecallRecord.objects.filter(record_id='T-ADMIN-ADD').exists()
