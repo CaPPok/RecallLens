@@ -322,7 +322,35 @@ def _comparison_rows(scan, ref_record: dict | None) -> list[dict]:
             "match_state": match_state,
             "match_label": match_label,
         })
+    rows.append(_scope_comparison_row(scan, ref_record))
     return rows
+
+
+# Câu trả lời phạm vi (hợp đồng v0.8, mục 4.8) -> (match_state, ký hiệu) của dòng Phạm vi; chỉ là nhãn hiển thị.
+_SCOPE_ROW_STATES = {"APPLIES": ("scope_applies", "✓"), "NOT_APPLICABLE": ("scope_not_applicable", "✗"),
+                     "UNKNOWN": ("scope_unknown", "?")}
+
+
+def _scope_comparison_row(scan, ref_record: dict) -> dict:
+    """Dòng «Phạm vi» của bảng so sánh: không so chữ được, chỉ nêu câu trả lời của người dùng cho ĐÚNG hồ sơ đang so.
+
+    Câu trả lời chỉ được dùng khi gắn với record_id của hồ sơ này và phiên bản dữ liệu hiện tại; câu trả lời cho hồ
+    sơ khác hoặc chưa trả lời -> «Chưa xác nhận». Cột hồ sơ lấy nguyên phạm vi và điều kiện của hồ sơ, không suy diễn.
+    Để bảng không trông «khớp hết» khi kết quả còn chờ xác nhận phạm vi."""
+    answer = scan.scope_answer or {}
+    bound = answer.get("record_id") == ref_record.get("record_id") and answer.get("dataset_version") == scan.data_version
+    code = answer.get("answer") if bound else None
+    label = P.SCOPE_ANSWER_LABELS.get(code, "Chưa xác nhận")
+    match_state, symbol = _SCOPE_ROW_STATES.get(code, ("scope_pending", "?"))
+    return {
+        "key": "scope",
+        "label": "Phạm vi",
+        "is_mono": False,
+        "package_val": label,
+        "record_val": " – ".join(p for p in (ref_record.get("scope_label", ""), ref_record.get("conditions", "")) if p),
+        "match_state": match_state,
+        "match_label": f"{symbol} {label}",
+    }
 
 
 def _scope_context(scan) -> dict:

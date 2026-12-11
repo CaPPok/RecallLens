@@ -133,7 +133,9 @@
           <th scope="row" class="fw-semibold">
             {{ row.label }}
             {% if row.match_state == "exact" %}<div><span class="rl-badge rl-badge--match">✓ {{ row.match_label }}</span></div>
-            {% elif row.match_state == "partial" %}<div><span class="rl-badge rl-badge--match">≈ {{ row.match_label }}</span></div>{% endif %}
+            {% elif row.match_state == "partial" %}<div><span class="rl-badge rl-badge--match">≈ {{ row.match_label }}</span></div>
+            {% elif row.key == "scope" %}<div><span class="rl-badge rl-badge--match" data-scope-row="{{ row.match_state }}">{{ row.match_label }}</span></div>
+            {% if row.match_state == "scope_pending" and scope_ask and scope_ask.record_id == comparison_record.record_id %}<a class="small fw-normal" href="#rl-scope">Trả lời câu hỏi phạm vi</a>{% endif %}{% endif %}
           </th>
           <td class="{% if row.is_mono %}rl-mono{% endif %}">{{ row.package_val|dash }}</td>
           <td class="{% if row.is_mono %}rl-mono{% endif %}">{{ row.record_val|dash }}</td>
