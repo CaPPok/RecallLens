@@ -24,6 +24,7 @@ DECISIONS = {
     "decision_matched": ("0725", None, ALL),
     "decision_not_matched": ("9999", None, ALL),
     "decision_uncertain_0725_o725": ("O725", None, NONE),
+    "decision_uncertain_lot_only": ("0001", "Tên chưa biết", ALL),
     "decision_uncertain_missing_batch": ("", None, ALL),
     "decision_uncertain_review_record": ("0042", "SỮA BỘT MẪU C", ALL),
     "decision_uncertain_conditional": ("", "KẸO DẺO MẪU E", ALL),

@@ -1,5 +1,11 @@
-{% extends "research/base.html" %}
+{% extends "research/base.html" %}{% load static %}
 {% block research_content %}
-<p>Phân tích dữ liệu giúp nhận biết giới hạn của kho hồ sơ và tập ảnh. Hình ảnh chỉ được sử dụng khi có nguồn thực tế.</p>
-<p class="text-secondary">Phần trình bày biểu đồ, đơn vị và chú thích đang được bổ sung.</p>
-{% endblock %}
+<section><h2>Kho hồ sơ thu hồi</h2><p>Tập chính gồm clean và review. Các hình về mã lô dùng riêng tập clean. Mỗi dòng kế thừa thông tin từ văn bản nguồn, nên số dòng theo tháng khác với số sự kiện thu hồi trong tháng.</p>
+{% if recall.main_source_rows != None %}
+<p>Riêng hồ sơ Vinpharma đóng góp <strong>{{ recall.vinpharma_source_rows }}/{{ recall.main_source_rows }}</strong> dòng tập chính. Trong tập clean có {{ recall.near_pairs_same_product }} cặp mã cùng tên chỉ khác một thao tác ký tự. Điều này giải thích vì sao M2 trả ứng viên để kiểm tra khi mã gần nhau.</p>
+{% else %}<p>Chưa có số liệu tổng hợp kho thu hồi.</p>{% endif %}
+{% include "research/gallery.html" with gallery=charts %}</section>
+<section><h2>Ảnh bao bì ViFoodLabel V2</h2><p>Độ sáng, tương phản và phương sai Laplacian được đo trên ảnh xám với cạnh dài tối đa 1024 pixel. Các đặc trưng mô tả ảnh đầu vào. Muốn biết OCR đọc đúng cần đối chiếu với chữ nhìn thấy trên ảnh.</p>
+{% if images.valid_images != None %}<p>Trên {{ images.valid_images }} ảnh hợp lệ, trung vị chiều rộng và chiều cao lần lượt là {{ images.median_width|floatformat:0 }} và {{ images.median_height|floatformat:0 }} pixel. Có {{ images.duplicate_image_rows }} dòng thuộc nhóm trùng SHA-256. Các bản trùng cần được giữ cùng nhóm khi chia tập.</p>{% else %}<p>Chưa có số liệu tổng hợp đặc trưng ảnh.</p>{% endif %}
+{% include "research/gallery.html" with gallery=photos %}</section>{% endblock %}
+{% block extra_js %}<script defer src="{% static 'research/figures.js' %}"></script>{% endblock %}

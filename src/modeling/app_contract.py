@@ -41,6 +41,7 @@ EVIDENCE_KEYS = ("record_id", "recall_id", "product_name", "batch_number", "manu
                  "expiry_date_norm", "recall_scope", "geographic_scope", "document_number",
                  "source_url", "source_locator", "status_as_of_snapshot", "recall_reason")
 
+APP_CANDIDATE_LIMIT = 10  # v0.5: fused name and lot candidates, unique record_id
 CANDIDATE_EXTRA_KEYS = ("name_similarity", "batch_edit_distance")
 
 DATASET_GROUPS = ("clean", "review", "supplement")

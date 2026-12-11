@@ -138,11 +138,66 @@ def add_adjacent_candidates(lines, fields):
     return fields
 
 
+# Field with no label anywhere (state MISSING, contract v0.4): a line shaped like a full date, or a token shaped like
+# a lot code, is offered as a candidate only (state REVIEW_UNPARSED). Nothing fills `value`; the user picks and
+# confirms. Pattern rules, not a trained model; independent of the recall data (no lookup).
+UNLABELED_DATE = re.compile(r'(?<![\w.])\d{1,4}\s?[./-]\s?\d{1,2}\s?[./-]\s?\d{2,4}(?!\w)')
+# 6-20 letters/digits with >= 1 letter and >= 3 digits ("51700017C2"). Digit-only lots are not offered: without a
+# label they cannot be told apart from dates, barcodes or phone numbers.
+UNLABELED_LOT = re.compile(r'(?<![\w./-])(?=[A-Za-z0-9]*[A-Za-z])(?=(?:[A-Za-z]*\d){3})[A-Za-z0-9]{6,20}(?![\w./-])')
+UNIT_SUFFIX = re.compile(r'\d(?:g|kg|mg|mcg|ml|l|iu|kcal|cal)$', re.I)
+CERT_PREFIX = re.compile(r'(?:iso|haccp|tcvn|qcvn|fssc|gmp|brc)', re.I)  # "ISO22000" is a standard, not a lot
+MAX_UNLABELED = 5
+
+
+def add_unlabeled_candidates(lines, fields):
+    """In place: batch/date fields still MISSING get candidates from unlabelled lines, state REVIEW_UNPARSED.
+    Dates: every full date that `classify_date` accepts (NSX listed oldest first, HSD newest first), minus dates
+    already offered for the other date field before this step. Lots: `UNLABELED_LOT` tokens, not a unit ("800g")
+    or a standard ("ISO22000")."""
+    dates, lots = [], []
+    for i, line in enumerate(lines):
+        s = text(line.get('text'))
+        if MARK.search(s):
+            continue
+        for m in UNLABELED_DATE.finditer(s):
+            norm, state, _ = classify_date(m.group().strip())
+            if state == 'AVAILABLE':
+                dates.append((norm, line.get('confidence'), i))
+        lots += [(m.group(), line.get('confidence'), i) for m in UNLABELED_LOT.finditer(s)
+                 if not UNIT_SUFFIX.search(m.group()) and not CERT_PREFIX.match(m.group())]
+
+    def taken(key):
+        f = fields[key]
+        return {f['value']} | {c['value'] for c in f['candidates']}
+
+    def offer(key, items, exclude=()):
+        f = fields[key]
+        if f['state'] != 'MISSING' or f['raw']:
+            return
+        for value, conf, i in items:
+            if value in exclude or any(c['value'] == value for c in f['candidates']):
+                continue
+            f['candidates'].append({'value': value, 'confidence': conf, 'line_index': i, 'basis': 'UNLABELED'})
+            if len(f['candidates']) >= MAX_UNLABELED:
+                break
+        if f['candidates']:
+            f['state'] = 'REVIEW_UNPARSED'
+
+    before = {k: taken(k) for k in ('manufacture_date', 'expiry_date')}
+    offer('manufacture_date', sorted(dates, key=lambda x: (x[0], x[2])), before['expiry_date'])
+    offer('expiry_date', sorted(dates, key=lambda x: (x[0], -x[2]), reverse=True), before['manufacture_date'])
+    offer('batch_number', lots)
+    return fields
+
+
 def extract_app(lines):
     """Extraction used by the web app: `extract` on lines with restored labels (KI-04), name suggestions
-    filtered by `name_like` and adjacent-line candidates (KI-10). `extract` itself is unchanged for DSC."""
+    filtered by `name_like`, adjacent-line candidates (KI-10) and unlabelled candidates (v0.4).
+    `extract` itself is unchanged for DSC."""
     restored = restore_label_marks(lines)
-    return add_adjacent_candidates(restored, extract(restored, name_filter=name_like))
+    fields = add_adjacent_candidates(restored, extract(restored, name_filter=name_like))
+    return add_unlabeled_candidates(restored, fields)
 
 
 def to_query(fields,corrections=None,scope_verified=False):

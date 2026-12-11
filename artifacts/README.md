@@ -253,6 +253,46 @@ Hình PNG, dpi 150. Không có schema, nên cột khóa không áp dụng.
 | `cases.csv` | Mỗi ca: nguồn ca, `equal`, status/reason/evidence/candidates hai bên | 1.967 | `case_id` |
 | `summary.json` | SHA engine, phiên bản hai dataset, số ca theo nguồn, số sai lệch và `case_id` sai lệch, phân bố trạng thái phía DB, thời gian | 1 đối tượng | — |
 
+### 2.8 `artifacts/metrics/e2e_mini_v1/` và `e2e_mini_v1_clahe/` (T2.08, 11/12/2026) — **SƠ BỘ**
+
+- Cách tạo: `python src/evaluation/e2e_mini.py --labels data/eval/mini_e2e/labels.csv [--variant clahe --out artifacts/metrics/e2e_mini_v1_clahe] --preliminary "<lý do>"`. Engine `de6c3b6`, OCR PP-OCRv5 mobile Latin (RapidOCR, ONNX Runtime CPU), trích xuất `extract_app`, dataset `csv-2026-12-06`, nguồn `OCR`. `summary.json` ghi `labels_sha256` của `labels.csv` đã dùng.
+- **Sơ bộ** (`"preliminary": true`): `validate_labels.py` của T1.05 thoát mã 1 (1/5 ảnh có lô in phun hoặc dập); nhãn do ChatGPT đọc từ ảnh, chưa được Hội/Tiên xác minh độc lập; 21 ảnh lấy từ Internet, không phải ảnh người dùng tự chụp. Không trình bày là độ chính xác OCR hay độ chính xác hệ thống. Khi T1.05 đạt, chạy lại vào thư mục mới (`e2e_mini_v3/`; `v2` đã dùng cho engine v0.4, mục 2.9).
+- Mẫu số theo trường là số ảnh có nhãn không trống (trống = không có ground truth, không phải nhãn âm). Khớp chính xác (tỷ lệ khớp chuẩn hóa giống hệt):
+
+| Trường | n có nhãn | original | clahe |
+| --- | --- | --- | --- |
+| Tên sản phẩm (`AVAILABLE`) | 5 | 0 | 0 |
+| Tên nằm trong gợi ý OCR | 5 | 1 | 1 |
+| Số lô | 3 | 1 | 1 |
+| NSX | 16 | 3 | 4 |
+| HSD | 13 | 2 | 2 |
+
+- Trạng thái: 21/21 `UNCERTAIN MISSING_OR_UNVERIFIED_PRODUCT` ở cả hai kịch bản (chấp nhận nguyên OCR, mô phỏng; và không xác nhận). Lý do: OCR không bao giờ cho tên `AVAILABLE` khi bao bì không có nhãn "Tên sản phẩm" (hợp đồng mục 3.2), nên người dùng phải chọn hoặc nhập tên. Không có `NOT_MATCHED` nào. VN_001 chứa lô thu hồi thật `51700017C2` (VN-B015); OCR đọc đúng chuỗi nhưng dòng không có nhãn nên số lô `MISSING`, kết quả `UNCERTAIN`.
+- Ngày bị `REVIEW_UNPARSED` phần lớn do nhãn và giá trị ở hai dòng (KI-10: chỉ gợi ý, không tự nhận), hoặc ngày dạng `DDMMYY` không dấu phân cách. clahe hơn original một ca NSX (VN_018), n nhỏ, chưa đủ để đổi mặc định.
+- Thời gian (Windows 11, Python 3.14.0, CPU Intel): ảnh đầu 1,9 s (gồm khởi tạo OCR); 20 ảnh sau median 0,89 s, p95 3,3 s, max 6,5 s. 0 lỗi kỹ thuật (AVIF và WebP đọc được qua Pillow 12.3).
+
+| Tệp | Nội dung | Số dòng | Khóa chính |
+| --- | --- | --- | --- |
+| `results.jsonl` | Mỗi ảnh: quality, print_type, thời gian, dòng OCR, theo trường (nhãn, dự đoán, trạng thái, khớp), gợi ý tên, status/reason/evidence hai kịch bản | 21 | `image` |
+| `summary.json` | `preliminary` và lý do, n, phân bố quality/print_type, tỷ lệ theo trường, phân bố trạng thái, thời gian, ca lỗi, cấu hình | 1 đối tượng | — |
+
+### 2.9 `artifacts/metrics/e2e_mini_v2/` và `e2e_mini_v2_clahe/` (hợp đồng v0.4, 11/12/2026) — **SƠ BỘ**
+
+- Cùng lệnh, cùng 21 ảnh và `labels.csv` (cùng `labels_sha256`) với mục 2.8, chạy trên engine v0.4: gợi ý cho số lô/NSX/HSD không có nhãn (hợp đồng mục 3.2) và chốt chặn số lô KI-07 (mục 4.6). Engine `094f9a4` (commit v0.4, `src/` sạch). Vẫn **sơ bộ**, cùng lý do mục 2.8.
+- Thêm chỉ số `in_candidates`: nhãn đúng nằm trong danh sách gợi ý của trường (trường không `AVAILABLE`), người dùng chọn được bằng một lần chạm. **Không** tính là trích đúng. v1 không ghi chỉ số này nên không so trực tiếp.
+
+| Trường | n có nhãn | Khớp chính xác (original / clahe) | Nằm trong gợi ý (original / clahe) |
+| --- | --- | --- | --- |
+| Tên sản phẩm | 5 | 0 / 0 | 1 / 1 (gợi ý tên) |
+| Số lô | 3 | 1 / 1 | 1 / 1 (VN_001 `51700017C2`, trước v0.4 là `MISSING`) |
+| NSX | 16 | 3 / 4 | 3 / 2 |
+| HSD | 13 | 2 / 2 | 2 / 2 |
+
+- Có gợi ý sai (ví dụ VN_003: ảnh chỉ đọc được một ngày, ngày đó được gợi ý cho cả NSX và HSD; VN_009: thứ tự dòng OCR làm gợi ý NSX lấy ngày HSD). Vì vậy gợi ý không bao giờ tự điền.
+- Trạng thái: vẫn 21/21 `UNCERTAIN` ở cả hai kịch bản, vì tên không tự `AVAILABLE`. Chốt chặn KI-07 không đổi kết quả mini-test (không ca nào `NOT_MATCHED`). 0 lỗi kỹ thuật.
+- Thời gian (cùng máy mục 2.8, máy đang chạy việc khác nên dao động): ảnh đầu 1,9 s; 20 ảnh sau median 1,3 s, p95 4,5 s, max 8,8 s (clahe: 2,5 s; 1,4 / 4,7 / 8,7 s).
+- Tệp như mục 2.8; `results.jsonl` thêm `candidates` và `in_candidates` theo trường.
+
 ---
 
 ## 3. `data/benchmark/`

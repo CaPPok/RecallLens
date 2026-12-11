@@ -1,0 +1,11 @@
+<section class="card p-3 p-md-4">
+  <h2>Cơ cấu bản ghi thu hồi</h2>
+  <p>Snapshot ngày 06/12/2026. Mỗi dòng là một bản ghi nguồn. Một lô có thể xuất hiện trong nhiều dòng. Phân bố phản ánh các văn bản nhóm đã thu thập và có giới hạn khi suy rộng ra toàn quốc.</p>
+  {% for label, value in snap.counts.items %}
+  <div class="research-count"><span>{{ label }}</span><strong>{{ value|default_if_none:"Chưa có số liệu" }}</strong>
+    {% if snap.total %}<meter min="0" max="{{ snap.total|stringformat:'d' }}" value="{{ value|stringformat:'d' }}" aria-label="{{ label }}"></meter>{% endif %}</div>
+  {% endfor %}
+  {% if snap.scopes %}<p class="mt-3">Trong nhóm bổ sung: {% for scope, value in snap.scopes.items %}{{ scope }} ({{ value }} bản ghi){% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  <small>Nguồn: data/processed/recall_batch_clean.csv, recall_batch_review.csv và recall_supplement.csv.</small>
+  {% if snap.issues %}<p>Chưa có số liệu đầy đủ. Tệp thiếu hoặc không hợp lệ: {{ snap.issues|join:", " }}.</p>{% endif %}
+</section>

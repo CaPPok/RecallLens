@@ -72,3 +72,35 @@ Gửi lại `artifacts/metrics/ocr/summary.json`, `variant_comparison.csv`, `pre
 Bản này giữ nguyên Matching, dữ liệu, ngưỡng, benchmark và logic đánh giá. Adapter dùng cấu hình mô hình cố định, không dùng mặc định PP-OCRv6 của RapidOCR mới. Python 3.14 Windows x64 là môi trường mục tiêu; đã xác minh wheel ONNX Runtime trên PyPI, nhưng chưa chạy inference thật trên môi trường Windows của nhóm. Không xem kiểm thử adapter giả lập là kết quả OCR.
 
 Kiểm thử bản cập nhật: 18/18 pytest pass trên Python 3.13.5 (Linux), gồm 2 test adapter mới dùng mock; chưa xác minh inference thật trên Python 3.14 Windows.
+
+## Đối sánh trên app v2 · 11/12/2026
+
+**Phiên bản.** App v0.4 ở `78285ba` đã có chốt KI-07 sau quyết định âm. App v2 hợp nhất ứng viên trong mọi nhánh, so ngày chuẩn và kiểm tra thuộc tính trước khi xác nhận thu hồi toàn sản phẩm. Hai đường chạy dùng chung cây quyết định trong `matching.py`. `AppMatcher` cung cấp luật bổ sung cho app. CLI nghiên cứu vẫn khởi tạo `RecallMatcher`. Trọng số OCR, bộ trích xuất và ngưỡng tìm ứng viên giữ nguyên.
+
+**Thiết kế so sánh.** Dùng đúng 2.270 dòng trong `matching_controlled.csv`, giữ nguyên case_id, truth và split (470 development, 1.800 test). Cùng một driver gọi API công khai ở hai phiên bản, đưa sáu trường app hỗ trợ qua corrections, nguồn MANUAL, cờ phạm vi từ CSV, cờ tên/lô để False như truy vấn văn bản chưa xác minh. Đây là quy trình có kiểm soát, chưa đo hành vi người dùng. Benchmark DSC trực tiếp dùng matcher và còn mang các cột ngữ cảnh của nghiên cứu. So sánh tác động của thay đổi lần này bằng **hai dòng app**, tách khỏi M2 DSC đã công bố.
+
+| Tập / phương pháp | n | TP | FP | TN | FN | AP | AN | Coverage | Recall toàn bộ dương | Cảnh báo nhầm toàn bộ âm |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Test · M2 DSC đã công bố | 1800 | 180 | 0 | 540 | 0 | 720 | 360 | 40% | 20% | 0% |
+| Test · app v0.4 | 1800 | 180 | 0 | 180 | 0 | 720 | 720 | 20% | 20% | 0% |
+| Test · app v2 | 1800 | 180 | 0 | 180 | 0 | 720 | 720 | 20% | 20% | 0% |
+| Development · app v0.4 | 470 | 45 | 0 | 47 | 0 | 190 | 188 | 19,57% | 19,15% | 0% |
+| Development · app v2 | 470 | 45 | 0 | 47 | 0 | 190 | 188 | 19,57% | 19,15% | 0% |
+
+AP/AN là dương/âm có trạng thái UNCERTAIN. Mẫu số Coverage là toàn tập. Recall dùng TP + FN + AP, tỷ lệ cảnh báo nhầm dùng TN + FP + AN. Giữa hai phiên bản app, số ca đổi trạng thái bằng 0 trên cả hai split; không có FN chuyển sang UNCERTAIN hoặc ca âm bị đổi quyết định. Trên tập test, cả hai có đúng source_record_id trong top 10 ở 900/900 ca dương. Đây là điểm truy xuất ứng viên; chỉ 180/900 ca dương được tự động xác nhận.
+
+**Kiểm chứng KI-07.** Phép thử của nhóm xóa từ cuối, giữ nguyên tên nếu chỉ có một từ, giữ đúng lô và bật ba xác nhận mô phỏng, nguồn MANUAL. Tái chạy trên cả 227 dòng clean:
+
+| Đường chạy | MATCHED | NOT_MATCHED | UNCERTAIN | Hồ sơ nguồn trong top 10 |
+| --- | ---: | ---: | ---: | ---: |
+| M2 DSC trực tiếp | 34 | 128 | 65 | — |
+| App v0.4 | 34 | 3 | 190 | 223/227 |
+| App v2 | 34 | 3 | 190 | 227/227 |
+
+Ba ca còn âm là VN-VP015, VN-VP066 và VN-VP114. Tên rút gọn khớp chính xác một danh tính khác, và cả ba cờ đều đã xác nhận trong phép thử. Việc đưa hồ sơ nguồn vào danh sách giúp kiểm tra lại bằng chứng; app không thể tự biết người dùng vừa xác nhận sai danh tính. Ở biến thể xóa cả từ duy nhất, kết quả trước/sau đều là 3 âm, 224 cần xác minh. Số hồ sơ nguồn trong top 10 đi từ 187 lên 225/227. Hai ca ngoài top 10 minh họa giới hạn khi thiếu tên và nhiều hồ sơ dùng chung lô. Biến thể này được ghi với split riêng `ki07` trong CSV.
+
+**Thời gian.** Trên máy Windows local, mỗi case đo một lần bằng perf_counter_ns quanh decide, ngoài thời gian I/O CSV và không chạy OCR. Median/p95 trên test là 6,58/9,75 ms ở v0.4 và 1,96/4,65 ms ở v2. Máy có tác vụ kiểm thử đồng thời trong lượt v2; chưa dùng số này làm cam kết hiệu năng.
+
+**Tái lập.** Trong checkout có snapshot và môi trường đã cài, truyền đường dẫn tệp mới vào `python -m src.evaluation.matching_app <new.csv>`. Driver dùng chế độ tạo độc quyền và từ chối ghi đè. Để đo v0.4, dùng checkout riêng ở `78285ba` và chỉ chép driver `src/evaluation/matching_app.py` vào checkout đó. Tạo bảng ghép cặp bằng `python -m src.evaluation.matching_app <new-summary.json> --compare <before.csv> <after.csv>`. Phép QA lịch sử dùng cùng thiết lập ba cờ nhưng giữ tên một từ như phép QA gốc. Khi kiểm DSC, phát lại từng query của benchmark qua M0–M2 và oracle theo `matching_evaluation.py`, đối chiếu với predictions.csv: 9.080 dòng đồng nhất về trạng thái, lý do, số ứng viên và (khi có trong nguồn) ID bằng chứng/cờ có hồ sơ nguồn. Không so latency lịch sử.
+
+**CSV/DB.** Chạy `src.evaluation.equivalence` với bản xuất mới từ `recalls.repository.load_recall_dataset()`: csv-2026-12-06 và DB 2026-12-06#1 cho cùng trạng thái, lý do, tập ID bằng chứng và thứ tự ID ứng viên ở 1.967/1.967 ca, kể cả 11 dòng review. Khi chạy lại, truyền `--db-json` là bản xuất từ DB và `--out` là thư mục mới.

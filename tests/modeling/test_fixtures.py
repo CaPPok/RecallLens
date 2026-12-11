@@ -17,6 +17,7 @@ DECISIONS = {
     "decision_matched": ("MATCHED", "EXACT_IDENTITY_BATCH_SCOPE"),
     "decision_not_matched": ("NOT_MATCHED", "VERIFIED_LOT_ABSENT_FROM_SNAPSHOT"),
     "decision_uncertain_0725_o725": ("UNCERTAIN", "NEAR_CANDIDATES_VERIFY"),
+    "decision_uncertain_lot_only": ("UNCERTAIN", "NEAR_CANDIDATES_VERIFY"),
     "decision_uncertain_missing_batch": ("UNCERTAIN", "MISSING_BATCH"),
     "decision_uncertain_review_record": ("UNCERTAIN", "SOURCE_REVIEW_REQUIRED"),
     "decision_uncertain_conditional": ("UNCERTAIN", "CONDITIONAL_SCOPE_REVIEW"),

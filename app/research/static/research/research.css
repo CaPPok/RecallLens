@@ -22,8 +22,8 @@
 }
 .research-grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--rl-space-4, 1rem);
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--rl-space-5);
 }
 .research-card,
 .research .card {
@@ -34,10 +34,19 @@
 }
 .research-path { overflow-wrap: anywhere; word-break: break-word; }
 
-@media (min-width: 768px) {
-  .research-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .research-grid > .research-span-full { grid-column: 1 / -1; }
-}
-
 /* Các tab nghiên cứu canh giữa theo chiều ngang. */
 .research-nav { justify-content: center; }
+
+.research-grid > *, .research-table { min-width: 0; }
+.research h2 { font-size: var(--rl-text-xl); }
+.research h3 { font-size: var(--rl-text-lg); }
+.research-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: var(--rl-space-3); }
+.research-count { display: grid; grid-template-columns: 7rem 3rem 1fr; gap: .5rem; align-items: center; }
+.research-count meter { width: 100%; accent-color: var(--rl-accent); }
+.research-pipeline { display: flex; flex-wrap: wrap; gap: .5rem 2rem; padding-inline-start: 1.5rem; }
+.research summary { cursor: pointer; font-weight: 650; padding-block: .5rem; }
+.research-figure { margin-bottom: var(--rl-space-2); }
+.research-figure img { display: block; margin: auto; max-height: 30rem; }
+.research small { overflow-wrap: anywhere; color: var(--rl-text-muted); }
+.research td, .research th { padding: .5rem; }
+.research-plot { position: relative; height: 19rem; }

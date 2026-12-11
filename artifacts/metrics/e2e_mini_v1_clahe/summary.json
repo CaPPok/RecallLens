@@ -1,0 +1,251 @@
+{
+  "preliminary": true,
+  "preliminary_reason": "T1.05 validate_labels.py exit 1 (1/5 anh lo inkjet/embossed); nhan do ChatGPT doc tu anh, chua duoc Hoi/Tien xac minh doc lap; anh tu Internet, khong phai anh nguoi dung tu chup",
+  "n": 21,
+  "n_ok": 21,
+  "n_technical_error": 0,
+  "by_quality": {
+    "clear": 11,
+    "tilt": 7,
+    "blur": 3
+  },
+  "by_print_type": {
+    "printed": 12,
+    "inkjet": 8,
+    "embossed": 1
+  },
+  "fields": {
+    "product_name": {
+      "n_labelled": 5,
+      "exact": 0,
+      "exact_rate": 0.0,
+      "normalised": 0,
+      "normalised_rate": 0.0,
+      "state_counts": {
+        "SUGGESTED": 5
+      },
+      "in_suggestions": 1
+    },
+    "batch_number": {
+      "n_labelled": 3,
+      "exact": 1,
+      "exact_rate": 0.3333,
+      "normalised": 1,
+      "normalised_rate": 0.3333,
+      "state_counts": {
+        "MISSING": 1,
+        "REVIEW_UNPARSED": 1,
+        "AVAILABLE": 1
+      }
+    },
+    "manufacture_date": {
+      "n_labelled": 16,
+      "exact": 4,
+      "exact_rate": 0.25,
+      "normalised": 4,
+      "normalised_rate": 0.25,
+      "state_counts": {
+        "REVIEW_UNPARSED": 8,
+        "MISSING": 4,
+        "AVAILABLE": 4
+      }
+    },
+    "expiry_date": {
+      "n_labelled": 13,
+      "exact": 2,
+      "exact_rate": 0.1538,
+      "normalised": 2,
+      "normalised_rate": 0.1538,
+      "state_counts": {
+        "REVIEW_UNPARSED": 4,
+        "MISSING": 4,
+        "AVAILABLE": 3,
+        "REFERENCE_ONLY": 1,
+        "AMBIGUOUS": 1
+      }
+    }
+  },
+  "status_accept_ocr_simulated": {
+    "UNCERTAIN": 21
+  },
+  "status_no_confirmation": {
+    "UNCERTAIN": 21
+  },
+  "seconds_cold_first_image": 1.774,
+  "seconds_warm": {
+    "n": 20,
+    "median": 0.891,
+    "p95": 3.18,
+    "max": 5.295
+  },
+  "failing_cases": [
+    {
+      "image": "VN_001.png",
+      "quality": "clear",
+      "print_type": "printed",
+      "error": "",
+      "wrong_fields": [
+        "batch_number",
+        "manufacture_date",
+        "expiry_date"
+      ]
+    },
+    {
+      "image": "VN_002.jpg",
+      "quality": "clear",
+      "print_type": "printed",
+      "error": "",
+      "wrong_fields": [
+        "manufacture_date",
+        "expiry_date"
+      ]
+    },
+    {
+      "image": "VN_003.jpg",
+      "quality": "clear",
+      "print_type": "inkjet",
+      "error": "",
+      "wrong_fields": [
+        "manufacture_date",
+        "expiry_date"
+      ]
+    },
+    {
+      "image": "VN_004.jpeg",
+      "quality": "tilt",
+      "print_type": "inkjet",
+      "error": "",
+      "wrong_fields": [
+        "manufacture_date"
+      ]
+    },
+    {
+      "image": "VN_005.jpg",
+      "quality": "clear",
+      "print_type": "inkjet",
+      "error": "",
+      "wrong_fields": [
+        "manufacture_date",
+        "expiry_date"
+      ]
+    },
+    {
+      "image": "VN_006.jpg",
+      "quality": "clear",
+      "print_type": "inkjet",
+      "error": "",
+      "wrong_fields": [
+        "product_name",
+        "manufacture_date",
+        "expiry_date"
+      ]
+    },
+    {
+      "image": "VN_007.jpg",
+      "quality": "clear",
+      "print_type": "inkjet",
+      "error": "",
+      "wrong_fields": [
+        "product_name",
+        "manufacture_date",
+        "expiry_date"
+      ]
+    },
+    {
+      "image": "VN_008.jpg",
+      "quality": "tilt",
+      "print_type": "printed",
+      "error": "",
+      "wrong_fields": [
+        "manufacture_date",
+        "expiry_date"
+      ]
+    },
+    {
+      "image": "VN_009.jpg",
+      "quality": "tilt",
+      "print_type": "printed",
+      "error": "",
+      "wrong_fields": [
+        "manufacture_date",
+        "expiry_date"
+      ]
+    },
+    {
+      "image": "VN_010.jpg",
+      "quality": "clear",
+      "print_type": "printed",
+      "error": "",
+      "wrong_fields": [
+        "product_name",
+        "manufacture_date"
+      ]
+    },
+    {
+      "image": "VN_012.jpg",
+      "quality": "clear",
+      "print_type": "printed",
+      "error": "",
+      "wrong_fields": [
+        "manufacture_date"
+      ]
+    },
+    {
+      "image": "VN_015.webp",
+      "quality": "clear",
+      "print_type": "inkjet",
+      "error": "",
+      "wrong_fields": [
+        "product_name",
+        "expiry_date"
+      ]
+    },
+    {
+      "image": "VN_016.avif",
+      "quality": "clear",
+      "print_type": "inkjet",
+      "error": "",
+      "wrong_fields": [
+        "batch_number",
+        "manufacture_date",
+        "expiry_date"
+      ]
+    },
+    {
+      "image": "VN_020.jpg",
+      "quality": "blur",
+      "print_type": "printed",
+      "error": "",
+      "wrong_fields": [
+        "expiry_date"
+      ]
+    },
+    {
+      "image": "VN_023.jpg",
+      "quality": "tilt",
+      "print_type": "printed",
+      "error": "",
+      "wrong_fields": [
+        "product_name"
+      ]
+    }
+  ],
+  "config": {
+    "engine_git_sha": "de6c3b6",
+    "ocr_model": "PP-OCRv5 mobile / Latin (RapidOCR, ONNX Runtime CPU)",
+    "variant": "clahe",
+    "extraction": "extraction.extract_app",
+    "dataset_version": "csv-2026-12-06",
+    "labels_sha256": "b8dd0bd5aea64d649e95bfacc204ab3139238bbe75ad1afaee504f3774bde0f9",
+    "input_source": "OCR",
+    "python": "3.14.0",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "processor": "Intel64 Family 6 Model 165 Stepping 2, GenuineIntel"
+  },
+  "notes": [
+    "accept_ocr_simulated: all three confirmations True without edits, a simulation, not observed user behaviour.",
+    "exact: OCR value == label string; normalised: reported in addition only.",
+    "product_name.in_suggestions: the label (normalised) is one of the OCR name suggestions the user can pick; product_name is never AVAILABLE from OCR alone (contract 3.2).",
+    "Small sample: not a system accuracy claim."
+  ]
+}

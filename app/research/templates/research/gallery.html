@@ -1,0 +1,17 @@
+{% for chart in gallery %}
+  <details class="card p-3 research-figure"{% if forloop.first %} open{% endif %}>
+    <summary>{{ chart.title }}</summary>
+    <figure class="mt-3 mb-0">
+      {% if chart.available %}
+        <img class="img-fluid" loading="lazy" alt="{{ chart.title }}" src="{% url 'research:figure' chart.name %}">
+        <p hidden>Chưa có số liệu hình: không đọc được ảnh nguồn.</p>
+      {% else %}
+        <p>Chưa có số liệu hình.</p>
+      {% endif %}
+      <figcaption>
+        <p>{{ chart.unit|capfirst }}. {% if chart.available %}<span class="research-observation">{{ chart.note }}</span>{% endif %}</p>
+        <small>artifacts/figures/{{ chart.name }}</small>
+      </figcaption>
+    </figure>
+  </details>
+{% endfor %}

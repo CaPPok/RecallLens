@@ -7,7 +7,7 @@ Deterministic behaviour (contract section 7):
 - `extract_images`: runs the real rule-based `extract` on fixed fake OCR lines
   (product "SẢN PHẨM MẪU A", lot "0725"); no OCR model is loaded.
 - `decide`: same steps as the real wrapper (to_query, flags only from
-  `confirmations`, real RecallMatcher M2, review guard), but always matched
+  `confirmations`, shared AppMatcher M2, review guard), but always matched
   against MOCK_DATASET, so results depend only on the fields and the user input.
   Lot "ERR" raises EngineError("OCR_FAILED"). The `dataset` argument is
   validated exactly like the real engine, then ignored.
@@ -18,11 +18,11 @@ import copy
 
 from PIL import Image
 
-from src.modeling.app_contract import (CONFIRMATION_KEYS, DATASET_COLUMNS, INPUT_SOURCES,
+from src.modeling.app_contract import (DATASET_COLUMNS, INPUT_SOURCES,
                                        MAX_IMAGES, EngineError, apply_review_guard,
                                        validate_dataset)
-from src.modeling.extraction import extract, to_query
-from src.modeling.matching import RecallMatcher
+from src.modeling.extraction import extract
+from src.modeling.matching_app import AppMatcher, app_query
 from src.utils.data_utils import name_key, text
 
 __all__ = ["EngineError", "extract_images", "decide", "MOCK_DATASET"]
@@ -104,7 +104,7 @@ def extract_images(images: list[Image.Image], variant: str = "original") -> dict
     return {"ocr_lines": lines, "fields": extract(lines), "mock": True}
 
 
-_MATCHER = RecallMatcher(MOCK_DATASET["clean"], MOCK_DATASET["review"], MOCK_DATASET["supplement"])
+_MATCHER = AppMatcher(MOCK_DATASET["clean"], MOCK_DATASET["review"], MOCK_DATASET["supplement"])
 _REVIEW_IDS = {r["record_id"] for r in MOCK_DATASET["review"]}
 
 
@@ -120,11 +120,9 @@ def decide(fields: dict, corrections: dict | None, confirmations: dict | None, d
     if input_source not in INPUT_SOURCES:
         raise ValueError(f"input_source phải thuộc {INPUT_SOURCES}: {input_source!r}")
     validate_dataset(dataset)
-    query = to_query(fields, corrections, False)
+    query = app_query(fields, corrections, confirmations, input_source)
     if text(query["batch_number"]).upper() == "ERR":
         raise EngineError("OCR_FAILED", "lỗi OCR mô phỏng (mã lô ERR)")
-    query.update({k: (confirmations or {}).get(k) is True for k in CONFIRMATION_KEYS})
-    query["input_source"] = input_source
     decision = apply_review_guard(_MATCHER.match(query, "M2"), _REVIEW_IDS)
     return dict(decision, snapshot=SNAPSHOT, dataset_version=MOCK_DATASET["version"],
                 input_source=input_source, disclaimer=DISCLAIMER, mock=True)
