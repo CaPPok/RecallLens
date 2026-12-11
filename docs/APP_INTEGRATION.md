@@ -1,11 +1,12 @@
 # APP_INTEGRATION.md — Hợp đồng engine ↔ app
 
-**Phiên bản v0.5** · 11/12/2026 · Chủ tài liệu: Kim (TV2)
+**Phiên bản v0.6** · 11/12/2026 · Chủ tài liệu: Kim (TV2)
 
 - Căn cứ: văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC" (09/12/2026), thống nhất R1–R6, hai thay đổi wrapper và các yêu cầu bổ sung (mục 9).
 - Xác nhận cá nhân: Kim (TV2) ☑ (09/12/2026) · Tây (TV3) ☑ (09/12/2026, Tây đã xác nhận; Kim ghi vào tài liệu). Mỗi người tự tích sau khi đọc bản v0.2. Không merge module phụ thuộc hợp đồng trước khi cả hai ô được tích.
 - v0.3 (T2.03) chỉ bổ sung: chỗ đặt `EngineError` (mục 6) và mock, fixtures (mục 7). Chữ ký, mã trạng thái, mã lý do và R1–R6 không đổi so với v0.2.
 - v0.4 (11/12/2026, Kim quyết theo yêu cầu demo, báo nhóm): đổi **hành vi**, không đổi chữ ký, mã trạng thái hay mã lý do. (1) Mục 3.2: trường số lô, NSX, HSD không có nhãn nhận gợi ý từ dòng không nhãn. (2) Mục 4.6: chốt chặn số lô (KI-07). App không phải sửa để chạy; đề xuất hiển thị cho TV4 ở `docs/KNOWN_ISSUES.md` KI-12.
+- v0.6 (11/12/2026, Kim, theo yêu cầu demo; Kim sửa cả phần `app/scanner` liên quan theo yêu cầu, đã báo Tiên; gộp trên v0.5 `AppMatcher` của Hội và T4.07 dd/mm/yyyy của Tiên): thêm hàm `parse_date` (mục 3.3) và khóa `batch_references` của decision (mục 4.7); ngày NSX/HSD trong `fields` đọc thêm dạng có dấu cách, viết liền (mục 3.2). Không đổi mã trạng thái, mã lý do.
 
 Tài liệu này chốt chữ ký ba hàm app dùng: `extract_images`, `decide` (engine, TV2) và `load_recall_dataset` (dữ liệu, TV3). Mọi chi tiết về code hiện có đã đối chiếu với code thật ở git `0f93bc0` (`src/` không đổi từ `0c73210`). Những điểm ghi "v0.2" là hành vi mới của wrapper, chưa có trong code (làm ở T2.03, T2.05).
 
@@ -95,6 +96,21 @@ Sáu khóa: `product_name`, `batch_number`, `manufacture_date`, `expiry_date`, `
 | `REFERENCE_ONLY` | Ngày dạng "xem trên bao bì" |
 | `RELATIVE_DURATION` | Hạn dạng "12 tháng kể từ NSX" |
 
+- Ghi chú hành vi v0.6. Trên đường app, ngày ở dòng kề nhãn, dòng không nhãn và giá trị sau nhãn mà `classify_date` không đọc được (ví dụ `HSD 221120`, `NSX 02 04 26`) được đọc bằng `parse_date` (mục 3.3); chỉ ngày đầy đủ được đưa vào `candidates` (khóa `basis`: `UNLABELED` hoặc `LABEL_REPARSED`), trường vẫn `REVIEW_UNPARSED`, không tự điền. Giá trị `AVAILABLE` vẫn theo `classify_date` như trước.
+
+### 3.3 `parse_date` (v0.6)
+
+```python
+def parse_date(value: str) -> dict   # {"value": str, "precision": "day" | "month" | "year" | ""}
+```
+
+Có ở cả `app_api` và `app_api_mock`; app gọi qua `engine_client.parse_date` (dùng khi người dùng chạm một dòng OCR để điền NSX/HSD). Cài đặt: `src/modeling/dates.py`.
+
+- Thứ tự ngày-tháng-năm; ngày, tháng 1–2 chữ số; năm 2 chữ số (hiểu là 20yy) hoặc 4 chữ số (1990–2099). Dấu phân cách `/`, `.`, `-`, dấu cách (được trộn, ví dụ `09 06.2027`) hoặc viết liền 6/8 chữ số (`020426`, `02042026`). Cũng nhận `YYYY-MM-DD`.
+- `"day"` → `YYYY-MM-DD`, chỉ khi là ngày có thật (`31/02/2026` → rỗng). `"month"` → `YYYY-MM` (dạng `06/2027`). `"year"` → `YYYY` khi chuỗi (sau nhãn) chỉ là năm.
+- Chỉ `"day"` được điền vào NSX/HSD: ô ngày của form và dữ liệu thu hồi dùng ngày đầy đủ, và M2 coi ngày không đầy đủ là xung đột thuộc tính.
+- Không đổi hay đoán ký tự nào; chuỗi 6 chữ số luôn đọc là ngày-tháng-năm (quy ước in tại Việt Nam), nên một mã số bất kỳ có thể bị đọc thành ngày: kết quả chỉ là gợi ý để người dùng chọn.
+
 ## 4. `decide`
 
 ```python
@@ -124,12 +140,13 @@ Các khóa của query: `input_source`, `market` (`"VN"`), `product_name`, `batc
 ```json
 {"method": "M2", "status": "UNCERTAIN", "reason": "VERIFY_OCR_IDENTITY_AND_BATCH",
  "snapshot": "2026-12-06", "dataset_version": "csv-2026-12-06", "input_source": "OCR",
- "evidence": [{...}], "candidates": [{...}], "disclaimer": "..."}
+ "evidence": [{...}], "candidates": [{...}], "batch_references": [{...}], "disclaimer": "..."}
 ```
 
 - `evidence`: danh sách bản ghi, mỗi bản ghi 16 khóa: `record_id`, `recall_id`, `product_name`, `batch_number`, `manufacturer`, `responsible_company`, `package_size`, `manufacture_date_norm`, `expiry_date_norm`, `recall_scope`, `geographic_scope`, `document_number`, `source_url`, `source_locator`, `status_as_of_snapshot`, `recall_reason`.
 - `candidates`: tối đa 10 bản ghi gần đúng, có 16 khóa trên cộng `name_similarity` (float) và `batch_edit_distance` (int hoặc null). Ứng viên không bao giờ là bằng chứng khớp.
 - `dataset_version`, `input_source`: khóa mới do `decide` thêm.
+- `batch_references` (v0.6, mục 4.7): hồ sơ có cùng số lô, chỉ để tham khảo.
 - `disclaimer`: chuỗi của engine, dạng phủ định. UI dùng thông điệp bắt buộc trong `app/scanner/messages.py`, không dùng chuỗi này thay thế.
 
 ### 4.4 Mã trạng thái và lý do (M2)
@@ -173,6 +190,14 @@ Hồ sơ review không bao giờ là căn cứ cho `MATCHED`, bất kể `recall
 - ALL_BATCHES không cần lô hoặc đối chiếu cặp ngày theo lô. Khi cả hai phía có thông tin, đối chiếu quy cách, nhà sản xuất, bên chịu trách nhiệm và mô tả phạm vi. Cần xác nhận danh tính và phạm vi. Nếu có hồ sơ đúng lô cùng tồn tại với hồ sơ toàn sản phẩm, yêu cầu xác minh MULTIPLE_SCOPE_RECORDS. Nhiều thông báo toàn sản phẩm cũng cần phân giải riêng. Hồ sơ có điều kiện hoặc review không tự hỗ trợ MATCHED.
 - Ngoài sáu trường hiện có, caller có thể chủ động truyền `responsible_company` và `geographic_scope` trong corrections để đối chiếu khi có thông tin từ nguồn. Giá trị địa lý là mô tả phạm vi đang xác minh; hai mô tả khác nhau yêu cầu xem lại. App không suy vị trí người dùng hoặc phân giải địa danh. Các cờ chỉ nhận boolean True thực sự từ confirmations. OCR và tra cứu thủ công giữ nguyên điều kiện riêng của từng nguồn.
 - Khi danh tính đã khớp chính xác một sản phẩm và người dùng xác nhận tên, lô, phạm vi, lô của một sản phẩm khác có thể xuất hiện trong candidates dù kết quả là VERIFIED_LOT_ABSENT_FROM_SNAPSHOT. TV4 nên tiếp tục hiển thị riêng danh sách ứng viên và evidence. TV3 tiếp tục tăng version khi dữ liệu đổi. Fixture `decision_uncertain_lot_only.json` minh họa trường hợp chỉ trùng lô.
+
+### 4.7 Hồ sơ cùng số lô để tham khảo (v0.6)
+
+Mọi decision có khóa `batch_references`: các hồ sơ clean hoặc review có mã lô bằng mã lô trong query (so chính xác, giữ số 0 đầu, bỏ qua hoa/thường, không đổi O/0), trừ hồ sơ đã có trong `evidence`; xếp theo độ giống tên rồi `record_id`, tối đa 20; mỗi phần tử có 16 khóa evidence cộng `name_similarity`. Rỗng nếu không có mã lô hoặc không hồ sơ nào trùng.
+
+- Chỉ để tham khảo: không bao giờ đổi `status`, `reason`, và không phải bằng chứng khớp. Ví dụ tên `Nestlé NAN INFINIPRO A2 1 400g` + lô `51700017C2`: vẫn `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT`, `batch_references` = [VN-B015].
+- UI (trang kết quả) hiện mục "Hồ sơ thu hồi có cùng số lô – tham khảo" khi `status` khác `MATCHED`, bỏ hồ sơ đã hiện ở bằng chứng hoặc hồ sơ gần giống.
+- Test: `tests/modeling/test_lot_guard.py`, `tests/scanner/test_scanner_dates_batch_refs.py`.
 
 ## 5. `load_recall_dataset` (T3.01 · TV3)
 
@@ -333,3 +358,4 @@ Import hai lần không nhân đôi; upsert theo `record_id`; mã lô giữ số
 | v0.3 | 09/12/2026 | T2.03: `EngineError` và hằng số hợp đồng đặt chung ở `src/modeling/app_contract.py` (mục 6); mock engine và 9 fixture (mục 7). Không đổi chữ ký, mã trạng thái, mã lý do hay R1–R6. |
 | v0.4 | 11/12/2026 | Gợi ý cho số lô, NSX, HSD không có nhãn (mục 3.2); chốt chặn số lô KI-07 (mục 4.6). Không đổi chữ ký, mã trạng thái, mã lý do; mock và fixtures không đổi. |
 | v0.5 | 11/12/2026 | M2 riêng cho app, hợp nhất ứng viên và kiểm tra thuộc tính/phạm vi (mục 4.6). |
+| v0.6 | 11/12/2026 | Hàm `parse_date` (mục 3.3) ở `app_api`, `app_api_mock`, `engine_client`; khóa `batch_references` (mục 4.7, cả mock; 6 fixture decision thêm khóa này); ngày dạng có dấu cách/viết liền vào `candidates` (mục 3.2). Gộp trên v0.5 của Hội (`AppMatcher`), bỏ chốt chặn số lô v0.4 vì `AppMatcher` đã lấy ứng viên theo số lô. |

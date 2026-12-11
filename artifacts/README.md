@@ -256,7 +256,7 @@ Hình PNG, dpi 150. Không có schema, nên cột khóa không áp dụng.
 ### 2.8 `artifacts/metrics/e2e_mini_v1/` và `e2e_mini_v1_clahe/` (T2.08, 11/12/2026) — **SƠ BỘ**
 
 - Cách tạo: `python src/evaluation/e2e_mini.py --labels data/eval/mini_e2e/labels.csv [--variant clahe --out artifacts/metrics/e2e_mini_v1_clahe] --preliminary "<lý do>"`. Engine `de6c3b6`, OCR PP-OCRv5 mobile Latin (RapidOCR, ONNX Runtime CPU), trích xuất `extract_app`, dataset `csv-2026-12-06`, nguồn `OCR`. `summary.json` ghi `labels_sha256` của `labels.csv` đã dùng.
-- **Sơ bộ** (`"preliminary": true`): `validate_labels.py` của T1.05 thoát mã 1 (1/5 ảnh có lô in phun hoặc dập); nhãn do ChatGPT đọc từ ảnh, chưa được Hội/Tiên xác minh độc lập; 21 ảnh lấy từ Internet, không phải ảnh người dùng tự chụp. Không trình bày là độ chính xác OCR hay độ chính xác hệ thống. Khi T1.05 đạt, chạy lại vào thư mục mới (`e2e_mini_v3/`; `v2` đã dùng cho engine v0.4, mục 2.9).
+- **Sơ bộ** (`"preliminary": true`): `validate_labels.py` của T1.05 thoát mã 1 (1/5 ảnh có lô in phun hoặc dập); nhãn do ChatGPT đọc từ ảnh, chưa được Hội/Tiên xác minh độc lập; 21 ảnh lấy từ Internet, không phải ảnh người dùng tự chụp. Không trình bày là độ chính xác OCR hay độ chính xác hệ thống. Khi T1.05 đạt, chạy lại vào thư mục mới (`e2e_mini_v4/`; `v2`, `v3` đã dùng cho engine v0.4, v0.6, mục 2.9–2.10).
 - Mẫu số theo trường là số ảnh có nhãn không trống (trống = không có ground truth, không phải nhãn âm). Khớp chính xác (tỷ lệ khớp chuẩn hóa giống hệt):
 
 | Trường | n có nhãn | original | clahe |
@@ -292,6 +292,12 @@ Hình PNG, dpi 150. Không có schema, nên cột khóa không áp dụng.
 - Trạng thái: vẫn 21/21 `UNCERTAIN` ở cả hai kịch bản, vì tên không tự `AVAILABLE`. Chốt chặn KI-07 không đổi kết quả mini-test (không ca nào `NOT_MATCHED`). 0 lỗi kỹ thuật.
 - Thời gian (cùng máy mục 2.8, máy đang chạy việc khác nên dao động): ảnh đầu 1,9 s; 20 ảnh sau median 1,3 s, p95 4,5 s, max 8,8 s (clahe: 2,5 s; 1,4 / 4,7 / 8,7 s).
 - Tệp như mục 2.8; `results.jsonl` thêm `candidates` và `in_candidates` theo trường.
+
+### 2.10 `artifacts/metrics/e2e_mini_v3/` (hợp đồng v0.6, 11/12/2026) — **SƠ BỘ**
+
+- Cùng 21 ảnh và `labels.csv` (cùng `labels_sha256`), biến thể `original`, engine v0.6: ngày đọc thêm dạng có dấu cách, trộn dấu và viết liền (`09 06.2027`, `221120`), cả ở giá trị sau nhãn mà trước đây `REVIEW_UNPARSED` (hợp đồng mục 3.2–3.3). Engine `c85a8af` (v0.6, gộp trên `AppMatcher` của Hội và T4.07). Vẫn **sơ bộ**, cùng lý do mục 2.8.
+- So với v2: khớp chính xác không đổi (tên 0/5, số lô 1/3, NSX 3/16, HSD 2/13) vì gợi ý không bao giờ tự điền. Nhãn đúng nằm trong gợi ý: NSX 3 → **5**/16 (thêm VN_002 `2019-05-22`, VN_005 `2025-07-27`), HSD 2 → **4**/13 (thêm VN_001 `2027-06-09`, VN_002 `2020-11-22`). VN_013 có thêm gợi ý `2021-03-23` cho cả hai trường nhưng ảnh này không có nhãn ngày nên không chấm được. Vẫn 21/21 `UNCERTAIN`, 0 lỗi kỹ thuật.
+- Thời gian: ảnh đầu 1,7 s; 20 ảnh sau median 1,0 s, p95 3,4 s, max 6,1 s.
 
 ---
 
