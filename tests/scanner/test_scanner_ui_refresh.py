@@ -106,11 +106,9 @@ def test_guide_has_required_vietnamese_copy(client):
         "Chỉ xác nhận khi đọc rõ.",
         "Thông tin cần chụp rõ nếu có:",
         "Xem hình hướng dẫn",
-        "Không thấy hoặc không đọc rõ mã lô?",
-        "<strong>Đừng đoán mã.</strong>",
-        "Nếu thiếu thông tin, hệ thống có thể chưa đưa ra kết luận.",
     ):
         assert text in guide, text
+    assert "Không thấy hoặc không đọc rõ mã lô?" not in guide  # 11/12: bỏ ô trợ giúp này
     # Ô trợ giúp là <details> gốc: mở được bằng bàn phím, không cần JS, không có popup bắt buộc.
     assert "<details" in guide and "<summary>" in guide and "modal" not in guide
 
