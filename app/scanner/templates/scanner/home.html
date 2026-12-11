@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load scanner_tags %}
 {% load static scanner_tags %}
 {% block title %}Trang chủ{% endblock %}
 
@@ -102,7 +103,7 @@
         <span class="rl-row__thumb" aria-hidden="true"><svg class="rl-i" aria-hidden="true"><use href="#{% if r.is_review %}i-alert{% else %}i-package{% endif %}"/></svg></span>
         <span class="rl-row__body">
           <span class="rl-row__title d-block">{{ r.product_name }}</span>
-          <span class="rl-row__meta d-block">Số lô: <code class="rl-code">{{ r.batch_number|default:"—" }}</code>{% if r.notice_date %} · <span class="rl-mono">{{ r.notice_date }}</span>{% endif %}</span>
+          <span class="rl-row__meta d-block">Số lô: <code class="rl-code">{{ r.batch_number|default:"—" }}</code>{% if r.notice_date %} · <span class="rl-mono">{{ r.notice_date|vn_date }}</span>{% endif %}</span>
           <span class="rl-badge rl-badge--{{ r.group_tone }}">{{ r.group_label }}</span>
         </span>
         <span class="rl-iconbtn rl-iconbtn--sand" aria-hidden="true"><svg class="rl-i" aria-hidden="true"><use href="#i-chevron"/></svg></span>

@@ -86,7 +86,7 @@ def test_overlay_polygons_roles_and_fill_values(client, fake_engine):
     assert 'class="rl-box rl-box--product_name"' in html and 'class="rl-box rl-box--expiry_date"' in html
     fills = json.loads(re.search(r'<script id="rl-line-fill" type="application/json">(.*?)</script>', html, re.S).group(1))
     assert fills["1"]["batch_number"] == A_LOT
-    assert fills["2"]["expiry_date"] == "2027-06-09"
+    assert fills["2"]["expiry_date"] == "09/06/2027"  # dd/mm/yyyy: điền đúng định dạng của ô (T4.07)
     assert fills["0"]["product_name"] == A_NAME
     assert "data-toggle-boxes" in html
     # Ô xác nhận vẫn không tick sẵn

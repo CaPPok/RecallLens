@@ -1,3 +1,4 @@
+{% load scanner_tags %}
 {# Một hồ sơ thu hồi (bằng chứng hoặc ứng viên). Biến: r (messages.evidence_view), candidate (bool). #}
 <article class="rl-record" data-record="{{ r.record_id }}">
   <div class="rl-record__title">{{ r.product_name|default:"(không có tên)" }}</div>
@@ -8,14 +9,14 @@
     {% if r.batch_edit_distance %}<dt>Lệch số lô</dt><dd>{{ r.batch_edit_distance }} ký tự</dd>{% endif %}
     {% endif %}
     {% if r.package_size %}<dt>Quy cách</dt><dd>{{ r.package_size }}</dd>{% endif %}
-    {% if r.manufacture_date %}<dt>NSX</dt><dd>{{ r.manufacture_date }}</dd>{% endif %}
-    {% if r.expiry_date %}<dt>HSD</dt><dd>{{ r.expiry_date }}</dd>{% endif %}
+    {% if r.manufacture_date %}<dt>NSX</dt><dd>{{ r.manufacture_date|vn_date }}</dd>{% endif %}
+    {% if r.expiry_date %}<dt>HSD</dt><dd>{{ r.expiry_date|vn_date }}</dd>{% endif %}
     <dt>Phạm vi</dt><dd>{{ r.scope_label }}{% if r.geographic_scope %}: {{ r.geographic_scope }}{% endif %}</dd>
     {% if r.responsible_company %}<dt>Đơn vị chịu trách nhiệm</dt><dd>{{ r.responsible_company }}</dd>{% endif %}
     {% if r.manufacturer %}<dt>Nhà sản xuất</dt><dd>{{ r.manufacturer }}</dd>{% endif %}
     <dt>Văn bản</dt><dd>{{ r.document_number|default:"không nêu số" }}</dd>
     <dt>Cơ quan</dt><dd>{{ r.issuing_authority|default:"—" }}</dd>
-    <dt>Ngày công bố</dt><dd>{{ r.notice_date|default:"—" }}</dd>
+    <dt>Ngày công bố</dt><dd>{{ r.notice_date|vn_date|default:"—" }}</dd>
     {% if r.recall_reason and not candidate %}<dt>Lý do thu hồi</dt><dd>{{ r.recall_reason }}</dd>{% endif %}
     <dt>Nguồn</dt>
     <dd class="rl-break">

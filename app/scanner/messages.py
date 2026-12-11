@@ -66,6 +66,16 @@ def format_date(iso: str) -> str:
     return iso or ""
 
 
+DATE_FIELDS = ("manufacture_date", "expiry_date")
+
+
+def display_value(key: str, value) -> str:
+    """Giá trị trường để hiện trên giao diện: ngày ISO -> dd/mm/yyyy, trường khác giữ nguyên (mã lô là chuỗi,
+    không bao giờ đổi dạng). Chỉ là hiển thị; giá trị gửi sang engine vẫn là ISO."""
+    text = "" if value is None else str(value)
+    return format_date(text) if key in DATE_FIELDS else text
+
+
 def data_label(version: str) -> str:
     """Nhãn dữ liệu cho thông điệp bắt buộc: ngày ISO trong chuỗi phiên bản nếu có
     (``csv-2026-12-06`` -> ``2026-12-06``), không thì chính phiên bản; rỗng nếu chưa xác định."""

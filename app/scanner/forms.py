@@ -6,6 +6,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from PIL import Image, UnidentifiedImageError
 
+from .messages import DATE_FIELDS, display_value
 from .services import FIELDS, UploadedImage, max_image_bytes, max_images
 
 # MPO: định dạng JPEG đa khung của nhiều điện thoại (Samsung, iPhone chế độ chân dung).
@@ -95,6 +96,19 @@ def _text(value) -> str:
     return value.isoformat() if hasattr(value, "isoformat") else str(value).strip()
 
 
+# Ngày hiển thị và nhập dạng dd/mm/yyyy (ô văn bản, không dùng type="date" vì trình duyệt tự đổi theo ngôn ngữ máy).
+# Giá trị đi vào engine vẫn là ISO: ``_text`` trả ``date.isoformat()``.
+# "%d.%m.%Y" và "%d/%m/%y" nhận chip gợi ý ngày của dòng không nhãn (hợp đồng v0.4, vd "19.06.2025", "13/08/25").
+DATE_INPUT_FORMATS = ["%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d.%m.%Y", "%d/%m/%y"]
+
+
+def _date_widget() -> forms.DateInput:
+    return forms.DateInput(
+        attrs={"placeholder": "dd/mm/yyyy", "inputmode": "numeric", "autocomplete": "off", "maxlength": "10"},
+        format="%d/%m/%Y",
+    )
+
+
 class VerificationForm(forms.Form):
     """Sửa/bổ sung trường OCR. Ba ô xác nhận mặc định KHÔNG tick và code không bao giờ tự tick.
 
@@ -107,12 +121,12 @@ class VerificationForm(forms.Form):
         help_text="Nhập đúng như in trên bao bì, kể cả số 0 ở đầu, dấu chấm/gạch.",
     )
     manufacture_date = forms.DateField(
-        label="Ngày sản xuất (NSX)", required=False, input_formats=["%Y-%m-%d", "%d/%m/%Y"],
-        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        label="Ngày sản xuất (NSX)", required=False, input_formats=DATE_INPUT_FORMATS,
+        widget=_date_widget(),
     )
     expiry_date = forms.DateField(
-        label="Hạn sử dụng (HSD)", required=False, input_formats=["%Y-%m-%d", "%d/%m/%Y"],
-        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        label="Hạn sử dụng (HSD)", required=False, input_formats=DATE_INPUT_FORMATS,
+        widget=_date_widget(),
     )
     package_size = forms.CharField(label="Quy cách", max_length=60, required=False)
     manufacturer = forms.CharField(label="Nhà sản xuất", max_length=200, required=False)
@@ -134,6 +148,9 @@ class VerificationForm(forms.Form):
         ocr_fields = ocr_fields or {}
         self.ocr_values = {k: _text((ocr_fields.get(k) or {}).get("value")) for k in FIELDS}
         super().__init__(*args, **kwargs)
+        for key in DATE_FIELDS:  # giá trị ban đầu (ISO từ engine/phiên) hiện dạng dd/mm/yyyy; chuỗi lạ giữ nguyên
+            if key in self.initial:
+                self.initial[key] = display_value(key, self.initial[key])
         for name, f in self.fields.items():
             css = "form-check-input" if isinstance(f, forms.BooleanField) else "form-control"
             f.widget.attrs.setdefault("class", css)

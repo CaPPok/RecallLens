@@ -175,7 +175,7 @@ def _field_rows(form: VerificationForm, fields: dict) -> list[dict]:
             "state_tone": state_tone,
             "has_ocr": bool(fields),
             "hint": P.field_hint(k, state) if fields else "",
-            "suggestions": list(dict.fromkeys(str(s) for s in suggestions if s)),
+            "suggestions": list(dict.fromkeys(P.display_value(k, s) for s in suggestions if s)),
             "tentative": state == "REVIEW_UNPARSED",
             "raw": [r for r in f.get("raw") or [] if r],
         })
@@ -202,7 +202,7 @@ def _ocr_view(scan) -> dict:
     return {
         "ocr_images": images,
         "ocr_lines": lines,
-        "line_fill": {str(line["index"]): line["fill"] for line in lines},
+        "line_fill": {str(line["index"]): {k: P.display_value(k, v) for k, v in line["fill"].items()} for line in lines},
         "fill_short_labels": [(k, P.FIELD_SHORT_LABELS[k]) for k in services.FILLABLE_FIELDS],
     }
 
@@ -269,7 +269,7 @@ def _used_values(scan) -> list[dict]:
             source = "USER_INPUT"
         else:
             source = "OCR" if value and scan.origin == "ocr" else ""
-        rows.append({"label": P.FIELD_LABELS[k], "value": value, "source": P.VALUE_SOURCES[source]})
+        rows.append({"label": P.FIELD_LABELS[k], "value": P.display_value(k, value), "source": P.VALUE_SOURCES[source]})
     return rows
 
 
@@ -286,8 +286,8 @@ def _comparison_rows(scan, ref_record: dict | None) -> list[dict]:
     }
     rows = []
     for k in services.FIELDS:
-        pkg = _current_value(scan, k).strip()
-        rec = str(record_map.get(k, "") or "").strip()
+        pkg = P.display_value(k, _current_value(scan, k).strip())
+        rec = P.display_value(k, str(record_map.get(k, "") or "").strip())
         if not pkg and not rec:
             continue
         if pkg and rec:

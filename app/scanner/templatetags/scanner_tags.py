@@ -42,6 +42,12 @@ def dash(value) -> str:
 
 
 @register.filter
+def vn_date(value) -> str:
+    """Ngày ISO ``YYYY-MM-DD`` -> ``dd/mm/yyyy`` khi hiện lên giao diện. Chuỗi khác (tháng, văn bản) giữ nguyên."""
+    return P.format_date("" if value is None else str(value))
+
+
+@register.filter
 def status_tone(code: str) -> str:
     return P.status_display(code).tone
 
