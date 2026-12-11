@@ -66,15 +66,15 @@ def test_tc04_leading_zero_and_letter_o(db_ds):
     assert r["batch_number"] == "0725"  # str, leading zero kept through the DB
     exact = _decide(db_ds, {"product_name": r["product_name"], "batch_number": "0725"})
     assert exact["status"] == "MATCHED" and _ids(exact) == ["VN-VP002"]
-    # Contract 7.2: an unconfirmed near lot is UNCERTAIN with the 0725 record as candidate (no O/0 swap);
-    # once the user confirms the lot reading "O725", it is a verified lot absent from the snapshot.
+    # Contract 4.6 (v0.7): lot box not ticked -> near lot, UNCERTAIN with the 0725 record as candidate (no O/0
+    # swap); lot box ticked -> "O725" compared exactly: a verified lot absent from the snapshot, 0725 not a candidate.
     q = {"product_name": r["product_name"], "batch_number": "O725"}
     near = _decide(db_ds, q, {"identity_verified": True, "scope_verified": True})
     assert (near["status"], near["reason"]) == ("UNCERTAIN", "NEAR_CANDIDATES_VERIFY")
     assert "VN-VP002" in _ids(near, "candidates") and _ids(near) == []
     confirmed = _decide(db_ds, q)
     assert (confirmed["status"], confirmed["reason"]) == ("NOT_MATCHED", "VERIFIED_LOT_ABSENT_FROM_SNAPSHOT")
-    assert "VN-VP002" in _ids(confirmed, "candidates")
+    assert "VN-VP002" not in _ids(confirmed, "candidates")
 
 
 def test_tc04_missing_batch(db_ds):

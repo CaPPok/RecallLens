@@ -1,12 +1,13 @@
 # APP_INTEGRATION.md — Hợp đồng engine ↔ app
 
-**Phiên bản v0.6** · 11/12/2026 · Chủ tài liệu: Kim (TV2)
+**Phiên bản v0.7** · 11/12/2026 · Chủ tài liệu: Kim (TV2)
 
 - Căn cứ: văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC" (09/12/2026), thống nhất R1–R6, hai thay đổi wrapper và các yêu cầu bổ sung (mục 9).
 - Xác nhận cá nhân: Kim (TV2) ☑ (09/12/2026) · Tây (TV3) ☑ (09/12/2026, Tây đã xác nhận; Kim ghi vào tài liệu). Mỗi người tự tích sau khi đọc bản v0.2. Không merge module phụ thuộc hợp đồng trước khi cả hai ô được tích.
 - v0.3 (T2.03) chỉ bổ sung: chỗ đặt `EngineError` (mục 6) và mock, fixtures (mục 7). Chữ ký, mã trạng thái, mã lý do và R1–R6 không đổi so với v0.2.
 - v0.4 (11/12/2026, Kim quyết theo yêu cầu demo, báo nhóm): đổi **hành vi**, không đổi chữ ký, mã trạng thái hay mã lý do. (1) Mục 3.2: trường số lô, NSX, HSD không có nhãn nhận gợi ý từ dòng không nhãn. (2) Mục 4.6: chốt chặn số lô (KI-07). App không phải sửa để chạy; đề xuất hiển thị cho TV4 ở `docs/KNOWN_ISSUES.md` KI-12.
 - v0.6 (11/12/2026, Kim, theo yêu cầu demo; Kim sửa cả phần `app/scanner` liên quan theo yêu cầu, đã báo Tiên; gộp trên v0.5 `AppMatcher` của Hội và T4.07 dd/mm/yyyy của Tiên): thêm hàm `parse_date` (mục 3.3) và khóa `batch_references` của decision (mục 4.7); ngày NSX/HSD trong `fields` đọc thêm dạng có dấu cách, viết liền (mục 3.2). Không đổi mã trạng thái, mã lý do.
+- v0.7 (11/12/2026, Kim): đổi **hành vi** so mã lô theo ô xác nhận lô (mục 4.6, KI-14). Tick `batch_verified` → so khớp chính xác (bỏ qua hoa/thường), lô lệch không còn là ứng viên; không tick → lô lệch một thao tác hoặc trông giống (O/0, I/L/1, S/5, B/8, Z/2, G/6, dấu phân cách) là ứng viên, kết quả `UNCERTAIN`. Tên gần khớp (KI-15): thêm luật so tên gần (thiếu/thêm từ, bỏ dấu) cho ứng viên, và hồ sơ không có lô (toàn sản phẩm, có điều kiện) được lấy làm ứng viên theo tên dù người dùng có nhập lô. Không đổi chữ ký, mã trạng thái, mã lý do, fixtures. Test TV4 cần sửa: hai test scanner gửi `O725` có tick ô lô nhưng kỳ vọng ứng viên gần giống.
 
 Tài liệu này chốt chữ ký ba hàm app dùng: `extract_images`, `decide` (engine, TV2) và `load_recall_dataset` (dữ liệu, TV3). Mọi chi tiết về code hiện có đã đối chiếu với code thật ở git `0f93bc0` (`src/` không đổi từ `0c73210`). Những điểm ghi "v0.2" là hành vi mới của wrapper, chưa có trong code (làm ở T2.03, T2.05).
 
@@ -186,6 +187,16 @@ Hồ sơ review không bao giờ là căn cứ cho `MATCHED`, bất kể `recall
 
 - Ứng viên gồm các hồ sơ theo luật tên cũ (tên chính xác hoặc similarity ≥ 0,85, lô gần tối đa một thao tác khi có lô) và hồ sơ SPECIFIC_BATCH có cùng mã lô, kể cả thiếu tên. Nếu đã có tên gần, các hồ sơ tìm được theo lô vẫn tham gia xếp hạng. Danh sách duy nhất theo record_id, tối đa 10. Thứ tự ưu tiên lần lượt là tên đúng, mã đúng cả hoa thường, không có thuộc tính mâu thuẫn, số thuộc tính trùng, độ giống tên, khoảng cách lô và record_id. Khi thiếu tên, gợi ý OCR chỉ giúp xếp hạng. Hồ sơ nhiều hơn 10 có thể bị cắt.
 - Khóa lô chính xác giữ nguyên số 0 đầu, chữ hoa thường và dấu phân cách. Để tương thích v0.4, khác biệt chỉ về hoa thường vẫn có thể tạo ứng viên. `batch_edit_distance` tính trên chuỗi viết hoa để tìm ứng viên. Giá trị 0 của trường này không đủ chứng minh lô chính xác. Không tự thay O/0 hoặc I/1. Ứng viên không tự xác lập danh tính.
+- **So mã lô theo ô xác nhận lô (v0.7, KI-14).**
+  - *Tick `batch_verified`* (người dùng đã đối chiếu từng ký tự): mã lô so khớp chính xác, chỉ bỏ qua hoa/thường. Ứng viên theo lô chỉ gồm hồ sơ cùng mã (`batch_edit_distance` = 0). Ví dụ `O725` có tick, đủ ba cờ → `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT`, hồ sơ `0725` không nằm trong candidates. Khác biệt chỉ về hoa/thường với lô của cùng sản phẩm (`51240017a1`) không bao giờ thành `NOT_MATCHED`: ra `UNCERTAIN NEAR_CANDIDATES_VERIFY`.
+  - *Không tick*: mã lô so lệch. Ứng viên gồm hồ sơ có lô lệch tối đa một thao tác, hoặc có cùng "hình dạng" sau khi viết hoa, bỏ dấu phân cách `. / _ -` và khoảng trắng, gộp ký tự dễ nhầm O/0, I/L/1, S/5, B/8, Z/2, G/6 (`matching_app.lot_shape`; ví dụ `5124-0017A1`, `5124OO17A1` với `51240017A1`). Kết quả `UNCERTAIN NEAR_CANDIDATES_VERIFY`. Hình dạng chỉ dùng để gợi ý ứng viên, không bao giờ xác nhận khớp hay sửa mã người dùng nhập.
+  - Chỉ đổi `matching_app.AppMatcher`; `matching.RecallMatcher` (DSC, M2 oracle) giữ nguyên. Ô tên (`identity_verified`) không áp dụng quy tắc này (Kim chốt 11/12): tên trên bao bì thường khác tên trong văn bản thu hồi (KI-07), nên tên luôn so gần khớp để tạo ứng viên.
+- **Tên gần khớp (v0.7, KI-15).** Chỉ tạo ứng viên (`UNCERTAIN`), không bao giờ là evidence; bằng chứng vẫn cần `product_key` trùng chính xác. Một tên gõ "gần" tên hồ sơ khi thỏa một trong ba điều (`AppMatcher._name_near`):
+  1. similarity ≥ 0,85 trên tên như gõ (luật cũ);
+  2. similarity ≥ 0,85 sau khi bỏ dấu tiếng Việt cả hai bên;
+  3. so theo từ, bỏ dấu, bỏ **từ chung** (từ có trong hơn 5% số tên khác nhau của kho; snapshot 06/12/2026: `thực, phẩm, bổ, sung, samjin, plus`): chung ít nhất 2 từ, và hoặc mọi từ gõ đều có trong tên hồ sơ (gõ thiếu từ), hoặc mọi từ của hồ sơ đều được gõ và thừa tối đa 1 từ (gõ thêm từ). Thay một từ bằng từ khác (`NUTRIQUEEN KIDS` với `NUTRIQUEEN DIABETES`) là sản phẩm khác dòng, không gần.
+  - Hồ sơ không có mã lô (`ALL_BATCHES`, `CONDITIONAL`) áp dụng cho mọi lô, nên được lấy làm ứng viên chỉ theo tên, kể cả khi người dùng có nhập lô (trước v0.7 bị loại, tên gõ thiếu một từ kèm lô ra `NOT_MATCHED` 47/47 hồ sơ toàn sản phẩm). Hồ sơ có lô vẫn cần lô gần theo ô xác nhận lô (mục trên).
+  - Giới hạn: gõ vừa thiếu từ vừa thêm từ (`Sữa hạt QA Gold 400g`) không gần theo luật 3; tên chỉ gồm từ chung (`Thực phẩm bổ sung`) không tạo ứng viên.
 - Đối với lô cụ thể, so ngày sau khi chuẩn hóa toàn bộ giá trị ISO hoặc DD/MM/YYYY hợp lệ. Ô trống trong nguồn không xung đột với ngày hợp lệ đã cung cấp. Ngày nhập vô hiệu, tương đối hoặc NSX sau HSD dẫn tới ATTRIBUTE_CONFLICT trên đường xét lô. Fields và corrections gốc vẫn nguyên vẹn. Với VN-B001, HSD 24/04/2027 và 2027-04-24 có cùng kết quả. Khi thiếu xác nhận phạm vi, kết quả vẫn là VERIFY_NOTICE_SCOPE.
 - ALL_BATCHES không cần lô hoặc đối chiếu cặp ngày theo lô. Khi cả hai phía có thông tin, đối chiếu quy cách, nhà sản xuất, bên chịu trách nhiệm và mô tả phạm vi. Cần xác nhận danh tính và phạm vi. Nếu có hồ sơ đúng lô cùng tồn tại với hồ sơ toàn sản phẩm, yêu cầu xác minh MULTIPLE_SCOPE_RECORDS. Nhiều thông báo toàn sản phẩm cũng cần phân giải riêng. Hồ sơ có điều kiện hoặc review không tự hỗ trợ MATCHED.
 - Ngoài sáu trường hiện có, caller có thể chủ động truyền `responsible_company` và `geographic_scope` trong corrections để đối chiếu khi có thông tin từ nguồn. Giá trị địa lý là mô tả phạm vi đang xác minh; hai mô tả khác nhau yêu cầu xem lại. App không suy vị trí người dùng hoặc phân giải địa danh. Các cờ chỉ nhận boolean True thực sự từ confirmations. OCR và tra cứu thủ công giữ nguyên điều kiện riêng của từng nguồn.
@@ -273,7 +284,7 @@ Dữ liệu mẫu và kết quả theo thao tác người dùng (OCR, chưa sử
 | Tên sản phẩm | Mã lô | Nhóm, phạm vi | Đủ 3 cờ xác nhận | Thiếu cờ |
 | --- | --- | --- | --- | --- |
 | SẢN PHẨM MẪU A | `0725` | clean, `SPECIFIC_BATCH` | `MATCHED EXACT_IDENTITY_BATCH_SCOPE` | `UNCERTAIN VERIFY_NOTICE_SCOPE` / `VERIFY_OCR_IDENTITY_AND_BATCH` |
-| SẢN PHẨM MẪU A | `O725` | — | `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT` | `UNCERTAIN NEAR_CANDIDATES_VERIFY` (ứng viên `0725`) |
+| SẢN PHẨM MẪU A | `O725` | — | `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT`, không có ứng viên `0725` (v0.7: ô lô đã tick → so chính xác) | `UNCERTAIN NEAR_CANDIDATES_VERIFY` (ứng viên `0725`) khi chưa tick ô lô |
 | SẢN PHẨM MẪU A | `9999` | — | `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT` | `UNCERTAIN VERIFY_OCR_FIELDS` |
 | SẢN PHẨM MẪU A | rỗng | — | `UNCERTAIN MISSING_BATCH` | như bên trái |
 | BÁNH QUY MẪU B | `0001` | clean, `SPECIFIC_BATCH` | `MATCHED EXACT_IDENTITY_BATCH_SCOPE` | như dòng `0725` |

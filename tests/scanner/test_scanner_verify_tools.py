@@ -104,9 +104,10 @@ def test_line_fill_date_parsing_never_guesses(text, iso):
 
 
 def test_near_batch_choices_are_buttons_that_do_not_confirm(client):
+    # Ô lô không tick: lô gần giống thành ứng viên và nút chọn (hợp đồng v0.7 mục 4.6).
     resp = client.post(reverse("scanner:manual"), {
         "product_name": A_NAME, "batch_number": "O725",
-        "confirm_product_name": "on", "confirm_batch_number": "on"})
+        "confirm_product_name": "on"})
     rid = re.search(r"/scan/result/([0-9a-f]{32})/", resp["Location"]).group(1)
     result = client.get(resp["Location"]).content.decode()
     assert 'data-status="UNCERTAIN"' in result and "#rl-batch-choice" in result
