@@ -1,0 +1,17 @@
+/* Ô ngày dd/mm/yyyy kèm nút lịch (xem _field_rows.html, verify.js). */
+.rl-date { position: relative; }
+.rl-date:has(.rl-date__btn:not([hidden])) > .form-control { padding-right: 3rem; }
+.rl-date__btn {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 2.75rem;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--rl-text-muted, #5f6b73); overflow: hidden;
+}
+.rl-date__btn[hidden] { display: none; }
+.rl-date__native {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer;
+  font-size: 16px; /* iOS không phóng to trang khi chạm */
+}
+.rl-date__native::-webkit-calendar-picker-indicator {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; cursor: pointer;
+}
