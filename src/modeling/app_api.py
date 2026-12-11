@@ -1,7 +1,7 @@
-"""Real engine for the Django app (docs/APP_INTEGRATION.md v0.3, T2.05).
+"""Real engine for the Django app (docs/APP_INTEGRATION.md v0.5).
 
-Same signatures as `app_api_mock`. Reuses the DSC code unchanged: `ocr.RapidEngine`,
-`extraction.extract`/`to_query`, `matching.RecallMatcher` (M2). `pipeline.analyze_images`
+Same signatures as `app_api_mock`. Shares the DSC decision tree: `ocr.RapidEngine`,
+`extraction.extract`/`to_query`, `matching_app.AppMatcher` (M2). `pipeline.analyze_images`
 is kept as is for the research scripts. No Django import.
 
 - `extract_images`: 1–4 PIL images -> {"ocr_lines", "fields"}. The OCR engine is
@@ -17,12 +17,11 @@ import threading
 
 from PIL import Image
 
-from src.modeling.app_contract import (CONFIRMATION_KEYS, DATASET_GROUPS, INPUT_SOURCES,
+from src.modeling.app_contract import (DATASET_GROUPS, INPUT_SOURCES,
                                        MAX_IMAGE_MB, MAX_IMAGES, EngineError,
                                        apply_review_guard, validate_dataset)
-from src.modeling.extraction import extract_app, to_query
-from src.modeling.matching import RecallMatcher, evidence, similarity
-from src.utils.data_utils import batch_key, name_key
+from src.modeling.extraction import extract_app
+from src.modeling.matching_app import AppMatcher, app_query
 
 __all__ = ["EngineError", "extract_images", "decide", "VARIANTS", "MAX_IMAGE_PIXELS"]
 
@@ -106,14 +105,14 @@ def extract_images(images: list[Image.Image], variant: str = "original") -> dict
 # --------------------------------------------------------------------------- Matching
 
 
-def _matcher_for(dataset) -> tuple[RecallMatcher, frozenset]:
+def _matcher_for(dataset) -> tuple[AppMatcher, frozenset]:
     """Matcher and review record_ids for this dataset, validated and built once per version."""
     version = dataset.get("version") if isinstance(dataset, dict) else None
     with _MATCHER_LOCK:
         if version and _MATCHER["version"] == version:
             return _MATCHER["matcher"], _MATCHER["review_ids"]
     validate_dataset(dataset)  # DATASET_INVALID / DATASET_EMPTY
-    matcher = RecallMatcher(*(dataset[g] for g in DATASET_GROUPS))
+    matcher = AppMatcher(*(dataset[g] for g in DATASET_GROUPS))
     review_ids = frozenset(r["record_id"] for r in dataset["review"])
     with _MATCHER_LOCK:
         _MATCHER.update(version=version, matcher=matcher, review_ids=review_ids)
@@ -134,37 +133,9 @@ def decide(fields: dict, corrections: dict | None, confirmations: dict | None, d
     if input_source not in INPUT_SOURCES:
         raise ValueError(f"input_source phải thuộc {INPUT_SOURCES}: {input_source!r}")
     matcher, review_ids = _matcher_for(dataset)
-    query = to_query(fields, corrections, False)
-    # Rule 5: flags come only from what the user ticked; to_query's flags are discarded.
-    query.update({k: (confirmations or {}).get(k) is True for k in CONFIRMATION_KEYS})
-    query["input_source"] = input_source
+    query = app_query(fields, corrections, confirmations, input_source)
     decision = apply_review_guard(matcher.match(query, "M2"), review_ids)
-    decision = apply_lot_guard(decision, query, matcher)
     return dict(decision, dataset_version=dataset["version"], input_source=input_source)
-
-
-def apply_lot_guard(decision: dict, query: dict, matcher: RecallMatcher, limit: int = 10) -> dict:
-    """Contract section 4.6 (v0.4, KI-07): the name matches no record, but the lot equals exactly (str, leading zeros
-    kept, case ignored as in M2's near-lot check, no O/0 or I/1 swap) the lot of a clean or review record -> UNCERTAIN NEAR_CANDIDATES_VERIFY with those
-    records as candidates, instead of NOT_MATCHED NO_EXACT_RECORD_IN_SNAPSHOT. `matching.py` is unchanged.
-
-    Input: M2 decision, the query sent to M2, the matcher. Output: the same decision or a downgraded copy.
-    """
-    if decision.get("status") != "NOT_MATCHED" or decision.get("reason") != "NO_EXACT_RECORD_IN_SNAPSHOT":
-        return decision
-    b = batch_key(query.get("batch_number"))
-    if not b:
-        return decision
-    n = name_key(query.get("product_name"))
-    hits = sorted((r for r in matcher.clean + matcher.review if (r.get("batch_key") or "").upper() == b.upper()),
-                  key=lambda r: (-similarity(n, r["product_key"]), r["record_id"]))
-    if not hits:
-        return decision
-    seen = {c.get("record_id") for c in decision.get("candidates", [])}
-    extra = [dict(evidence(r), name_similarity=round(similarity(n, r["product_key"]), 4), batch_edit_distance=0)
-             for r in hits if r["record_id"] not in seen]
-    return dict(decision, status="UNCERTAIN", reason="NEAR_CANDIDATES_VERIFY",
-                candidates=(list(decision.get("candidates", [])) + extra)[:limit])
 
 
 def reset_caches() -> None:
