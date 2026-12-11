@@ -325,6 +325,10 @@ def result(request, review_id: str):
         if decision.get("status") == "UNCERTAIN" else []
     evidence_views = [P.evidence_view(r) for r in scan.evidence]
     candidate_views = [P.evidence_view(r) for r in candidates]
+    # Hồ sơ cùng số lô (hợp đồng 4.7): chỉ tham khảo khi chưa MATCHED; bỏ hồ sơ đã hiện ở bằng chứng/ứng viên.
+    listed = shown | {r.get("record_id") for r in candidates}
+    batch_refs = [P.evidence_view(r) for r in scan.batch_references if r.get("record_id") not in listed] \
+        if decision.get("status") != "MATCHED" else []
     compare_ref = evidence_views[0] if evidence_views else (candidate_views[0] if candidate_views else None)
     ctx = _base_context(
         "scan" if scan.origin == "ocr" else "lookup",
@@ -335,6 +339,7 @@ def result(request, review_id: str):
         fields_to_check=P.fields_to_check(decision.get("reason")),
         evidence=evidence_views,
         candidates=candidate_views,
+        batch_refs=batch_refs,
         comparison_rows=_comparison_rows(scan, compare_ref),
         comparison_record=compare_ref,
         has_batch_choices=bool(_choice_context(scan)),

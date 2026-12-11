@@ -17,8 +17,18 @@ def test_unlabeled_lot_is_candidate_not_value():
     b = f["batch_number"]
     assert (b["state"], b["value"], _vals(b)) == ("REVIEW_UNPARSED", "", ["51700017C2"])
     assert b["candidates"][0]["line_index"] == 3 and b["candidates"][0]["basis"] == "UNLABELED"
-    # NSX comes from the adjacent-line rule (KI-10); its date is not offered again as HSD
-    assert _vals(f["manufacture_date"]) == ["2025-06-19"] and f["expiry_date"]["state"] == "MISSING"
+    # NSX comes from the adjacent-line rule (KI-10); its date is not offered again as HSD.
+    # v0.5: "09 06.2027" (space and dot) is read by dates.parse_full_date and offered as HSD.
+    assert _vals(f["manufacture_date"]) == ["2025-06-19"]
+    e = f["expiry_date"]
+    assert (e["state"], e["value"], _vals(e), e["candidates"][0]["line_index"]) == ("REVIEW_UNPARSED", "", ["2027-06-09"], 2)
+
+
+def test_labelled_unparsed_date_reread_as_candidate():
+    f = _f(["HSD 221120 D221", "NSX 220519 11:59"])     # VN_002 OCR lines
+    assert (f["expiry_date"]["state"], f["expiry_date"]["value"]) == ("REVIEW_UNPARSED", "")
+    assert _vals(f["expiry_date"]) == ["2020-11-22"] and f["expiry_date"]["candidates"][0]["basis"] == "LABEL_REPARSED"
+    assert _vals(f["manufacture_date"]) == ["2019-05-22"] and f["manufacture_date"]["candidates"][0]["line_index"] == 1
 
 
 def test_two_unlabeled_dates_offered_to_both_fields_in_order():

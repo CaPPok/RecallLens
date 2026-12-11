@@ -20,10 +20,13 @@ from PIL import Image
 from src.modeling.app_contract import (DATASET_GROUPS, INPUT_SOURCES,
                                        MAX_IMAGE_MB, MAX_IMAGES, EngineError,
                                        apply_review_guard, validate_dataset)
+from src.modeling.dates import parse_date_app
 from src.modeling.extraction import extract_app
+from src.modeling.matching import evidence, similarity
 from src.modeling.matching_app import AppMatcher, app_query
+from src.utils.data_utils import batch_key, name_key
 
-__all__ = ["EngineError", "extract_images", "decide", "VARIANTS", "MAX_IMAGE_PIXELS"]
+__all__ = ["EngineError", "extract_images", "decide", "parse_date", "VARIANTS", "MAX_IMAGE_PIXELS"]
 
 VARIANTS = ("original", "gray_resize", "clahe", "adaptive_threshold")
 # A PIL image carries no file size, so the 10 MB upload limit (MAX_IMAGE_MB, checked on
@@ -135,7 +138,38 @@ def decide(fields: dict, corrections: dict | None, confirmations: dict | None, d
     matcher, review_ids = _matcher_for(dataset)
     query = app_query(fields, corrections, confirmations, input_source)
     decision = apply_review_guard(matcher.match(query, "M2"), review_ids)
+    decision = add_batch_references(decision, query, matcher)
     return dict(decision, dataset_version=dataset["version"], input_source=input_source)
+
+
+def parse_date(value: str) -> dict:
+    """Contract section 3.3 (v0.6): date in a text -> {"value", "precision"}.
+
+    precision "day" -> value "YYYY-MM-DD" (the only form that may fill NSX/HSD); "month" -> "YYYY-MM";
+    "year" -> "YYYY"; "" -> no date. See `src/modeling/dates.py`. No digit is changed or guessed.
+    """
+    iso, precision = parse_date_app(value)
+    return {"value": iso, "precision": precision}
+
+
+def _same_batch(query: dict, matcher: AppMatcher) -> list[dict]:
+    b = batch_key(query.get("batch_number")).upper()
+    if not b:
+        return []
+    n = name_key(query.get("product_name"))
+    return sorted((r for r in matcher.clean + matcher.review if (r.get("batch_key") or "").upper() == b),
+                  key=lambda r: (-similarity(n, r["product_key"]), r["record_id"]))
+
+
+def add_batch_references(decision: dict, query: dict, matcher: AppMatcher, limit: int = 20) -> dict:
+    """Contract section 4.7 (v0.6): every decision carries `batch_references`, the clean/review records whose lot
+    equals the query lot (exact str, leading zeros kept, case ignored, no O/0 swap), minus those already in `evidence`, at most `limit`.
+    Reference only: they never change `status` or `reason`."""
+    shown = {e.get("record_id") for e in decision.get("evidence", [])}
+    n = name_key(query.get("product_name"))
+    refs = [dict(evidence(r), name_similarity=round(similarity(n, r["product_key"]), 4))
+            for r in _same_batch(query, matcher) if r["record_id"] not in shown]
+    return dict(decision, batch_references=refs[:limit])
 
 
 def reset_caches() -> None:

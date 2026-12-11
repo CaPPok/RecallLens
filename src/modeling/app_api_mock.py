@@ -23,9 +23,10 @@ from src.modeling.app_contract import (DATASET_COLUMNS, INPUT_SOURCES,
                                        validate_dataset)
 from src.modeling.extraction import extract
 from src.modeling.matching_app import AppMatcher, app_query
+from src.modeling.app_api import add_batch_references, parse_date  # noqa: F401 (same rules as the real engine)
 from src.utils.data_utils import name_key, text
 
-__all__ = ["EngineError", "extract_images", "decide", "MOCK_DATASET"]
+__all__ = ["EngineError", "extract_images", "decide", "parse_date", "MOCK_DATASET"]
 
 VARIANTS = ("original", "gray_resize", "clahe", "adaptive_threshold")
 SNAPSHOT = "mock"
@@ -124,5 +125,6 @@ def decide(fields: dict, corrections: dict | None, confirmations: dict | None, d
     if text(query["batch_number"]).upper() == "ERR":
         raise EngineError("OCR_FAILED", "lỗi OCR mô phỏng (mã lô ERR)")
     decision = apply_review_guard(_MATCHER.match(query, "M2"), _REVIEW_IDS)
+    decision = add_batch_references(decision, query, _MATCHER)
     return dict(decision, snapshot=SNAPSHOT, dataset_version=MOCK_DATASET["version"],
                 input_source=input_source, disclaimer=DISCLAIMER, mock=True)

@@ -23,7 +23,7 @@ from src.modeling.app_contract import EngineError  # hằng số + lỗi dùng c
 
 log = logging.getLogger(__name__)
 
-__all__ = ["EngineError", "is_mock", "extract_images", "load_dataset", "dataset_version", "decide"]
+__all__ = ["EngineError", "is_mock", "extract_images", "load_dataset", "dataset_version", "decide", "parse_date"]
 
 REAL_MODULE = "src.modeling.app_api"
 MOCK_MODULE = "src.modeling.app_api_mock"
@@ -45,6 +45,14 @@ def _engine() -> ModuleType:
             f"Không import được {name} ({exc}). Engine thật chưa sẵn sàng; "
             "đặt RECALLLENS_ENGINE=mock để chạy thử bằng dữ liệu mô phỏng.",
         ) from exc
+
+
+def parse_date(text: str) -> dict:
+    """Ngày trong một chuỗi (dòng OCR) -> ``{"value", "precision"}`` (hợp đồng v0.5 mục 3.3).
+
+    ``precision`` "day" -> ``YYYY-MM-DD`` (chỉ dạng này được điền vào NSX/HSD); "month", "year"; "" nếu không có ngày.
+    """
+    return _engine().parse_date(text)
 
 
 def extract_images(images: list) -> dict:

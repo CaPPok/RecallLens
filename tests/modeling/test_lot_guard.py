@@ -52,3 +52,30 @@ def test_review_lot_is_candidate_never_matched(ds):
     d = _decide(ds, "zzz unknown", rec["batch_number"])
     assert d["status"] == "UNCERTAIN"
     assert rec["record_id"] in [c["record_id"] for c in d["candidates"]]
+
+
+# --------------------------------------------------------------------------- batch_references (v0.5, section 4.7)
+
+
+def test_same_lot_other_name_listed_as_reference(ds):
+    # name of another NAN record, lot of VN-B015: still NOT_MATCHED, VN-B015 listed for reference
+    d = _decide(ds, "Nestlé NAN INFINIPRO A2 1 400g", "51700017C2")
+    assert (d["status"], d["reason"]) == ("NOT_MATCHED", "VERIFIED_LOT_ABSENT_FROM_SNAPSHOT")
+    assert [r["record_id"] for r in d["batch_references"]] == ["VN-B015"]
+    assert d["batch_references"][0]["batch_number"] == "51700017C2"
+
+
+def test_references_exclude_evidence_and_never_change_status(ds):
+    d = _decide(ds, "Nestlé NAN OPTIPRO PLUS 2 800g", "51700017C2")
+    assert d["status"] == "MATCHED" and d["batch_references"] == []
+    d = _decide(ds, "Michi viên khớp 1500 Extra", "0725")
+    assert d["status"] == "MATCHED"
+    ids = [r["record_id"] for r in d["batch_references"]]
+    assert "VN-VP002" not in ids and ids and all(r["batch_number"] == "0725" for r in d["batch_references"])
+    assert len(ids) <= 20
+
+
+def test_no_lot_or_unknown_lot_has_no_references(ds):
+    assert _decide(ds, "Nestle NAN", "")["batch_references"] == []
+    assert _decide(ds, "Nestle NAN", "60010017A1")["batch_references"] == []
+    assert _decide(ds, "abc", "O725")["batch_references"] == []    # no O/0 swap

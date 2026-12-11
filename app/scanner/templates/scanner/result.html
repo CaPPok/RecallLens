@@ -112,6 +112,14 @@
 </section>
 {% endif %}
 
+{% if batch_refs %}
+<section class="rl-card" aria-labelledby="rl-batch-refs" data-batch-refs>
+  <h2 class="rl-card__title" id="rl-batch-refs">Hồ sơ thu hồi có cùng số lô ({{ batch_refs|length }}) – tham khảo</h2>
+  <p class="small text-body-secondary">Số lô bạn đối chiếu trùng số lô của các hồ sơ thu hồi dưới đây trong danh mục, nhưng tên hoặc thông tin khác chưa khớp. Hãy so tên, quy cách, NSX/HSD trên bao bì với từng hồ sơ. Đây chỉ là thông tin tham khảo, <strong>không phải kết luận</strong> sản phẩm bị thu hồi.</p>
+  {% for r in batch_refs %}{% include "scanner/_record.html" with r=r candidate=True %}{% endfor %}
+</section>
+{% endif %}
+
 <details class="rl-card rl-used">
   <summary id="rl-used">Thông tin đã dùng để đối chiếu</summary>
   <dl class="rl-dl mt-3">

@@ -3,6 +3,7 @@ import re
 import unicodedata
 from src.utils.data_utils import name_key, text
 from src.preprocessing.vifoodlabel_preprocessing import classify_date
+from src.modeling.dates import parse_full_date
 
 LOT=r'(?:số\s*lô(?:\s*sản\s*xuất)?|mã\s*lô|lot(?:\s*(?:no\.?|number))?|batch(?:\s*(?:no\.?|number))?|production\s*code)'
 PATTERNS={'batch_number':LOT,'manufacture_date':r'(?:nsx|ngày\s*sản\s*xuất|mfg(?:\s*date)?|mfd|manufacturing\s*date)','expiry_date':r'(?:hsd|hạn\s*sử\s*dụng|exp(?:iry|iration)?(?:\s*date)?|best\s*before|use\s*by)','product_name':r'(?:tên\s*(?:sản\s*phẩm|thực\s*phẩm)|product\s*name)','package_size':r'(?:khối\s*lượng\s*tịnh|net\s*weight|net\s*wt)','manufacturer':r'(?:nhà\s*sản\s*xuất|sản\s*xuất\s*bởi|manufactured\s*by)'}
@@ -110,11 +111,11 @@ def name_like(s):
 
 
 def _adjacent_value(key, s):
-    """Normalised value if `s` alone is a valid value for `key` (same rules as `extract`), else ''."""
+    """Normalised value if `s` alone is a valid value for `key`, else ''. Lots: same rule as `extract`.
+    Dates: `dates.parse_full_date` (v0.5: also "09 06.2027", "020426"; only full dates)."""
     if key == 'batch_number':
         return s if re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9./_-]{1,39}', s) and re.search(r'\d', s) else ''
-    norm, state, _ = classify_date(s)
-    return norm if state == 'AVAILABLE' else ''
+    return parse_full_date(s)
 
 
 def add_adjacent_candidates(lines, fields):
@@ -141,7 +142,6 @@ def add_adjacent_candidates(lines, fields):
 # Field with no label anywhere (state MISSING, contract v0.4): a line shaped like a full date, or a token shaped like
 # a lot code, is offered as a candidate only (state REVIEW_UNPARSED). Nothing fills `value`; the user picks and
 # confirms. Pattern rules, not a trained model; independent of the recall data (no lookup).
-UNLABELED_DATE = re.compile(r'(?<![\w.])\d{1,4}\s?[./-]\s?\d{1,2}\s?[./-]\s?\d{2,4}(?!\w)')
 # 6-20 letters/digits with >= 1 letter and >= 3 digits ("51700017C2"). Digit-only lots are not offered: without a
 # label they cannot be told apart from dates, barcodes or phone numbers.
 UNLABELED_LOT = re.compile(r'(?<![\w./-])(?=[A-Za-z0-9]*[A-Za-z])(?=(?:[A-Za-z]*\d){3})[A-Za-z0-9]{6,20}(?![\w./-])')
@@ -152,7 +152,7 @@ MAX_UNLABELED = 5
 
 def add_unlabeled_candidates(lines, fields):
     """In place: batch/date fields still MISSING get candidates from unlabelled lines, state REVIEW_UNPARSED.
-    Dates: every full date that `classify_date` accepts (NSX listed oldest first, HSD newest first), minus dates
+    Dates: the full date of each line (`dates.parse_full_date`; NSX listed oldest first, HSD newest first), minus dates
     already offered for the other date field before this step. Lots: `UNLABELED_LOT` tokens, not a unit ("800g")
     or a standard ("ISO22000")."""
     dates, lots = [], []
@@ -160,10 +160,9 @@ def add_unlabeled_candidates(lines, fields):
         s = text(line.get('text'))
         if MARK.search(s):
             continue
-        for m in UNLABELED_DATE.finditer(s):
-            norm, state, _ = classify_date(m.group().strip())
-            if state == 'AVAILABLE':
-                dates.append((norm, line.get('confidence'), i))
+        iso = parse_full_date(s)
+        if iso:
+            dates.append((iso, line.get('confidence'), i))
         lots += [(m.group(), line.get('confidence'), i) for m in UNLABELED_LOT.finditer(s)
                  if not UNIT_SUFFIX.search(m.group()) and not CERT_PREFIX.match(m.group())]
 
@@ -191,12 +190,31 @@ def add_unlabeled_candidates(lines, fields):
     return fields
 
 
+def add_reparsed_date_candidates(lines, fields):
+    """In place (v0.5): a labelled NSX/HSD whose value `classify_date` could not read (REVIEW_UNPARSED, e.g.
+    "HSD 221120", "NSX 02 04 26") gets the full date `dates.parse_full_date` finds in that value as a candidate.
+    State stays REVIEW_UNPARSED: the user picks and confirms."""
+    for key in ('manufacture_date', 'expiry_date'):
+        f = fields[key]
+        if f['state'] != 'REVIEW_UNPARSED':
+            continue
+        for raw in f['raw']:
+            iso = parse_full_date(raw)
+            if not iso or any(c['value'] == iso for c in f['candidates']):
+                continue
+            i = next((j for j, l in enumerate(lines) if raw and raw in text(l.get('text'))), None)
+            f['candidates'].append({'value': iso, 'confidence': lines[i].get('confidence') if i is not None else None,
+                                    'line_index': i, 'basis': 'LABEL_REPARSED'})
+    return fields
+
+
 def extract_app(lines):
     """Extraction used by the web app: `extract` on lines with restored labels (KI-04), name suggestions
-    filtered by `name_like`, adjacent-line candidates (KI-10) and unlabelled candidates (v0.4).
-    `extract` itself is unchanged for DSC."""
+    filtered by `name_like`, adjacent-line candidates (KI-10), unlabelled candidates (v0.4) and labelled dates
+    re-read with `dates.parse_full_date` (v0.5). `extract` itself is unchanged for DSC."""
     restored = restore_label_marks(lines)
     fields = add_adjacent_candidates(restored, extract(restored, name_filter=name_like))
+    fields = add_reparsed_date_candidates(restored, fields)
     return add_unlabeled_candidates(restored, fields)
 
 

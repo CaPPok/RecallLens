@@ -18,7 +18,6 @@ import time
 import unicodedata
 import uuid
 from dataclasses import asdict, dataclass, field
-from datetime import date
 from pathlib import Path
 
 from django.conf import settings
@@ -118,6 +117,7 @@ class Scan:
     decision: dict | None = None
     evidence: list[dict] = field(default_factory=list)
     candidates: list[dict] = field(default_factory=list)
+    batch_references: list[dict] = field(default_factory=list)  # hồ sơ cùng số lô, chỉ tham khảo (hợp đồng 4.7)
     snapshot: str = ""
     data_version: str = ""
     mock: bool = False
@@ -302,6 +302,7 @@ def add_images(scan: Scan, uploads: list[UploadedImage]) -> Scan:
     scan.ocr_runs += 1
     scan.mock = bool(result.get("mock")) or scan.mock
     scan.confirmations, scan.decision, scan.evidence, scan.candidates = {}, None, [], []
+    scan.batch_references = []
     return scan
 
 
@@ -329,6 +330,7 @@ def rematch(scan: Scan, corrections: dict[str, str], confirmations: dict[str, bo
     scan.decision = decision
     scan.evidence = _enrich(decision.get("evidence", []), by_id)
     scan.candidates = _enrich(decision.get("candidates", []), by_id)
+    scan.batch_references = _enrich(decision.get("batch_references", []), by_id)
     snapshot = str(decision.get("snapshot") or "")
     scan.data_version = str(decision.get("dataset_version") or dataset.get("version") or "")
     scan.snapshot = snapshot if re.fullmatch(r"\d{4}-\d{2}-\d{2}", snapshot) else P.data_label(scan.data_version)
@@ -348,23 +350,13 @@ def manual_lookup(corrections: dict[str, str], confirmations: dict[str, bool]) -
 # --------------------------------------------------------------------------- Dòng OCR -> giá trị điền
 
 _LABEL_PREFIX = re.compile(r"^[^:：#]{1,40}[:：#]\s*")
-_DATE_DMY = re.compile(r"(?<!\d)(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4}|\d{2})(?!\d)")
-_DATE_ISO = re.compile(r"(?<!\d)(\d{4})-(\d{2})-(\d{2})(?!\d)")
 
 
 def _iso_date(text: str) -> str:
-    """Ngày trong chuỗi -> ``YYYY-MM-DD``; rỗng nếu không có ngày hợp lệ (không đoán ngày tháng khuyết)."""
-    for pattern, order in ((_DATE_ISO, "ymd"), (_DATE_DMY, "dmy")):
-        m = pattern.search(text)
-        if not m:
-            continue
-        parts = dict(zip(order, (int(g) for g in m.groups())))
-        year = parts["y"] + 2000 if parts["y"] < 100 else parts["y"]
-        try:
-            return date(year, parts["m"], parts["d"]).isoformat()
-        except ValueError:
-            return ""
-    return ""
+    """Ngày đầy đủ trong chuỗi -> ``YYYY-MM-DD`` theo ``engine_client.parse_date`` (dd/mm/yy[yy], dấu / . - cách
+    hoặc viết liền); chỉ có tháng/năm, ngày không có thật hoặc không có ngày -> rỗng (không đoán ngày khuyết)."""
+    parsed = engine_client.parse_date(text)
+    return parsed.get("value", "") if parsed.get("precision") == "day" else ""
 
 
 def _fill_values(index: int, text: str, fields: dict) -> dict[str, str]:
