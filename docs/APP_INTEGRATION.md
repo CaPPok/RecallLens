@@ -1,10 +1,11 @@
 # APP_INTEGRATION.md — Hợp đồng engine ↔ app
 
-**Phiên bản v0.3** · 09/12/2026 · Chủ tài liệu: Kim (TV2)
+**Phiên bản v0.4** · 11/12/2026 · Chủ tài liệu: Kim (TV2)
 
 - Căn cứ: văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC" (09/12/2026), thống nhất R1–R6, hai thay đổi wrapper và các yêu cầu bổ sung (mục 9).
 - Xác nhận cá nhân: Kim (TV2) ☑ (09/12/2026) · Tây (TV3) ☑ (09/12/2026, Tây đã xác nhận; Kim ghi vào tài liệu). Mỗi người tự tích sau khi đọc bản v0.2. Không merge module phụ thuộc hợp đồng trước khi cả hai ô được tích.
 - v0.3 (T2.03) chỉ bổ sung: chỗ đặt `EngineError` (mục 6) và mock, fixtures (mục 7). Chữ ký, mã trạng thái, mã lý do và R1–R6 không đổi so với v0.2.
+- v0.4 (11/12/2026, Kim quyết theo yêu cầu demo, báo nhóm): đổi **hành vi**, không đổi chữ ký, mã trạng thái hay mã lý do. (1) Mục 3.2: trường số lô, NSX, HSD không có nhãn nhận gợi ý từ dòng không nhãn. (2) Mục 4.6: chốt chặn số lô (KI-07). App không phải sửa để chạy; đề xuất hiển thị cho TV4 ở `docs/KNOWN_ISSUES.md` KI-12.
 
 Tài liệu này chốt chữ ký ba hàm app dùng: `extract_images`, `decide` (engine, TV2) và `load_recall_dataset` (dữ liệu, TV3). Mọi chi tiết về code hiện có đã đối chiếu với code thật ở git `0f93bc0` (`src/` không đổi từ `0c73210`). Những điểm ghi "v0.2" là hành vi mới của wrapper, chưa có trong code (làm ở T2.03, T2.05).
 
@@ -78,6 +79,10 @@ Sáu khóa: `product_name`, `batch_number`, `manufacture_date`, `expiry_date`, `
   - Nhãn tiếng Việt khớp cả khi OCR mất hoặc đổi dấu ("Só lô", "So lo", "Ngay san xuat"; các chữ phải cách nhau). Giá trị giữ nguyên, không đổi ký tự nào. `ocr_lines` trả về vẫn là văn bản OCR gốc.
   - Nhãn số lô, NSX, HSD đứng một mình trên dòng (giá trị ở dòng kế, như chữ in dọc) ra `REVIEW_UNPARSED`, `value` rỗng. Nếu dòng kế đọc được thì giá trị đó chỉ vào `candidates`, không tự điền: thứ tự dòng OCR không bảo đảm nên có thể là giá trị của nhãn khác. Trước T2.06 ca này ra `MISSING`.
   - `suggestions` bỏ dòng có ít hơn 3 chữ cái, hoặc nhiều chữ số hơn chữ cái (ngày, giờ, ký hiệu như `27 10 26 B2 16:30`, `"SG"`).
+- Ghi chú hành vi v0.4 (11/12/2026, `extraction.add_unlabeled_candidates`). Trường số lô, NSX, HSD **không có nhãn ở đâu cả** (trước đây `MISSING`) nhận gợi ý từ các dòng không chứa nhãn nào; trường ra `REVIEW_UNPARSED`, `value` rỗng, ứng viên có thêm khóa `"basis": "UNLABELED"`. Không tự điền, người dùng phải chọn và tick. Đây là luật theo mẫu, không phải mô hình học máy, và không tra kho dữ liệu.
+  - Ngày: mọi chuỗi ngày đầy đủ mà `classify_date` nhận (ví dụ `19.06.2025`, `13/08/25`); gợi ý cho cả NSX (cũ trước) và HSD (mới trước), bỏ ngày đã là gợi ý của trường kia. Chuỗi liền `270725` không được gợi ý.
+  - Số lô: chuỗi 6–20 chữ và số, có ít nhất 1 chữ cái và 3 chữ số (ví dụ `51700017C2`); bỏ chuỗi kết thúc bằng đơn vị (`800g`) và mã chuẩn (`ISO22000`). Mã lô chỉ có chữ số không được gợi ý khi không có nhãn (không phân biệt được với ngày, mã vạch, số điện thoại). Giữ nguyên ký tự, không đổi O/0, I/1.
+  - Tối đa 5 gợi ý mỗi trường. Trường đã có nhãn (kể cả `REVIEW_UNPARSED` do nhãn đứng riêng dòng) không bị đổi.
 
 | `state` | Nghĩa |
 | --- | --- |
@@ -147,7 +152,7 @@ Các khóa của query: `input_source`, `market` (`"VN"`), `product_name`, `batc
 | `UNCERTAIN` | `MULTIPLE_EXACT_RECORDS` | Nhiều bản ghi khớp chính xác |
 | `UNCERTAIN` | `VERIFY_NOTICE_SCOPE` | Khớp chính xác, chưa xác nhận phạm vi |
 | `UNCERTAIN` | `VERIFY_OCR_IDENTITY_AND_BATCH` | Khớp chính xác từ OCR, chưa xác nhận tên và lô |
-| `UNCERTAIN` | `NEAR_CANDIDATES_VERIFY` | Không khớp chính xác nhưng có ứng viên gần |
+| `UNCERTAIN` | `NEAR_CANDIDATES_VERIFY` | Không khớp chính xác nhưng có ứng viên gần; từ v0.4 cả khi tên lạ nhưng mã lô trùng chính xác lô của hồ sơ (mục 4.6) |
 | `UNCERTAIN` | `VERIFY_OCR_FIELDS` | Nguồn OCR, chưa xác nhận tên và lô, không có ứng viên |
 
 Mã thứ 19, `NAME_ONLY_BASELINE`, chỉ có ở M0 (dùng cho đánh giá); app không gặp mã này.
@@ -157,6 +162,15 @@ Mã thứ 19, `NAME_ONLY_BASELINE`, chỉ có ở M0 (dùng cho đánh giá); ap
 Sau `match`, nếu `status == "MATCHED"` và `evidence` có ít nhất một `record_id` thuộc `dataset["review"]`, thì `decide` trả `UNCERTAIN` với reason `SOURCE_REVIEW_REQUIRED`. Kết quả giữ nguyên `evidence` và `candidates` để người dùng xem nguồn.
 
 Hồ sơ review không bao giờ là căn cứ cho `MATCHED`, bất kể `recall_scope`. Test bắt buộc: một dòng review có `recall_scope=ALL_BATCHES`, đủ ba cờ xác nhận → `UNCERTAIN SOURCE_REVIEW_REQUIRED`.
+
+### 4.6 Chốt chặn số lô (v0.4, KI-07)
+
+Sau mục 4.5, nếu `status == "NOT_MATCHED"` với reason `NO_EXACT_RECORD_IN_SNAPSHOT` (tên không khớp hồ sơ nào) mà mã lô trong query bằng **chính xác** mã lô của ít nhất một hồ sơ clean hoặc review (so chuỗi, giữ số 0 đầu, bỏ qua hoa/thường như M2 khi so lô gần, không đổi O/0, I/1), thì `decide` trả `UNCERTAIN` với reason `NEAR_CANDIDATES_VERIFY`. `candidates` là các hồ sơ đó (`batch_edit_distance = 0`, xếp theo độ giống tên rồi `record_id`, tối đa 10), `evidence` rỗng. `matching.py` không đổi.
+
+- Lý do: tên gõ hoặc đọc khác văn bản ("Nestle NAN", "Sữa NAN") cùng mã lô đang thu hồi trước đây ra `NOT_MATCHED`, tức bỏ sót hồ sơ thu hồi (KI-07: 128/227 ca khi bỏ từ cuối của tên).
+- Không áp dụng cho `VERIFIED_LOT_ABSENT_FROM_SNAPSHOT` (tên khớp chính xác một hồ sơ, lô đã xác nhận không có trong hồ sơ của tên đó).
+- Đánh đổi: mã lô ngắn dùng chung nhiều hồ sơ (ví dụ `0725`) với tên lạ cũng ra `UNCERTAIN` kèm danh sách hồ sơ có lô đó.
+- Test: `tests/modeling/test_lot_guard.py`.
 
 ## 5. `load_recall_dataset` (T3.01 · TV3)
 
@@ -315,3 +329,4 @@ Import hai lần không nhân đôi; upsert theo `record_id`; mã lô giữ số
 | v0.1 | 09/12/2026 | Bản đầu, viết từ code tại `0c73210` (T2.02 + T3.01). |
 | v0.2 | 09/12/2026 | Theo văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC": R1–R6 đã thống nhất (mục 5); `decide` thêm `*, input_source`, cờ chỉ từ `confirmations`, chốt chặn review (mục 4.5); thêm `DATASET_INVALID`, `DATASET_LOAD_FAILED` (mục 6); yêu cầu import và Admin (mục 5.1); kế hoạch kiểm thử (mục 8); mục kiến trúc (mục 0). |
 | v0.3 | 09/12/2026 | T2.03: `EngineError` và hằng số hợp đồng đặt chung ở `src/modeling/app_contract.py` (mục 6); mock engine và 9 fixture (mục 7). Không đổi chữ ký, mã trạng thái, mã lý do hay R1–R6. |
+| v0.4 | 11/12/2026 | Gợi ý cho số lô, NSX, HSD không có nhãn (mục 3.2); chốt chặn số lô KI-07 (mục 4.6). Không đổi chữ ký, mã trạng thái, mã lý do; mock và fixtures không đổi. |
