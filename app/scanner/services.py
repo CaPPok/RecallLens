@@ -113,7 +113,9 @@ class Scan:
     images: list[ScanImage] = field(default_factory=list)
     ocr_seconds: float = 0.0
     corrections: dict[str, str] = field(default_factory=dict)
-    confirmations: dict[str, bool] = field(default_factory=dict)
+    # Hợp đồng v0.8 (mục 4.8): xác nhận gắn với giá trị đã xem (identity_value/batch_value) và câu trả lời phạm vi
+    # gắn với một hồ sơ + phiên bản dữ liệu ("scope"). Cờ gửi engine được tính lại ở mỗi lần đối chiếu.
+    confirmations: dict = field(default_factory=dict)
     decision: dict | None = None
     evidence: list[dict] = field(default_factory=list)
     candidates: list[dict] = field(default_factory=list)
@@ -139,8 +141,15 @@ class Scan:
         return "\n".join(str(line.get("text", "")) for line in self.ocr_lines)
 
     @property
+    def scope_answer(self) -> dict | None:
+        """Câu trả lời phạm vi đang dùng ({"record_id", "dataset_version", "answer"}) hoặc None."""
+        raw = self.confirmations.get("scope")
+        return raw if isinstance(raw, dict) else None
+
+    @property
     def scope_verified(self) -> bool:
-        return bool(self.confirmations.get("scope_verified"))
+        """Người dùng đã trả lời «Phù hợp» cho phạm vi của hồ sơ đang hiện (chỉ để hiển thị)."""
+        return (self.scope_answer or {}).get("answer") == "APPLIES"
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -314,19 +323,47 @@ def _enrich(rows: list[dict], by_id: dict[str, dict]) -> list[dict]:
     return out
 
 
-def _confirmations(raw: dict | None) -> dict[str, bool]:
-    return {k: (raw or {}).get(k) is True for k in ("identity_verified", "batch_verified", "scope_verified")}
+_BOUND = (("identity_verified", "identity_value", "product_name"), ("batch_verified", "batch_value", "batch_number"))
 
 
-def rematch(scan: Scan, corrections: dict[str, str], confirmations: dict[str, bool]) -> Scan:
+def _value(fields: dict, corrections: dict, key: str) -> str:
+    """Giá trị sẽ dùng để đối chiếu: giá trị người dùng nhập/sửa, không có thì giá trị OCR."""
+    if key in corrections:
+        return str(corrections.get(key) or "").strip()
+    f = fields.get(key) or {}
+    # Như engine (hàm tạo truy vấn): giá trị OCR chỉ được dùng khi trạng thái AVAILABLE.
+    return str(f.get("value") or "").strip() if f.get("state") == "AVAILABLE" else ""
+
+
+def _confirmations(raw: dict | None, fields: dict, corrections: dict) -> tuple[dict, dict]:
+    """Xác nhận lưu trong phiên và cờ gửi engine (hợp đồng v0.8, mục 4.8).
+
+    Một cờ chỉ bật khi người dùng đã bấm xác nhận (bool True), có giá trị đã xem, và giá trị đó vẫn đúng bằng giá
+    trị đang dùng. Đổi tên hoặc mã lô sau khi xác nhận thì xác nhận cũ không còn hiệu lực. Phạm vi không bao giờ
+    là cờ: chỉ là câu trả lời gắn hồ sơ + phiên bản dữ liệu, engine tự bỏ câu trả lời cũ.
+    Output: (stored, engine_confirmations)."""
+    raw = raw or {}
+    stored, engine = {}, {"scope_verified": False}
+    for flag, value_key, field_key in _BOUND:
+        seen = str(raw.get(value_key) or "").strip()
+        ok = raw.get(flag) is True and bool(seen) and seen == _value(fields, corrections, field_key)
+        stored[flag], stored[value_key], engine[flag] = ok, seen if ok else "", ok
+    scope = raw.get("scope")
+    if isinstance(scope, dict):
+        stored["scope"] = engine["scope"] = {k: str(scope.get(k) or "") for k in ("record_id", "dataset_version",
+                                                                                   "answer")}
+    return stored, engine
+
+
+def rematch(scan: Scan, corrections: dict[str, str], confirmations: dict) -> Scan:
     """Đối sánh lại với giá trị sửa và xác nhận của người dùng. KHÔNG chạy lại OCR."""
     dataset = engine_client.load_dataset()
-    confirmations = _confirmations(confirmations)
+    stored, confirmations = _confirmations(confirmations, scan.fields, corrections)
     decision = engine_client.decide(scan.fields, corrections, confirmations, dataset,
                                     input_source="MANUAL" if scan.origin == "manual" else "OCR")
     by_id = {r["record_id"]: r for g in ("clean", "review", "supplement") for r in dataset[g]}
     scan.corrections = dict(corrections)
-    scan.confirmations = confirmations
+    scan.confirmations = stored
     scan.decision = decision
     scan.evidence = _enrich(decision.get("evidence", []), by_id)
     scan.candidates = _enrich(decision.get("candidates", []), by_id)
@@ -369,7 +406,47 @@ def product_names() -> list[str]:
     return names
 
 
-def manual_lookup(corrections: dict[str, str], confirmations: dict[str, bool]) -> Scan:
+SCOPE_ASK_REASONS = P.SCOPE_ASK_REASONS
+
+
+def _scope_record(scan: Scan) -> dict | None:
+    """Hồ sơ duy nhất mà kết quả hiện tại cần phạm vi, hoặc None (không có, hoặc nhiều hồ sơ)."""
+    decision = scan.decision or {}
+    if decision.get("reason") not in SCOPE_ASK_REASONS or len(scan.evidence) != 1:
+        return None
+    return scan.evidence[0]
+
+
+def scope_target(scan: Scan) -> dict | None:
+    """Hồ sơ mà trang kết quả được HỎI phạm vi: đúng một hồ sơ, và hồ sơ nêu ít nhất một điều kiện để so với bao bì.
+
+    Hồ sơ không nêu điều kiện nào (đơn vị, nhà sản xuất, địa bàn, quy cách) thì không hỏi: không có gì để người dùng
+    đối chiếu, nên kết quả giữ cần xác minh (``scope_unanswerable``)."""
+    record = _scope_record(scan)
+    return record if record is not None and P.scope_question(record)["conditions"] else None
+
+
+def scope_unanswerable(scan: Scan) -> dict | None:
+    """Hồ sơ cần phạm vi nhưng không nêu điều kiện nào để hỏi; None trong mọi trường hợp khác."""
+    record = _scope_record(scan)
+    return record if record is not None and scope_target(scan) is None else None
+
+
+def answer_scope(scan: Scan, record_id: str, dataset_version: str, answer: str) -> Scan:
+    """Ghi câu trả lời phạm vi cho MỘT hồ sơ đang hiện rồi đối chiếu lại (mọi quy tắc khác chạy lại).
+
+    Từ chối (ValueError) khi kết quả không hỏi phạm vi, hồ sơ hay phiên bản dữ liệu không khớp hồ sơ đang hiện, hoặc
+    câu trả lời lạ: câu trả lời cũ không được dùng cho hồ sơ khác. Tên/mã lô vẫn kiểm tra lại theo giá trị đã xem."""
+    target = scope_target(scan)
+    if target is None or target.get("record_id") != record_id or dataset_version != scan.data_version:
+        raise ValueError("Câu trả lời phạm vi không còn khớp hồ sơ đang hiển thị.")
+    if answer not in engine_client.SCOPE_ANSWERS:
+        raise ValueError("Câu trả lời phạm vi không hợp lệ.")
+    confirmations = dict(scan.confirmations, scope=engine_client.scope_answer(record_id, dataset_version, answer))
+    return rematch(scan, scan.corrections, confirmations)
+
+
+def manual_lookup(corrections: dict[str, str], confirmations: dict) -> Scan:
     """Tra cứu thủ công (FR09): ``decide(..., input_source="MANUAL")``, không có ảnh/OCR."""
     now = time.time()
     scan = Scan(id=uuid.uuid4().hex, origin="manual", ocr_lines=[], fields=empty_fields(),

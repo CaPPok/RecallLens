@@ -14,6 +14,7 @@ from recalls.models import DatasetState, RecallRecord
 from recalls.repository import clear_dataset_cache, load_recall_dataset
 from src.evaluation.equivalence import empty_fields
 from src.modeling import app_api
+from src.modeling.app_contract import decide_as_user
 from src.modeling.app_contract import EngineError
 from test_csv_dataset_contract import assert_dataset_contract
 
@@ -36,7 +37,7 @@ def _row(ds, group, record_id):
 
 
 def _decide(ds, corrections, confirmations=ALL, *, source="MANUAL", fields=None):
-    return app_api.decide(fields or empty_fields(), corrections, confirmations, ds, input_source=source)
+    return decide_as_user(app_api.decide, fields or empty_fields(), corrections, confirmations, ds, input_source=source)
 
 
 def _ids(decision, key="evidence"):
@@ -66,15 +67,15 @@ def test_tc04_leading_zero_and_letter_o(db_ds):
     assert r["batch_number"] == "0725"  # str, leading zero kept through the DB
     exact = _decide(db_ds, {"product_name": r["product_name"], "batch_number": "0725"})
     assert exact["status"] == "MATCHED" and _ids(exact) == ["VN-VP002"]
-    # Contract 4.6 (v0.7): lot box not ticked -> near lot, UNCERTAIN with the 0725 record as candidate (no O/0
-    # swap); lot box ticked -> "O725" compared exactly: a verified lot absent from the snapshot, 0725 not a candidate.
+    # Contract 4.8 (v0.8): "O725" is never rewritten to 0725, and whether or not the lot is confirmed the recalled
+    # 0725 stays a candidate: UNCERTAIN, never a verified absence.
     q = {"product_name": r["product_name"], "batch_number": "O725"}
     near = _decide(db_ds, q, {"identity_verified": True, "scope_verified": True})
     assert (near["status"], near["reason"]) == ("UNCERTAIN", "NEAR_CANDIDATES_VERIFY")
     assert "VN-VP002" in _ids(near, "candidates") and _ids(near) == []
     confirmed = _decide(db_ds, q)
-    assert (confirmed["status"], confirmed["reason"]) == ("NOT_MATCHED", "VERIFIED_LOT_ABSENT_FROM_SNAPSHOT")
-    assert "VN-VP002" not in _ids(confirmed, "candidates")
+    assert (confirmed["status"], confirmed["reason"]) == ("UNCERTAIN", "NEAR_CANDIDATES_VERIFY")
+    assert "VN-VP002" in _ids(confirmed, "candidates") and _ids(confirmed) == []
 
 
 def test_tc04_missing_batch(db_ds):
@@ -158,6 +159,6 @@ def test_engine_client_real_db(db_ds, settings):
     ds = engine_client.load_dataset()
     assert ds["version"] == engine_client.dataset_version() == "2026-12-06#1"
     r = _row(ds, "clean", "VN-B001")
-    d = engine_client.decide(empty_fields(), {"product_name": r["product_name"], "batch_number": r["batch_number"]},
+    d = decide_as_user(engine_client.decide, empty_fields(), {"product_name": r["product_name"], "batch_number": r["batch_number"]},
                              ALL, ds, input_source="MANUAL")
     assert d["status"] == "MATCHED" and d["dataset_version"] == "2026-12-06#1"

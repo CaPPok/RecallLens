@@ -9,7 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client
 from django.urls import reverse
 from PIL import Image
-from scanner_mock_data import A_LOT, A_NAME, stored_review
+from scanner_mock_data import A_LOT, A_NAME, CONFIRM, assert_not_preconfirmed, stored_review
 
 from scanner import services
 
@@ -89,9 +89,8 @@ def test_overlay_polygons_roles_and_fill_values(client, fake_engine):
     assert fills["2"]["expiry_date"] == "09/06/2027"  # dd/mm/yyyy: điền đúng định dạng của ô (T4.07)
     assert fills["0"]["product_name"] == A_NAME
     assert "data-toggle-boxes" in html
-    # Ô xác nhận vẫn không tick sẵn
-    for name in ("confirm_product_name", "confirm_batch_number", "confirm_scope"):
-        assert "checked" not in re.search(rf'<input[^>]*name="{name}"[^>]*>', html).group(0)
+    # v0.8: không có ô tick nào; xác nhận chỉ là nút bấm
+    assert_not_preconfirmed(html)
 
 
 @pytest.mark.parametrize("text,iso", [("15/07/2025", "2025-07-15"), ("15-07-25", "2025-07-15"), ("2025-07-15", "2025-07-15"),
@@ -104,10 +103,8 @@ def test_line_fill_date_parsing_never_guesses(text, iso):
 
 
 def test_near_batch_choices_are_buttons_that_do_not_confirm(client):
-    # Ô lô không tick: lô gần giống thành ứng viên và nút chọn (hợp đồng v0.7 mục 4.6).
-    resp = client.post(reverse("scanner:manual"), {
-        "product_name": A_NAME, "batch_number": "O725",
-        "confirm_product_name": "on"})
+    # v0.8 (mục 4.8): lô gần giống luôn là ứng viên và nút chọn, kể cả khi đã bấm xác nhận.
+    resp = client.post(reverse("scanner:manual"), {"product_name": A_NAME, "batch_number": "O725", **CONFIRM})
     rid = re.search(r"/scan/result/([0-9a-f]{32})/", resp["Location"]).group(1)
     result = client.get(resp["Location"]).content.decode()
     assert 'data-status="UNCERTAIN"' in result and "#rl-batch-choice" in result
@@ -117,10 +114,10 @@ def test_near_batch_choices_are_buttons_that_do_not_confirm(client):
     assert "Mã lô trên hộp là" in section and "<mark>O</mark>725" in section
     buttons = re.findall(r"<button[^>]*>", section)
     assert buttons and all('type="button"' in b for b in buttons)  # không tự gửi form
-    assert 'data-fill-value="0725"' in section and 'data-confirm-target="id_confirm_batch_number"' in section
+    assert 'data-fill-value="0725"' in section and "data-confirm-target" not in section
     assert "<mark>0</mark>725" in section
     assert "nhập tay" in section
-    assert "checked" not in re.search(r'<input[^>]*name="confirm_batch_number"[^>]*>', html).group(0)
+    assert_not_preconfirmed(html)
 
 
 # --------------------------------------------------------------------------- Chụp thêm ảnh
@@ -131,7 +128,7 @@ def test_add_images_reocrs_all_images_keeps_user_values_and_resets_confirmations
     rid = start(client)
     assert fake_engine.image_counts == [1]
     client.post(reverse("scanner:verify", args=[rid]), {
-        "product_name": A_NAME, "confirm_product_name": "on", "package_size": "500 g"})
+        "product_name": A_NAME, "package_size": "500 g", **CONFIRM})
     state = stored_review(client, rid)
     assert state["corrections"]["product_name"] == A_NAME and state["decision"] is not None
     assert state["confirmations"]["identity_verified"] is True
@@ -152,7 +149,7 @@ def test_add_images_reocrs_all_images_keeps_user_values_and_resets_confirmations
     html = verify_html(client, rid)
     assert f'value="{A_NAME}"' in html  # giá trị đã sửa vẫn hiện
     assert reverse("scanner:preview", args=[rid, 1]) in html
-    assert "checked" not in re.search(r'<input[^>]*name="confirm_product_name"[^>]*>', html).group(0)
+    assert_not_preconfirmed(html)
     assert client.get(reverse("scanner:result", args=[rid])).status_code == 302  # chưa có kết quả cho đến khi xác nhận lại
 
 
@@ -178,7 +175,7 @@ def test_add_images_failure_keeps_review_and_removes_new_files(client, fake_engi
 
 
 def test_manual_review_cannot_add_images_and_shows_no_ocr_hints(client):
-    resp = client.post(reverse("scanner:manual"), {"product_name": A_NAME, "confirm_product_name": "on"})
+    resp = client.post(reverse("scanner:manual"), {"product_name": A_NAME, **CONFIRM})
     rid = re.search(r"/scan/result/([0-9a-f]{32})/", resp["Location"]).group(1)
     assert client.get(reverse("scanner:add_images", args=[rid])).status_code == 404
     html = verify_html(client, rid)

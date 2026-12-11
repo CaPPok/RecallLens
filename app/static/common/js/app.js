@@ -5,6 +5,8 @@
  *    vào ô input. KHÔNG tự tick xác nhận: nếu ô xác nhận đang tick thì bỏ tick (giá trị đã đổi),
  *    rồi cuộn tới ô xác nhận để người dùng tự kiểm tra và tick.
  * 3) <button data-focus-target="id" [data-confirm-target="id"]>: đưa con trỏ vào ô để nhập tay.
+ * 4) Ô tick «Xác nhận thông tin» [data-action-confirm]: bỏ tick khi tên sản phẩm hoặc số lô đổi (xác nhận gắn với
+ *    giá trị đã xem) và khi quay lại trang bằng nút Back (trình duyệt có thể giữ trạng thái tick cũ).
  */
 (function () {
   "use strict";
@@ -67,6 +69,16 @@
 
   // Quay lại bằng nút Back (bfcache): mở khóa form.
   window.addEventListener("pageshow", resetBusy);
+
+  function untickConfirm(scope) {
+    (scope || document).querySelectorAll("input[data-action-confirm]").forEach(function (box) { box.checked = false; });
+  }
+  // Back/Forward có thể khôi phục ô đã tick: luôn bắt người dùng tick lại.
+  window.addEventListener("pageshow", function () { untickConfirm(document); });
+  document.addEventListener("input", function (event) {
+    var el = event.target;
+    if (el.form && (el.name === "product_name" || el.name === "batch_number")) untickConfirm(el.form);
+  });
 
   document.addEventListener("click", function (event) {
     var fillBtn = event.target.closest("[data-fill-target]");

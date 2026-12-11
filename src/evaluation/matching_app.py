@@ -10,6 +10,7 @@ from time import perf_counter_ns
 
 from src.evaluation.equivalence import BENCHMARK, empty_fields
 from src.modeling import app_api, csv_dataset
+from src.modeling.app_contract import decide_as_user
 from src.evaluation.metrics import classification
 
 
@@ -35,7 +36,7 @@ def measure(destination: Path) -> None:
                 corrections = {k: row[k] for k in ("product_name", "batch_number")}
                 flags = dict.fromkeys(flags, True)
             start = perf_counter_ns()
-            decision = app_api.decide(fields, corrections, flags, dataset, input_source="MANUAL")
+            decision = decide_as_user(app_api.decide, fields, corrections, flags, dataset, input_source="MANUAL")
             elapsed = (perf_counter_ns() - start) / 1e6
             writer.writerow(dict({k: row[k] for k in ("case_id", "split", "scenario", "truth", "source_record_id")},
                                  status=decision["status"], reason=decision["reason"],

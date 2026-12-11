@@ -141,7 +141,13 @@ Dry-run in theo từng tệp: số dòng đọc, hợp lệ và số dòng theo 
 
 ## 6. Django Admin, phân quyền và duyệt review đưa vào clean (T3.05)
 
-- Nhóm quyền **`DataAdmin`** được tạo tự động sau `migrate` (`post_migrate` ở `app/recalls/apps.py`): có quyền CRUD trên `Product`, `RecallNotice`, `RecallRecord`, quyền riêng `recalls.approve_recallrecord`, và chỉ xem `ImportRun`, `DatasetState`.
+- Cập nhật 11/12/2026 (ADM-16..ADM-22, hướng dẫn vận hành ở `docs/ADMIN_GUIDE.md`):
+  - Ba nhóm quyền được tạo và đặt lại sau mỗi `migrate` (`GROUP_CODENAMES` ở `app/recalls/apps.py`): `DataEditor` (xem, thêm, sửa), `DataReviewer` (xem, `recalls.approve_recallrecord`), `DataAdmin` (cả hai, cộng `recalls.import_via_web`). Không nhóm nào có quyền xóa: xóa cứng chỉ superuser (ADM-17).
+  - Bảng mới `AuditEntry` (migration `0003`): người thao tác, thời gian, hành động, lý do, giá trị trước/sau của các trường đã đổi, phiên bản dữ liệu sau thao tác. Chỉ đọc trong Admin.
+  - Sửa `Product`/`RecallNotice` đồng bộ các trường đã đổi xuống mọi `RecallRecord` liên kết, tính lại cột dẫn xuất, tăng version (ADM-16). Sửa một `RecallRecord` không còn ghi đè `Product`/`RecallNotice` dùng chung.
+  - Duyệt review → clean cần `approve_recallrecord` (không cần `change`) và người duyệt khác người đã tạo/sửa hồ sơ (ADM-21).
+  - Form Admin không tạo hoặc chuyển hồ sơ vào `clean` và không đặt `review_status='approved'`; form mang `expected_version` để chặn ghi đè khi hai người cùng sửa (kiểm toán 11/12, `tests/recalls/AUDIT_TV3_2026-12-11.md`).
+  - Chính sách version: mọi thay đổi ở bất kỳ cột nào trong 62 cột hoặc ở `source_group`/`review_status`/`is_active` đều tăng version, vì engine nhận đủ 62 cột.
 - `ImportRun` và `DatasetState` luôn chỉ đọc trong Admin. Không có mật khẩu mặc định trong repo (`python app/manage.py createsuperuser`).
 - Mọi thao tác thêm/sửa/xóa `RecallRecord` làm thay đổi dữ liệu đối sánh đều: (a) tính lại cột dẫn xuất bằng logic chuẩn hóa của repo (`src/utils/data_utils.py`, R1); (b) tăng `DatasetState.version` trong cùng `transaction.atomic()` (R6). Lưu lỗi hoặc không thay đổi dữ liệu thì không tăng version.
 - Action Admin trên `RecallRecord`:

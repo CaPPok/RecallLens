@@ -7,14 +7,14 @@ from datetime import date
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
-from scanner_mock_data import A_NAME, image_bytes, stored_review
+from scanner_mock_data import A_NAME, CONFIRM, UNCONFIRMED, image_bytes, stored_review
 
 from scanner import engine_client, forms
 from scanner import messages as M
 from scanner.templatetags.scanner_tags import vn_date
 
 ISO = re.compile(r"\d{4}-\d{2}-\d{2}")
-TICKS = {"confirm_product_name": "on", "confirm_batch_number": "on", "confirm_scope": "on"}
+TICKS = CONFIRM  # v0.8: một nút xác nhận tên + mã lô (phạm vi hỏi ở trang kết quả)
 POLY = [[0, 0], [100, 0], [100, 20], [0, 20]]
 
 
@@ -51,7 +51,7 @@ def review_html(client, monkeypatch) -> str:
 @pytest.mark.parametrize("text", ["27/10/2026", "2026-10-27", "27-10-2026"])
 @pytest.mark.parametrize("form_cls", [forms.VerificationForm, forms.ManualLookupForm])
 def test_form_accepts_three_date_formats_and_keeps_iso_for_engine(form_cls, text):
-    form = form_cls({"product_name": A_NAME, "manufacture_date": text})
+    form = form_cls({"product_name": A_NAME, "manufacture_date": text, **UNCONFIRMED})
     assert form.is_valid(), form.errors
     assert form.cleaned_data["manufacture_date"] == date(2026, 10, 27)
     assert form.corrections()["manufacture_date"] == "2026-10-27"  # engine nhận ISO như cũ
@@ -61,14 +61,14 @@ def test_form_accepts_three_date_formats_and_keeps_iso_for_engine(form_cls, text
 @pytest.mark.parametrize("form_cls", [forms.VerificationForm, forms.ManualLookupForm])
 @pytest.mark.parametrize("key", ["manufacture_date", "expiry_date"])
 def test_form_accepts_unlabeled_chip_dates_of_contract_v04(form_cls, key, text, expected):
-    form = form_cls({"product_name": A_NAME, key: text})
+    form = form_cls({"product_name": A_NAME, key: text, **UNCONFIRMED})
     assert form.is_valid(), form.errors
     assert form.cleaned_data[key] == expected
     assert form.corrections()[key] == expected.isoformat()  # engine vẫn nhận ISO
 
 
 def test_unlabeled_chip_date_is_shown_as_dd_mm_yyyy_after_submit():
-    form = forms.VerificationForm({"product_name": A_NAME, "manufacture_date": "13/08/25"})
+    form = forms.VerificationForm({"product_name": A_NAME, "manufacture_date": "13/08/25", **UNCONFIRMED})
     assert form.is_valid()
     assert M.display_value("manufacture_date", form.corrections()["manufacture_date"]) == "13/08/2025"
 

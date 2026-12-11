@@ -1,0 +1,53 @@
+{
+  "method": "M2",
+  "status": "UNCERTAIN",
+  "reason": "VERIFY_NOTICE_SCOPE",
+  "snapshot": "mock",
+  "evidence": [
+    {
+      "record_id": "VN-B-MAU-001",
+      "recall_id": "RC-MAU-001",
+      "product_name": "SẢN PHẨM MẪU A",
+      "batch_number": "0725",
+      "manufacturer": "CÔNG TY MẪU",
+      "responsible_company": "CÔNG TY MẪU",
+      "package_size": "500 g",
+      "manufacture_date_norm": "2026-01-01",
+      "expiry_date_norm": "2027-01-01",
+      "recall_scope": "SPECIFIC_BATCH",
+      "geographic_scope": "Toàn quốc (mẫu)",
+      "document_number": "VB-MẪU-001",
+      "source_url": "https://example.invalid/vb-mẫu-001",
+      "source_locator": "Mục 1 (mẫu)",
+      "status_as_of_snapshot": "UNKNOWN_CURRENT_STATUS",
+      "recall_reason": "Lý do mẫu"
+    }
+  ],
+  "candidates": [
+    {
+      "record_id": "VN-B-MAU-001",
+      "recall_id": "RC-MAU-001",
+      "product_name": "SẢN PHẨM MẪU A",
+      "batch_number": "0725",
+      "manufacturer": "CÔNG TY MẪU",
+      "responsible_company": "CÔNG TY MẪU",
+      "package_size": "500 g",
+      "manufacture_date_norm": "2026-01-01",
+      "expiry_date_norm": "2027-01-01",
+      "recall_scope": "SPECIFIC_BATCH",
+      "geographic_scope": "Toàn quốc (mẫu)",
+      "document_number": "VB-MẪU-001",
+      "source_url": "https://example.invalid/vb-mẫu-001",
+      "source_locator": "Mục 1 (mẫu)",
+      "status_as_of_snapshot": "UNKNOWN_CURRENT_STATUS",
+      "recall_reason": "Lý do mẫu",
+      "name_similarity": 1.0,
+      "batch_edit_distance": 0
+    }
+  ],
+  "disclaimer": "Kết quả mô phỏng từ dữ liệu mẫu, không phải đối chiếu với hồ sơ thu hồi thật; không xác nhận tình trạng an toàn của sản phẩm.",
+  "batch_references": [],
+  "dataset_version": "fixture-1",
+  "input_source": "OCR",
+  "mock": true
+}

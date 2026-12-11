@@ -24,6 +24,7 @@ from collections import Counter
 from pathlib import Path
 
 from src.modeling import app_api, csv_dataset
+from src.modeling.app_contract import decide_as_user
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCHMARK = ROOT / "data" / "benchmark" / "matching_controlled.csv"
@@ -71,7 +72,7 @@ def run(cases: list[dict], dataset: dict) -> dict[str, dict]:
     """case_id -> comparable outcome of `decide` on `dataset` (MANUAL input)."""
     out = {}
     for c in cases:
-        d = app_api.decide(empty_fields(), c["corrections"], c["confirmations"], dataset, input_source="MANUAL")
+        d = decide_as_user(app_api.decide, empty_fields(), c["corrections"], c["confirmations"], dataset, input_source="MANUAL")
         out[c["case_id"]] = {"status": d["status"], "reason": d["reason"],
                              "evidence": sorted(e["record_id"] for e in d["evidence"]),
                              "candidates": [e["record_id"] for e in d["candidates"]]}

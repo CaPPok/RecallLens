@@ -1,0 +1,23 @@
+{
+  "dataset_version": "csv-2026-12-06",
+  "clean_records": 227,
+  "pairs": 3091,
+  "app_v08": {
+    "UNCERTAIN/MULTIPLE_EXACT_RECORDS": 1,
+    "UNCERTAIN/NEAR_CANDIDATES_VERIFY": 3074,
+    "UNCERTAIN/VERIFY_NOTICE_SCOPE": 16
+  },
+  "app_v08_by_kind": {
+    "deletion:UNCERTAIN/NEAR_CANDIDATES_VERIFY": 1065,
+    "digit_substitution:UNCERTAIN/MULTIPLE_EXACT_RECORDS": 1,
+    "digit_substitution:UNCERTAIN/NEAR_CANDIDATES_VERIFY": 1096,
+    "digit_substitution:UNCERTAIN/VERIFY_NOTICE_SCOPE": 16,
+    "look_alike:UNCERTAIN/NEAR_CANDIDATES_VERIFY": 913
+  },
+  "research_m2_all_flags": {
+    "MATCHED/EXACT_IDENTITY_BATCH_SCOPE": 16,
+    "NOT_MATCHED/VERIFIED_LOT_ABSENT_FROM_SNAPSHOT": 3074,
+    "UNCERTAIN/MULTIPLE_EXACT_RECORDS": 1
+  },
+  "app_not_matched_pairs": []
+}

@@ -19,11 +19,12 @@ from types import ModuleType
 
 from django.conf import settings
 
-from src.modeling.app_contract import EngineError  # hằng số + lỗi dùng chung, không import OCR/Django
+from src.modeling.app_contract import (  # hằng số + lỗi dùng chung, không import OCR/Django
+    SCOPE_ANSWERS, EngineError, scope_answer)
 
 log = logging.getLogger(__name__)
 
-__all__ = ["EngineError", "is_mock", "extract_images", "load_dataset", "dataset_version", "decide", "parse_date"]
+__all__ = ["EngineError", "SCOPE_ANSWERS", "scope_answer", "is_mock", "extract_images", "load_dataset", "dataset_version", "decide", "parse_date"]
 
 REAL_MODULE = "src.modeling.app_api"
 MOCK_MODULE = "src.modeling.app_api_mock"

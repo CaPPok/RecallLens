@@ -1,0 +1,7 @@
+{% extends "admin/change_list.html" %}
+{% block object-tools-items %}
+  {% if perms.recalls.import_via_web %}
+    <li><a href="{% url 'admin:recalls_importrun_upload' %}" class="addlink">Nhập CSV</a></li>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

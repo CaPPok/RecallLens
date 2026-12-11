@@ -112,10 +112,16 @@ def _date_widget() -> forms.DateInput:
 
 
 class VerificationForm(forms.Form):
-    """Sửa/bổ sung trường OCR. Ba ô xác nhận mặc định KHÔNG tick và code không bao giờ tự tick.
+    """Sửa/bổ sung trường OCR, rồi chọn một hành động (hợp đồng v0.8, mục 4.8).
 
-    Cờ xác nhận chỉ đi vào ``decide(..., confirmations)`` khi người dùng tự tick; giá trị sửa không làm bật cờ.
+    - ``action=confirm`` (ô tick "Xác nhận thông tin"): người dùng xác nhận tên và mã lô đang hiển thị.
+      Chỉ trường có giá trị mới được xác nhận; không xác nhận phạm vi.
+    - ``action=unconfirmed`` (ô ẩn, khi ô tick để trống): đối chiếu khi chưa xác nhận (kết quả cần xác minh).
+    Ô tick không bao giờ tick sẵn; cờ không bao giờ bật khi tải trang hay chỉ vì người dùng sửa một ô.
     """
+
+    ACTION_CONFIRM = "confirm"
+    ACTION_UNCONFIRMED = "unconfirmed"
 
     product_name = forms.CharField(label="Tên sản phẩm", max_length=200, required=False)
     batch_number = forms.CharField(
@@ -132,16 +138,12 @@ class VerificationForm(forms.Form):
     )
     package_size = forms.CharField(label="Quy cách", max_length=60, required=False)
     manufacturer = forms.CharField(label="Nhà sản xuất", max_length=200, required=False)
-
-    confirm_product_name = forms.BooleanField(
-        label="Tôi đã đối chiếu tên sản phẩm với bao bì", required=False, initial=False)
-    confirm_batch_number = forms.BooleanField(
-        label="Tôi đã đối chiếu số lô với bao bì (đúng từng ký tự)", required=False, initial=False)
-    confirm_scope = forms.BooleanField(
-        label="Tôi đã đọc phạm vi trong văn bản thu hồi và sản phẩm của tôi thuộc phạm vi đó",
-        required=False, initial=False,
-        help_text="Phạm vi gồm địa bàn, đơn vị nhập khẩu/chịu trách nhiệm. Chưa đọc văn bản thì để trống; "
-                  "trang kết quả sẽ hiện văn bản để bạn đọc.",
+    action = forms.ChoiceField(
+        choices=[(ACTION_CONFIRM, "Xác nhận thông tin"),
+                 (ACTION_UNCONFIRMED, "Đối chiếu khi chưa xác nhận")],
+        required=True, widget=forms.HiddenInput,
+        error_messages={"required": "Không đọc được lựa chọn «Xác nhận thông tin». Tải lại trang rồi thử lại.",
+                        "invalid_choice": "Hành động không hợp lệ."},
     )
 
     manual = False
@@ -149,6 +151,8 @@ class VerificationForm(forms.Form):
     def __init__(self, *args, ocr_fields: dict | None = None, **kwargs):
         ocr_fields = ocr_fields or {}
         self.ocr_values = {k: _text((ocr_fields.get(k) or {}).get("value")) for k in FIELDS}
+        # Trạng thái OCR của từng trường: giá trị OCR chỉ được đối chiếu (và chỉ xác nhận được) khi AVAILABLE.
+        self.ocr_states = {k: str((ocr_fields.get(k) or {}).get("state") or "MISSING") for k in FIELDS}
         super().__init__(*args, **kwargs)
         for key in DATE_FIELDS:  # giá trị ban đầu (ISO từ engine/phiên) hiện dạng dd/mm/yyyy; chuỗi lạ giữ nguyên
             if key in self.initial:
@@ -161,11 +165,6 @@ class VerificationForm(forms.Form):
 
     def clean(self):
         cd = super().clean()
-        for k in IDENTITY_FIELDS:
-            value, confirmed = _text(cd.get(k)), cd.get(f"confirm_{k}")
-            label = self.fields[k].label.lower()
-            if confirmed and not value:
-                self.add_error(f"confirm_{k}", f"Không thể xác nhận khi {label} đang trống.")
         if self.manual and not (_text(cd.get("product_name")) or _text(cd.get("batch_number"))):
             raise ValidationError("Nhập ít nhất tên sản phẩm hoặc số lô.")
         mfg, exp = cd.get("manufacture_date"), cd.get("expiry_date")
@@ -178,16 +177,34 @@ class VerificationForm(forms.Form):
         cd = self.cleaned_data
         return {k: _text(cd.get(k)) for k in FIELDS if _text(cd.get(k)) != self.ocr_values[k]}
 
-    def confirmations(self) -> dict[str, bool]:
-        """Ba cờ xác nhận lấy từ các ô người dùng đã tick (hợp đồng ``decide`` mục 4.1)."""
+    def confirmations(self) -> dict:
+        """Xác nhận gắn với đúng giá trị người dùng đã xem (hợp đồng v0.8, mục 4.8).
+
+        Chỉ khi ``action=confirm``: tên/mã lô có giá trị thì được xác nhận, ô trống thì không (không gán hàng loạt).
+        Kèm ``identity_value``/``batch_value`` để lần đối chiếu sau kiểm tra giá trị chưa đổi. Không có phạm vi.
+        """
         cd = self.cleaned_data
-        return {"identity_verified": bool(cd.get("confirm_product_name")),
-                "batch_verified": bool(cd.get("confirm_batch_number")),
-                "scope_verified": bool(cd.get("confirm_scope"))}
+        confirmed = cd.get("action") == self.ACTION_CONFIRM
+        name, lot = (self._confirmable(k) for k in ("product_name", "batch_number"))
+        return {"identity_verified": confirmed and bool(name), "batch_verified": confirmed and bool(lot),
+                "identity_value": name if confirmed else "",
+                "batch_value": lot if confirmed else ""}
+
+    def _confirmable(self, key: str) -> str:
+        """Giá trị đang hiển thị mà một lần bấm xác nhận được phép xác nhận, hoặc "".
+
+        Rỗng/chỉ khoảng trắng: không. Giá trị người dùng nhập/sửa: có. Giá trị OCR giữ nguyên: chỉ khi trạng thái OCR
+        là AVAILABLE; gợi ý mơ hồ (AMBIGUOUS, REVIEW_UNPARSED, SUGGESTED...) phải được người dùng gõ/chọn lại trước."""
+        value = _text(self.cleaned_data.get(key))
+        if not value:
+            return ""
+        if self.manual or value != self.ocr_values[key]:
+            return value
+        return value if self.ocr_states[key] == "AVAILABLE" else ""
 
 
 class ManualLookupForm(VerificationForm):
-    """Tra cứu thủ công (FR09): cùng trường và quy tắc xác nhận, không có giá trị OCR."""
+    """Tra cứu thủ công (FR09): cùng trường và hành động xác nhận, không có giá trị OCR (input_source MANUAL)."""
 
     manual = True
 

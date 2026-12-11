@@ -1,4 +1,4 @@
-"""Real engine for the Django app (docs/APP_INTEGRATION.md v0.5).
+"""Real engine for the Django app (docs/APP_INTEGRATION.md v0.8).
 
 Same signatures as `app_api_mock`. Shares the DSC decision tree: `ocr.RapidEngine`,
 `extraction.extract`/`to_query`, `matching_app.AppMatcher` (M2). `pipeline.analyze_images`
@@ -6,8 +6,9 @@ is kept as is for the research scripts. No Django import.
 
 - `extract_images`: 1–4 PIL images -> {"ocr_lines", "fields"}. The OCR engine is
   created lazily once per process.
-- `decide`: M2 on the dataset passed in. The three confirmation flags come only from
-  `confirmations`; a review record never supports MATCHED (section 4.5). The dataset is
+- `decide`: M2 on the dataset passed in. Name and lot confirmations come only from
+  `confirmations`; scope only from `confirmations["scope"]` bound to one record and this dataset
+  version (v0.8, section 4.8); a review record never supports MATCHED (section 4.5). The dataset is
   validated and the matcher built once per `dataset["version"]`.
 - Technical failures raise `EngineError`; they never become a decision.
 """
@@ -136,7 +137,7 @@ def decide(fields: dict, corrections: dict | None, confirmations: dict | None, d
     if input_source not in INPUT_SOURCES:
         raise ValueError(f"input_source phải thuộc {INPUT_SOURCES}: {input_source!r}")
     matcher, review_ids = _matcher_for(dataset)
-    query = app_query(fields, corrections, confirmations, input_source)
+    query = app_query(fields, corrections, confirmations, input_source, dataset_version=dataset["version"])
     decision = apply_review_guard(matcher.match(query, "M2"), review_ids)
     decision = add_batch_references(decision, query, matcher)
     return dict(decision, dataset_version=dataset["version"], input_source=input_source)

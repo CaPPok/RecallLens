@@ -7,6 +7,7 @@ Contract v0.2:
 - R4: source `record_id` is unique and is the upsert key; Django ids stay internal.
 - R6: `DatasetState.version` is an increasing integer.
 """
+from django.conf import settings
 from django.db import models, transaction
 
 
@@ -176,6 +177,9 @@ class ImportRun(models.Model):
         verbose_name = 'lần import'
         verbose_name_plural = 'lần import'
         ordering = ['-finished_at']
+        permissions = [
+            ('import_via_web', 'Có thể nhập CSV qua giao diện Admin'),
+        ]
 
     def __str__(self):
         return f'Import {self.finished_at:%Y-%m-%d %H:%M} ({self.status})'
@@ -211,3 +215,51 @@ class DatasetState(models.Model):
             state.snapshot_label = snapshot_label
         state.save()
         return state
+
+
+class AuditEntry(models.Model):
+    """Append-only audit trail of data changes (ADM-19).
+
+    `before`/`after` hold only the fields that changed (full snapshot for create/delete).
+    Entries are never edited or deleted through the app; see docs/ADMIN_GUIDE.md for
+    retention and rollback.
+    """
+    CREATE, UPDATE, DELETE = 'create', 'update', 'delete'
+    ACTIVATE, DEACTIVATE, APPROVE = 'activate', 'deactivate', 'approve'
+    SYNC, IMPORT, RESTORE = 'sync', 'import', 'restore'
+    ACTIONS = [
+        (CREATE, 'Tạo mới'),
+        (UPDATE, 'Sửa'),
+        (DELETE, 'Xóa'),
+        (ACTIVATE, 'Kích hoạt'),
+        (DEACTIVATE, 'Vô hiệu hóa'),
+        (APPROVE, 'Duyệt vào clean'),
+        (SYNC, 'Đồng bộ từ sản phẩm/văn bản'),
+        (IMPORT, 'Nhập CSV'),
+        (RESTORE, 'Khôi phục CSDL'),
+    ]
+
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                              on_delete=models.SET_NULL, related_name='+')
+    actor_username = models.CharField(max_length=150, blank=True, default='',
+                                      help_text='Giữ lại tên người thao tác kể cả khi tài khoản bị xóa.')
+    action = models.CharField(max_length=16, choices=ACTIONS)
+    model_name = models.CharField(max_length=64)
+    object_id = models.CharField(max_length=64, blank=True, default='')
+    record_id = models.CharField(max_length=64, blank=True, default='', db_index=True,
+                                 help_text='record_id nguồn khi đối tượng là hồ sơ thu hồi.')
+    object_repr = models.CharField(max_length=255, blank=True, default='')
+    reason = models.TextField(blank=True, default='')
+    before = models.JSONField(default=dict, blank=True)
+    after = models.JSONField(default=dict, blank=True)
+    dataset_version = models.PositiveIntegerField(null=True, blank=True,
+                                                  help_text='DatasetState.version ngay sau thao tác.')
+
+    class Meta:
+        verbose_name = 'nhật ký thay đổi'
+        verbose_name_plural = 'nhật ký thay đổi'
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.created_at:%Y-%m-%d %H:%M} {self.actor_username or "hệ thống"} {self.action} {self.object_repr}'

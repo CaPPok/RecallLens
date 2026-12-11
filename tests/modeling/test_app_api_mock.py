@@ -12,6 +12,8 @@ from src.modeling.matching import RecallMatcher
 from src.utils.data_utils import read_csv
 
 ALL = {"identity_verified": True, "batch_verified": True, "scope_verified": True}
+from src.modeling.app_contract import decide_with_scope_answer  # noqa: E402
+
 IMG = Image.new("RGB", (8, 8), "white")
 
 
@@ -26,7 +28,11 @@ def decide(fields, lot=None, product=None, confirmations=None, **kw):
         corrections["batch_number"] = lot
     if product is not None:
         corrections["product_name"] = product
-    return mock.decide(fields, corrections, confirmations or {}, mock.MOCK_DATASET, **kw)
+    confirmations = confirmations or {}
+    if confirmations.get("scope_verified") is True:
+        # v0.8 (contract 4.8): scope is answered for the one shown record; simulate the answer "APPLIES".
+        return decide_with_scope_answer(mock.decide, fields, corrections, confirmations, mock.MOCK_DATASET, **kw)
+    return mock.decide(fields, corrections, confirmations, mock.MOCK_DATASET, **kw)
 
 
 def test_signatures_follow_contract():

@@ -4,10 +4,47 @@
 {% block body_class %}rl-has-bottom-bar{% endblock %}
 
 {% block content %}
-<h1 class="rl-page-title">Kết quả đối chiếu</h1>
+<div class="rl-pagebar">
+  <a class="rl-iconbtn" href="{% url 'scanner:verify' review_id=scan.id %}" aria-label="Quay lại trang xác minh"><svg class="rl-i" aria-hidden="true"><use href="#i-back"/></svg></a>
+  <h1 class="rl-page-title rl-pagebar__title">Kết quả đối chiếu</h1>
+</div>
 
 <div class="rl-layout rl-layout--split">
 <div class="rl-layout__main">
+{% if scope_error %}<div class="alert alert-warning" role="alert" data-scope-error>{{ scope_error }} Kết quả bên dưới giữ nguyên.</div>{% endif %}
+
+{# Ảnh bao bì (nếu còn trong TTL) + tên đã dùng + nhãn trạng thái từ messages.py; không thêm kết luận nào khác. #}
+{% with has_photo=scan.image_count %}
+<section class="rl-verdict rl-verdict--{{ status.tone }}{% if has_photo %} has-photo{% endif %}" aria-label="Tóm tắt kết quả">
+  {% if has_photo %}<img class="rl-verdict__img" src="{% url 'scanner:preview' review_id=scan.id index=0 %}" alt="Ảnh bao bì đã gửi" onerror="this.remove()">{% endif %}
+  <div class="rl-verdict__overlay">
+    <p class="rl-verdict__title">{{ product_title|default:"Chưa có tên sản phẩm" }}</p>
+    <span class="rl-verdict__badge"><span aria-hidden="true">{{ status.icon }}</span> {{ status.label }}</span>
+  </div>
+</section>
+{% endwith %}
+
+<div class="rl-idcards rl-idcards--2">
+  {% for v in id_cards %}
+  <div class="rl-idcard">
+    <span class="rl-idcard__label">{{ v.label }}</span>
+    {% if v.value %}<span class="rl-idcard__value rl-mono rl-break">{{ v.value }}</span><span class="rl-idcard__src">{{ v.source }}</span>
+    {% else %}<span class="rl-tag-unclear">{{ unclear_label }}</span>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+<div class="rl-idcards rl-idcards--3">
+  {% for v in detail_cards %}
+  <div class="rl-idcard rl-idcard--sm">
+    <span class="rl-idcard__label">{{ v.label }}</span>
+    {% if v.value %}<span class="rl-idcard__value rl-mono rl-break">{{ v.value }}</span>{% else %}<span class="rl-tag-unclear">{{ unclear_label }}</span>{% endif %}
+  </div>
+  {% endfor %}
+  <div class="rl-idcard rl-idcard--sm">
+    <span class="rl-idcard__label">Dữ liệu đến</span>
+    <span class="rl-idcard__value rl-mono">{{ snapshot_label|default:"—" }}</span>
+  </div>
+</div>
 
 <section class="rl-status rl-status--{{ status.tone }}" data-status="{{ status.code }}" aria-labelledby="rl-status-headline">
   <div class="rl-status__head">
@@ -37,6 +74,47 @@
   <p class="rl-disclaimer mb-0" data-disclaimer>{{ disclaimer }}</p>
 </section>
 
+{% if scope_ask %}
+{# Hợp đồng v0.8 (mục 4.8): hỏi phạm vi SAU khi đã hiện đúng một hồ sơ, với điều kiện lấy từ chính hồ sơ đó. #}
+<section class="rl-card rl-scope" id="rl-scope" aria-labelledby="rl-scope-title" data-scope-ask="{{ scope_ask.record_id }}">
+  <h2 class="rl-card__title" id="rl-scope-title">Sản phẩm của bạn có thuộc phạm vi hồ sơ này?</h2>
+  <p class="mb-2">{{ scope_ask.question }}</p>
+  {% if scope_ask.conditions %}
+  <dl class="rl-dl rl-scope__conditions">
+    {% for label, value in scope_ask.conditions %}<dt>{{ label }}</dt><dd class="rl-break">{{ value }}</dd>{% endfor %}
+  </dl>
+  {% endif %}
+  <p class="small mb-2">
+    Văn bản: <span class="rl-mono">{{ scope_ask.record.document_number|default:"không nêu số" }}</span>
+    {% if scope_ask.record.source_url %} · <a href="{{ scope_ask.record.source_url }}" target="_blank" rel="noopener noreferrer">Mở văn bản nguồn</a>{% endif %}
+    {% if scope_ask.record.source_locator %}<span class="d-block text-body-secondary">Vị trí: {{ scope_ask.record.source_locator }}</span>{% endif %}
+  </p>
+  <form method="post" action="{% url 'scanner:scope' review_id=scan.id %}" class="rl-scope__form" data-busy>
+    {% csrf_token %}
+    <input type="hidden" name="record_id" value="{{ scope_ask.record_id }}">
+    <input type="hidden" name="dataset_version" value="{{ scope_ask.dataset_version }}">
+    <div class="rl-scope__choices" role="group" aria-label="Trả lời về phạm vi">
+      {% for value, label in scope_ask.choices %}
+      <button type="submit" name="answer" value="{{ value }}" class="btn {% if scope_ask.current == value %}btn-primary{% else %}btn-outline-secondary{% endif %}"{% if scope_ask.current == value %} aria-pressed="true"{% endif %} data-scope-answer="{{ value }}">{{ label }}</button>
+      {% endfor %}
+    </div>
+  </form>
+  <p class="small text-body-secondary mt-2 mb-0">Câu trả lời chỉ áp dụng cho hồ sơ <code>{{ scope_ask.record_id }}</code> với dữ liệu hiện tại. «Không phù hợp» hoặc «Chưa xác định» không có nghĩa là sản phẩm không bị thu hồi; kết quả vẫn cần xác minh.</p>
+</section>
+{% endif %}
+
+{% if scope_missing %}
+{# Hồ sơ không nêu điều kiện phạm vi nào: không hỏi câu chung chung; kết quả giữ cần xác minh. #}
+<section class="rl-card rl-scope" aria-labelledby="rl-scope-missing-title" data-scope-missing="{{ scope_missing.record_id }}">
+  <h2 class="rl-card__title" id="rl-scope-missing-title">Chưa thể xác nhận phạm vi tại đây</h2>
+  <p class="mb-2">Hồ sơ <code>{{ scope_missing.record_id }}</code> không nêu đơn vị chịu trách nhiệm, nhà sản xuất, địa bàn hay quy cách để so với bao bì. Hãy đọc văn bản nguồn; kết quả giữ ở trạng thái cần xác minh.</p>
+  <p class="small mb-0">
+    Văn bản: <span class="rl-mono">{{ scope_missing.record.document_number|default:"không nêu số" }}</span>
+    {% if scope_missing.record.source_url %} · <a href="{{ scope_missing.record.source_url }}" target="_blank" rel="noopener noreferrer">Mở văn bản nguồn</a>{% endif %}
+  </p>
+</section>
+{% endif %}
+
 {% if comparison_rows %}
 <section class="rl-card" aria-labelledby="rl-compare-title">
   <h2 class="rl-card__title" id="rl-compare-title">So sánh nhanh thông tin</h2>
@@ -55,7 +133,9 @@
           <th scope="row" class="fw-semibold">
             {{ row.label }}
             {% if row.match_state == "exact" %}<div><span class="rl-badge rl-badge--match">✓ {{ row.match_label }}</span></div>
-            {% elif row.match_state == "partial" %}<div><span class="rl-badge rl-badge--match">≈ {{ row.match_label }}</span></div>{% endif %}
+            {% elif row.match_state == "partial" %}<div><span class="rl-badge rl-badge--match">≈ {{ row.match_label }}</span></div>
+            {% elif row.key == "scope" %}<div><span class="rl-badge rl-badge--match" data-scope-row="{{ row.match_state }}">{{ row.match_label }}</span></div>
+            {% if row.match_state == "scope_pending" and scope_ask and scope_ask.record_id == comparison_record.record_id %}<a class="small fw-normal" href="#rl-scope">Trả lời câu hỏi phạm vi</a>{% endif %}{% endif %}
           </th>
           <td class="{% if row.is_mono %}rl-mono{% endif %}">{{ row.package_val|dash }}</td>
           <td class="{% if row.is_mono %}rl-mono{% endif %}">{{ row.record_val|dash }}</td>
@@ -120,17 +200,32 @@
 </section>
 {% endif %}
 
-<details class="rl-card rl-used">
-  <summary id="rl-used">Thông tin đã dùng để đối chiếu</summary>
-  <dl class="rl-dl mt-3">
+<section class="rl-card rl-used" aria-labelledby="rl-used">
+  <h2 class="rl-card__title" id="rl-used">Thông tin đã dùng để đối chiếu</h2>
+  <ul class="rl-extract">
     {% for v in used_values %}
-    <dt>{{ v.label }}</dt>
-    <dd>{% if v.value %}<span class="rl-break rl-mono">{{ v.value }}</span> <span class="rl-badge">{{ v.source }}</span>{% else %}<span class="text-body-secondary">Không có</span>{% endif %}</dd>
+    <li class="rl-extract__row">
+      <div class="rl-extract__body">
+        <span class="rl-extract__label">{{ v.label }}</span>
+        {% if v.value %}<span class="rl-extract__value rl-break rl-mono">{{ v.value }}</span> <span class="rl-badge">{{ v.source }}</span>
+        {% else %}<span class="rl-tag-unclear">{{ unclear_label }}</span>{% endif %}
+      </div>
+      {% if not v.value %}
+      <div class="rl-extract__actions">
+        {% if scan.origin == "ocr" and scan.remaining_images %}<a class="rl-iconbtn rl-iconbtn--sand" href="{% url 'scanner:add_images' review_id=scan.id %}" aria-label="Chụp thêm ảnh cho {{ v.label|lower }}" title="Chụp thêm"><svg class="rl-i" aria-hidden="true"><use href="#i-camera"/></svg></a>{% endif %}
+        <a class="rl-iconbtn rl-iconbtn--sand" href="{% url 'scanner:verify' review_id=scan.id %}" aria-label="Sửa {{ v.label|lower }} ở trang xác minh" title="Sửa"><svg class="rl-i" aria-hidden="true"><use href="#i-edit"/></svg></a>
+      </div>
+      {% endif %}
+    </li>
     {% endfor %}
-    <dt>Phạm vi thông báo</dt>
-    <dd>{% if scan.scope_verified %}Bạn đã xác nhận{% else %}Chưa xác nhận{% endif %}</dd>
-  </dl>
-</details>
+    <li class="rl-extract__row">
+      <div class="rl-extract__body">
+        <span class="rl-extract__label">Phạm vi thông báo</span>
+        <span class="rl-extract__value" data-scope-label>{{ scope_label }}</span>
+      </div>
+    </li>
+  </ul>
+</section>
 </div>
 </div>
 {% endblock %}
@@ -143,6 +238,9 @@
       <a class="btn btn-primary" href="{% url 'scanner:verify' review_id=scan.id %}#rl-batch-choice">Chọn mã lô đúng</a>
       {% endif %}
       <a class="btn {% if has_batch_choices %}btn-outline-primary{% else %}btn-primary{% endif %}" href="{% url 'scanner:verify' review_id=scan.id %}">{% if status.code == "UNCERTAIN" %}Xác minh lại{% else %}Sửa / xác nhận thông tin{% endif %}</a>
+      {% if scan.origin == "ocr" and scan.remaining_images %}
+      <a class="rl-squarebtn" href="{% url 'scanner:add_images' review_id=scan.id %}" aria-label="Chụp thêm góc khác" title="Chụp thêm góc khác"><svg class="rl-i" aria-hidden="true"><use href="#i-camera"/></svg></a>
+      {% endif %}
     </div>
   </div>
 </div>

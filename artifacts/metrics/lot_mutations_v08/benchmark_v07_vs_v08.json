@@ -1,0 +1,227 @@
+{
+  "benchmark_sha256": "b92f13a0927f38ce6e5011a1745c09e442a3751b56bfd2a1002b7b4e9319d5b7",
+  "splits": {
+    "test": {
+      "transitions": [
+        {
+          "truth": "0",
+          "from": "NOT_MATCHED",
+          "to": "NOT_MATCHED",
+          "n": 180
+        },
+        {
+          "truth": "0",
+          "from": "UNCERTAIN",
+          "to": "UNCERTAIN",
+          "n": 720
+        },
+        {
+          "truth": "1",
+          "from": "MATCHED",
+          "to": "MATCHED",
+          "n": 180
+        },
+        {
+          "truth": "1",
+          "from": "UNCERTAIN",
+          "to": "UNCERTAIN",
+          "n": 720
+        }
+      ],
+      "before": {
+        "n": 1800,
+        "tp": 180,
+        "fp": 0,
+        "tn": 180,
+        "fn": 0,
+        "abstained_positive": 720,
+        "abstained_negative": 720,
+        "coverage": 0.2,
+        "abstention_rate": 0.8,
+        "precision": 1.0,
+        "recall_decided": 1.0,
+        "f1_decided": 1.0,
+        "fpr_decided": 0.0,
+        "fnr_decided": 0.0,
+        "recall_all_positive": 0.2,
+        "missed_or_unconfirmed_positive_rate": 0.8,
+        "false_alert_rate_all_negative": 0.0,
+        "correct_decision_rate_all": 0.2,
+        "accuracy_decided": 1.0,
+        "retrieved_positive_at_10": 900,
+        "positives": 900,
+        "latency_ms_median": 16.06935,
+        "latency_ms_p95": 41.653895000000006
+      },
+      "after": {
+        "n": 1800,
+        "tp": 180,
+        "fp": 0,
+        "tn": 180,
+        "fn": 0,
+        "abstained_positive": 720,
+        "abstained_negative": 720,
+        "coverage": 0.2,
+        "abstention_rate": 0.8,
+        "precision": 1.0,
+        "recall_decided": 1.0,
+        "f1_decided": 1.0,
+        "fpr_decided": 0.0,
+        "fnr_decided": 0.0,
+        "recall_all_positive": 0.2,
+        "missed_or_unconfirmed_positive_rate": 0.8,
+        "false_alert_rate_all_negative": 0.0,
+        "correct_decision_rate_all": 0.2,
+        "accuracy_decided": 1.0,
+        "retrieved_positive_at_10": 900,
+        "positives": 900,
+        "latency_ms_median": 17.033450000000002,
+        "latency_ms_p95": 53.096615
+      }
+    },
+    "development": {
+      "transitions": [
+        {
+          "truth": "0",
+          "from": "NOT_MATCHED",
+          "to": "NOT_MATCHED",
+          "n": 47
+        },
+        {
+          "truth": "0",
+          "from": "UNCERTAIN",
+          "to": "UNCERTAIN",
+          "n": 188
+        },
+        {
+          "truth": "1",
+          "from": "MATCHED",
+          "to": "MATCHED",
+          "n": 45
+        },
+        {
+          "truth": "1",
+          "from": "UNCERTAIN",
+          "to": "UNCERTAIN",
+          "n": 190
+        }
+      ],
+      "before": {
+        "n": 470,
+        "tp": 45,
+        "fp": 0,
+        "tn": 47,
+        "fn": 0,
+        "abstained_positive": 190,
+        "abstained_negative": 188,
+        "coverage": 0.19574468085106383,
+        "abstention_rate": 0.8042553191489362,
+        "precision": 1.0,
+        "recall_decided": 1.0,
+        "f1_decided": 1.0,
+        "fpr_decided": 0.0,
+        "fnr_decided": 0.0,
+        "recall_all_positive": 0.19148936170212766,
+        "missed_or_unconfirmed_positive_rate": 0.8085106382978723,
+        "false_alert_rate_all_negative": 0.0,
+        "correct_decision_rate_all": 0.19574468085106383,
+        "accuracy_decided": 1.0,
+        "retrieved_positive_at_10": 235,
+        "positives": 235,
+        "latency_ms_median": 16.74795,
+        "latency_ms_p95": 39.36063
+      },
+      "after": {
+        "n": 470,
+        "tp": 45,
+        "fp": 0,
+        "tn": 47,
+        "fn": 0,
+        "abstained_positive": 190,
+        "abstained_negative": 188,
+        "coverage": 0.19574468085106383,
+        "abstention_rate": 0.8042553191489362,
+        "precision": 1.0,
+        "recall_decided": 1.0,
+        "f1_decided": 1.0,
+        "fpr_decided": 0.0,
+        "fnr_decided": 0.0,
+        "recall_all_positive": 0.19148936170212766,
+        "missed_or_unconfirmed_positive_rate": 0.8085106382978723,
+        "false_alert_rate_all_negative": 0.0,
+        "correct_decision_rate_all": 0.19574468085106383,
+        "accuracy_decided": 1.0,
+        "retrieved_positive_at_10": 235,
+        "positives": 235,
+        "latency_ms_median": 17.6149,
+        "latency_ms_p95": 55.826730000000005
+      }
+    },
+    "ki07": {
+      "transitions": [
+        {
+          "truth": "1",
+          "from": "NOT_MATCHED",
+          "to": "UNCERTAIN",
+          "n": 3
+        },
+        {
+          "truth": "1",
+          "from": "UNCERTAIN",
+          "to": "UNCERTAIN",
+          "n": 224
+        }
+      ],
+      "before": {
+        "n": 227,
+        "tp": 0,
+        "fp": 0,
+        "tn": 0,
+        "fn": 3,
+        "abstained_positive": 224,
+        "abstained_negative": 0,
+        "coverage": 0.013215859030837005,
+        "abstention_rate": 0.986784140969163,
+        "precision": null,
+        "recall_decided": 0.0,
+        "f1_decided": 0.0,
+        "fpr_decided": null,
+        "fnr_decided": 1.0,
+        "recall_all_positive": 0.0,
+        "missed_or_unconfirmed_positive_rate": 1.0,
+        "false_alert_rate_all_negative": null,
+        "correct_decision_rate_all": 0.0,
+        "accuracy_decided": 0.0,
+        "retrieved_positive_at_10": 225,
+        "positives": 227,
+        "latency_ms_median": 14.2706,
+        "latency_ms_p95": 23.20384
+      },
+      "after": {
+        "n": 227,
+        "tp": 0,
+        "fp": 0,
+        "tn": 0,
+        "fn": 0,
+        "abstained_positive": 227,
+        "abstained_negative": 0,
+        "coverage": 0.0,
+        "abstention_rate": 1.0,
+        "precision": null,
+        "recall_decided": null,
+        "f1_decided": null,
+        "fpr_decided": null,
+        "fnr_decided": null,
+        "recall_all_positive": 0.0,
+        "missed_or_unconfirmed_positive_rate": 1.0,
+        "false_alert_rate_all_negative": null,
+        "correct_decision_rate_all": 0.0,
+        "accuracy_decided": null,
+        "retrieved_positive_at_10": 225,
+        "positives": 227,
+        "latency_ms_median": 13.6049,
+        "latency_ms_p95": 24.77826
+      }
+    }
+  }
+}

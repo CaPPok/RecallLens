@@ -5,12 +5,12 @@ import re
 import pytest
 from django.test import Client
 from django.urls import reverse
-from scanner_mock_data import A_ID, A_LOT, A_NAME, stored_review
+from scanner_mock_data import A_ID, A_LOT, A_NAME, CONFIRM, UNCONFIRMED, stored_review, submit
 
 from scanner import engine_client, services
 from scanner import messages as M
 
-TICKS = {"confirm_product_name": "on", "confirm_batch_number": "on", "confirm_scope": "on"}
+TICKS = CONFIRM  # v0.8: một nút xác nhận; phạm vi trả lời ở trang kết quả
 MANUAL = {"product_name": A_NAME, "batch_number": A_LOT, **TICKS}
 
 
@@ -25,7 +25,7 @@ def test_tc05_manual_lookup_and_edits_never_run_ocr(client, fake_engine):
     assert stored_review(client, rid)["decision"]["input_source"] == "MANUAL"
 
     # sửa trường rồi đối chiếu lại trên review của tra cứu tay
-    resp = client.post(reverse("scanner:verify", args=[rid]), {**MANUAL, "batch_number": "0999"})
+    resp = submit(client, reverse("scanner:verify", args=[rid]), {**MANUAL, "batch_number": "0999"}, scope="APPLIES")
     assert resp.status_code == 302
     html = client.get(resp["Location"]).content.decode()
     assert 'data-status="NOT_MATCHED"' in html
@@ -35,13 +35,14 @@ def test_tc05_manual_lookup_and_edits_never_run_ocr(client, fake_engine):
 
 
 def test_manual_lookup_without_ticks_is_never_matched(client):
-    resp = client.post(reverse("scanner:manual"), {"product_name": A_NAME, "batch_number": A_LOT})
+    resp = client.post(reverse("scanner:manual"), {"product_name": A_NAME, "batch_number": A_LOT, **UNCONFIRMED})
     html = client.get(resp["Location"]).content.decode()
     assert 'data-status="MATCHED"' not in html and 'data-status="UNCERTAIN"' in html
 
 
 def test_manual_lookup_keeps_lot_as_string_with_leading_zeros(client):
-    resp = client.post(reverse("scanner:manual"), {"product_name": "BÁNH QUY MẪU B", "batch_number": "0001", **TICKS})
+    resp = submit(client, reverse("scanner:manual"), {"product_name": "BÁNH QUY MẪU B", "batch_number": "0001", **TICKS},
+                  scope="APPLIES")
     rid = re.search(r"/scan/result/([0-9a-f]{32})/", resp["Location"]).group(1)
     stored = stored_review(client, rid)
     assert stored["corrections"]["batch_number"] == "0001" and isinstance(stored["corrections"]["batch_number"], str)
@@ -53,7 +54,7 @@ def test_home_has_four_field_tiles_and_stats_from_read_service(client):
     from recalls.repository import get_dataset_state
 
     html = client.get(reverse("scanner:home")).content.decode()
-    for title in ("Tên sản phẩm", "Số lô", "NSX &amp; HSD", "Quy cách"):
+    for title in ("Tên sản phẩm", "Mã lô", "Ngày sản xuất, hạn sử dụng", "Khối lượng hoặc số lượng"):
         assert f">{title}" in html
     state = get_dataset_state()
     counts = state["counts"]

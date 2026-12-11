@@ -1,4 +1,4 @@
-"""T2.03: engine fixtures follow docs/APP_INTEGRATION.md (contract v0.3)."""
+"""T2.03: engine fixtures follow docs/APP_INTEGRATION.md (contract v0.3; v0.8 adds the scope-step fixtures)."""
 import importlib.util
 import json
 from pathlib import Path
@@ -21,6 +21,11 @@ DECISIONS = {
     "decision_uncertain_missing_batch": ("UNCERTAIN", "MISSING_BATCH"),
     "decision_uncertain_review_record": ("UNCERTAIN", "SOURCE_REVIEW_REQUIRED"),
     "decision_uncertain_conditional": ("UNCERTAIN", "CONDITIONAL_SCOPE_REVIEW"),
+    # v0.8 (contract 4.8)
+    "decision_uncertain_o725_confirmed": ("UNCERTAIN", "NEAR_CANDIDATES_VERIFY"),
+    "decision_uncertain_scope_question": ("UNCERTAIN", "VERIFY_NOTICE_SCOPE"),
+    "decision_uncertain_scope_not_applicable": ("UNCERTAIN", "SCOPE_NOT_APPLICABLE"),
+    "decision_uncertain_scope_undetermined": ("UNCERTAIN", "SCOPE_UNDETERMINED"),
 }
 ALL_FILES = [*DECISIONS, "ocr_fields_matched", "engine_error_ocr_failed", "dataset_min"]
 

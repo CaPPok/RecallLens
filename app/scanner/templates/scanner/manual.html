@@ -4,28 +4,32 @@
 {% block body_class %}rl-has-bottom-bar{% endblock %}
 
 {% block content %}
-<h1 class="rl-page-title">Tra cứu bằng tên và số lô</h1>
+<div class="rl-sheet">
+<div class="rl-pagebar">
+  <a class="rl-iconbtn" href="{% url 'scanner:home' %}" aria-label="Quay lại trang chủ"><svg class="rl-i" aria-hidden="true"><use href="#i-back"/></svg></a>
+  <h1 class="rl-page-title rl-pagebar__title">Tra cứu bằng tên và số lô</h1>
+</div>
 <p class="rl-lead">Nhập thông tin đúng như in trên bao bì. Cùng quy tắc đối chiếu với kiểm tra bằng ảnh.</p>
 
 {% if error_status %}{% include "scanner/_error_card.html" %}{% endif %}
 
-<form method="post" class="rl-form rl-form--grid" id="rl-manual-form" data-busy novalidate>
+<form method="post" class="rl-form rl-form--grid rl-form--manual" id="rl-manual-form" data-busy novalidate>
   {% csrf_token %}
   {% include "scanner/_field_rows.html" %}
-  {# Gợi ý tên (KI-12): chỉ là danh sách để chọn, không tự điền trường khác và không tick xác nhận. #}
+  {# Gợi ý tên (KI-12): chỉ là danh sách để chọn, không tự điền trường khác và không xác nhận. #}
   <datalist id="product-names">{% for name in product_names %}<option value="{{ name }}">{% endfor %}</datalist>
-  <div class="rl-actions mt-3">
-    <a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Kiểm tra bằng ảnh</a>
-  </div>
+  {% include "scanner/_confirm_actions.html" %}
 </form>
+</div>
 {% endblock %}
 
 {% block bottom_bar %}
 <div class="rl-bottom-bar">
   <div class="container rl-container rl-container--scanner">
-    <div class="rl-bottom-bar__inner">
-      <button type="submit" form="rl-manual-form" class="btn btn-primary">
-        <span class="rl-idle-label">Tra cứu &amp; Đối chiếu</span>
+    <div class="rl-bottom-bar__inner rl-bottom-bar__inner--sheet">
+      <a class="btn rl-btn-text" href="{% url 'scanner:home' %}">Hủy</a>
+      <button type="submit" form="rl-manual-form" class="btn btn-primary rl-btn-pill" data-action-submit>
+        <span class="rl-idle-label">Đối chiếu</span>
         <span class="rl-busy-indicator"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang đối chiếu…</span>
       </button>
     </div>

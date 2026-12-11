@@ -1,6 +1,6 @@
 # APP_INTEGRATION.md — Hợp đồng engine ↔ app
 
-**Phiên bản v0.7** · 11/12/2026 · Chủ tài liệu: Kim (TV2)
+**Phiên bản v0.8** · 11/12/2026 · Chủ tài liệu: Kim (TV2)
 
 - Căn cứ: văn bản nhóm "Xác nhận hợp đồng tích hợp DSC – SSIIC" (09/12/2026), thống nhất R1–R6, hai thay đổi wrapper và các yêu cầu bổ sung (mục 9).
 - Xác nhận cá nhân: Kim (TV2) ☑ (09/12/2026) · Tây (TV3) ☑ (09/12/2026, Tây đã xác nhận; Kim ghi vào tài liệu). Mỗi người tự tích sau khi đọc bản v0.2. Không merge module phụ thuộc hợp đồng trước khi cả hai ô được tích.
@@ -8,6 +8,7 @@
 - v0.4 (11/12/2026, Kim quyết theo yêu cầu demo, báo nhóm): đổi **hành vi**, không đổi chữ ký, mã trạng thái hay mã lý do. (1) Mục 3.2: trường số lô, NSX, HSD không có nhãn nhận gợi ý từ dòng không nhãn. (2) Mục 4.6: chốt chặn số lô (KI-07). App không phải sửa để chạy; đề xuất hiển thị cho TV4 ở `docs/KNOWN_ISSUES.md` KI-12.
 - v0.6 (11/12/2026, Kim, theo yêu cầu demo; Kim sửa cả phần `app/scanner` liên quan theo yêu cầu, đã báo Tiên; gộp trên v0.5 `AppMatcher` của Hội và T4.07 dd/mm/yyyy của Tiên): thêm hàm `parse_date` (mục 3.3) và khóa `batch_references` của decision (mục 4.7); ngày NSX/HSD trong `fields` đọc thêm dạng có dấu cách, viết liền (mục 3.2). Không đổi mã trạng thái, mã lý do.
 - v0.7 (11/12/2026, Kim): đổi **hành vi** so mã lô theo ô xác nhận lô (mục 4.6, KI-14). Tick `batch_verified` → so khớp chính xác (bỏ qua hoa/thường), lô lệch không còn là ứng viên; không tick → lô lệch một thao tác hoặc trông giống (O/0, I/L/1, S/5, B/8, Z/2, G/6, dấu phân cách) là ứng viên, kết quả `UNCERTAIN`. Tên gần khớp (KI-15): thêm luật so tên gần (thiếu/thêm từ, bỏ dấu) cho ứng viên, và hồ sơ không có lô (toàn sản phẩm, có điều kiện) được lấy làm ứng viên theo tên dù người dùng có nhập lô. Không đổi chữ ký, mã trạng thái, mã lý do, fixtures. Test TV4 cần sửa: hai test scanner gửi `O725` có tick ô lô nhưng kỳ vọng ứng viên gần giống.
+- v0.8 (11/12/2026, Tây làm theo quyết định của người dùng, chờ Kim và Tiên review): **đổi hợp đồng** (mục 4.8). (1) Xác nhận tên + mã lô là một hành động "Xác nhận thông tin và đối chiếu", gắn với giá trị đã xem; không còn cờ phạm vi chung. (2) Phạm vi trả lời sau khi đã hiện đúng một hồ sơ: `confirmations["scope"] = {record_id, dataset_version, answer}`, `answer` ∈ `APPLIES`, `NOT_APPLICABLE`, `UNKNOWN`. (3) Hai mã lý do mới `SCOPE_NOT_APPLICABLE`, `SCOPE_UNDETERMINED` (UNCERTAIN). (4) Bỏ luật v0.7 "tick lô → so chính xác": lô gần của cùng sản phẩm luôn là ứng viên và cho `UNCERTAIN` kể cả khi đã xác nhận. Chữ ký hàm không đổi. Có 4 fixture mới; fixture `decision_matched.json` sinh bằng hai bước.
 
 Tài liệu này chốt chữ ký ba hàm app dùng: `extract_images`, `decide` (engine, TV2) và `load_recall_dataset` (dữ liệu, TV3). Mọi chi tiết về code hiện có đã đối chiếu với code thật ở git `0f93bc0` (`src/` không đổi từ `0c73210`). Những điểm ghi "v0.2" là hành vi mới của wrapper, chưa có trong code (làm ở T2.03, T2.05).
 
@@ -123,7 +124,7 @@ def decide(fields: dict, corrections: dict | None, confirmations: dict, dataset:
 
 - `fields`: lấy nguyên từ `extract_images`, hoặc dựng tay cho tra cứu thủ công (T4.05).
 - `corrections`: `{tên trường: str}`, chỉ gồm trường người dùng đã sửa. Giá trị sửa không được tính là của OCR và **không làm bật cờ xác nhận nào**.
-- `confirmations`: `{"identity_verified": bool, "batch_verified": bool, "scope_verified": bool}`. Chỉ True khi người dùng tích ô sau khi xem văn bản OCR (quy tắc 5). Thiếu khóa, hoặc giá trị không phải `True` kiểu bool, đều coi là False.
+- `confirmations`: `{"identity_verified": bool, "batch_verified": bool, "scope": {...} | None}` (v0.8, mục 4.8). Hai cờ chỉ True khi người dùng bấm xác nhận sau khi xem văn bản OCR (quy tắc 5); thiếu khóa, hoặc giá trị không phải `True` kiểu bool, đều coi là False. `scope_verified` không còn tác dụng trên app: `app_query` luôn đặt False, phạm vi chỉ đến từ `scope` gắn hồ sơ và phiên bản dữ liệu.
 - `dataset`: kết quả `load_recall_dataset()` (mục 5). Sai định dạng thì ném `EngineError("DATASET_INVALID")`; cả ba nhóm rỗng thì ném `EngineError("DATASET_EMPTY")`.
 - `input_source` (keyword-only): `"OCR"` (mặc định, luồng quét ảnh) hoặc `"MANUAL"` (`/lookup/`). Giá trị khác là lỗi lập trình: ném `ValueError` và test phải bắt được, không đưa thành decision.
 
@@ -131,8 +132,9 @@ def decide(fields: dict, corrections: dict | None, confirmations: dict, dataset:
 
 `decide` làm theo thứ tự:
 1. Dựng query bằng `to_query(fields, corrections, False)`.
-2. Ghi đè `identity_verified`, `batch_verified`, `scope_verified` bằng giá trị trong `confirmations`.
-3. Đặt `input_source`.
+2. Ghi đè `identity_verified`, `batch_verified` bằng giá trị trong `confirmations`; `scope_verified` = False (v0.8).
+3. Đặt `scope_answer` = `bound_scope_answer(confirmations, dataset["version"])`: `{record_id, answer}` hoặc None nếu thiếu, sai dạng hay khác phiên bản dữ liệu (v0.8).
+4. Đặt `input_source`.
 
 Các khóa của query: `input_source`, `market` (`"VN"`), `product_name`, `batch_number`, `manufacture_date`, `expiry_date`, `package_size`, `manufacturer`, `suggested_product_names`, `product_state`, `batch_state`, ba cờ xác nhận.
 
@@ -156,7 +158,7 @@ Các khóa của query: `input_source`, `market` (`"VN"`), `product_name`, `batc
 | --- | --- | --- |
 | `MATCHED` | `EXACT_IDENTITY_BATCH_SCOPE` | Tên và mã lô khớp chính xác một bản ghi clean, không xung đột thuộc tính, đã xác nhận phạm vi (và tên, lô nếu nguồn là OCR) |
 | `MATCHED` | `ALL_BATCHES_SCOPE_VERIFIED` | Đúng một bản ghi thu hồi toàn sản phẩm (không thuộc review, xem mục 4.5), đã xác nhận tên và phạm vi |
-| `NOT_MATCHED` | `VERIFIED_LOT_ABSENT_FROM_SNAPSHOT` | Tên có trong snapshot, mã lô đã xác nhận nhưng không có trong snapshot |
+| `NOT_MATCHED` | `VERIFIED_LOT_ABSENT_FROM_SNAPSHOT` | Tên có trong snapshot, tên và mã lô đã xác nhận, mã lô không có trong snapshot và **không còn ứng viên của cùng sản phẩm hoặc tên gần** (v0.8). Không cần câu trả lời phạm vi |
 | `NOT_MATCHED` | `NO_EXACT_RECORD_IN_SNAPSHOT` | Không có bản ghi chính xác, không có ứng viên gần |
 | `UNCERTAIN` | `MISSING_OR_UNVERIFIED_PRODUCT` | Chưa có tên sản phẩm |
 | `UNCERTAIN` | `AMBIGUOUS_INPUT` | Trường tên hoặc lô ở trạng thái không chắc chắn |
@@ -168,12 +170,14 @@ Các khóa của query: `input_source`, `market` (`"VN"`), `product_name`, `batc
 | `UNCERTAIN` | `SOURCE_REVIEW_REQUIRED` | Khớp bản ghi nhóm review, kể cả khi chốt chặn mục 4.5 hạ cấp từ `MATCHED` |
 | `UNCERTAIN` | `ATTRIBUTE_CONFLICT` | Khớp tên và lô nhưng NSX, HSD, nhà sản xuất hoặc quy cách mâu thuẫn |
 | `UNCERTAIN` | `MULTIPLE_EXACT_RECORDS` | Nhiều bản ghi khớp chính xác |
-| `UNCERTAIN` | `VERIFY_NOTICE_SCOPE` | Khớp chính xác, chưa xác nhận phạm vi |
+| `UNCERTAIN` | `VERIFY_NOTICE_SCOPE` | Khớp chính xác đúng một hồ sơ (lô cụ thể hoặc toàn sản phẩm), chưa có câu trả lời phạm vi cho hồ sơ đó (v0.8: `evidence` có đúng một hồ sơ để hỏi) |
+| `UNCERTAIN` | `SCOPE_NOT_APPLICABLE` | v0.8: người dùng trả lời "Không phù hợp" cho phạm vi của hồ sơ đang hiện. Không bao giờ thành `NOT_MATCHED` |
+| `UNCERTAIN` | `SCOPE_UNDETERMINED` | v0.8: người dùng trả lời "Chưa xác định" |
 | `UNCERTAIN` | `VERIFY_OCR_IDENTITY_AND_BATCH` | Khớp chính xác từ OCR, chưa xác nhận tên và lô |
 | `UNCERTAIN` | `NEAR_CANDIDATES_VERIFY` | Không khớp chính xác nhưng có ứng viên gần; từ v0.4 cả khi tên lạ nhưng mã lô trùng chính xác lô của hồ sơ (mục 4.6) |
 | `UNCERTAIN` | `VERIFY_OCR_FIELDS` | Nguồn OCR, chưa xác nhận tên và lô, không có ứng viên |
 
-Mã thứ 19, `NAME_ONLY_BASELINE`, chỉ có ở M0 (dùng cho đánh giá); app không gặp mã này.
+Mã `NAME_ONLY_BASELINE` chỉ có ở M0 (dùng cho đánh giá); app không gặp mã này. Từ v0.8 có 20 mã lý do.
 
 ### 4.5 Chốt chặn hồ sơ review (v0.2)
 
@@ -187,7 +191,7 @@ Hồ sơ review không bao giờ là căn cứ cho `MATCHED`, bất kể `recall
 
 - Ứng viên gồm các hồ sơ theo luật tên cũ (tên chính xác hoặc similarity ≥ 0,85, lô gần tối đa một thao tác khi có lô) và hồ sơ SPECIFIC_BATCH có cùng mã lô, kể cả thiếu tên. Nếu đã có tên gần, các hồ sơ tìm được theo lô vẫn tham gia xếp hạng. Danh sách duy nhất theo record_id, tối đa 10. Thứ tự ưu tiên lần lượt là tên đúng, mã đúng cả hoa thường, không có thuộc tính mâu thuẫn, số thuộc tính trùng, độ giống tên, khoảng cách lô và record_id. Khi thiếu tên, gợi ý OCR chỉ giúp xếp hạng. Hồ sơ nhiều hơn 10 có thể bị cắt.
 - Khóa lô chính xác giữ nguyên số 0 đầu, chữ hoa thường và dấu phân cách. Để tương thích v0.4, khác biệt chỉ về hoa thường vẫn có thể tạo ứng viên. `batch_edit_distance` tính trên chuỗi viết hoa để tìm ứng viên. Giá trị 0 của trường này không đủ chứng minh lô chính xác. Không tự thay O/0 hoặc I/1. Ứng viên không tự xác lập danh tính.
-- **So mã lô theo ô xác nhận lô (v0.7, KI-14).**
+- **So mã lô theo ô xác nhận lô (v0.7, KI-14) — đã thay bằng mục 4.8 ở v0.8.** Ứng viên theo lô nay luôn dùng luật "không tick" bên dưới, dù lô đã xác nhận hay chưa.
   - *Tick `batch_verified`* (người dùng đã đối chiếu từng ký tự): mã lô so khớp chính xác, chỉ bỏ qua hoa/thường. Ứng viên theo lô chỉ gồm hồ sơ cùng mã (`batch_edit_distance` = 0). Ví dụ `O725` có tick, đủ ba cờ → `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT`, hồ sơ `0725` không nằm trong candidates. Khác biệt chỉ về hoa/thường với lô của cùng sản phẩm (`51240017a1`) không bao giờ thành `NOT_MATCHED`: ra `UNCERTAIN NEAR_CANDIDATES_VERIFY`.
   - *Không tick*: mã lô so lệch. Ứng viên gồm hồ sơ có lô lệch tối đa một thao tác, hoặc có cùng "hình dạng" sau khi viết hoa, bỏ dấu phân cách `. / _ -` và khoảng trắng, gộp ký tự dễ nhầm O/0, I/L/1, S/5, B/8, Z/2, G/6 (`matching_app.lot_shape`; ví dụ `5124-0017A1`, `5124OO17A1` với `51240017A1`). Kết quả `UNCERTAIN NEAR_CANDIDATES_VERIFY`. Hình dạng chỉ dùng để gợi ý ứng viên, không bao giờ xác nhận khớp hay sửa mã người dùng nhập.
   - Chỉ đổi `matching_app.AppMatcher`; `matching.RecallMatcher` (DSC, M2 oracle) giữ nguyên. Ô tên (`identity_verified`) không áp dụng quy tắc này (Kim chốt 11/12): tên trên bao bì thường khác tên trong văn bản thu hồi (KI-07), nên tên luôn so gần khớp để tạo ứng viên.
@@ -201,6 +205,38 @@ Hồ sơ review không bao giờ là căn cứ cho `MATCHED`, bất kể `recall
 - ALL_BATCHES không cần lô hoặc đối chiếu cặp ngày theo lô. Khi cả hai phía có thông tin, đối chiếu quy cách, nhà sản xuất, bên chịu trách nhiệm và mô tả phạm vi. Cần xác nhận danh tính và phạm vi. Nếu có hồ sơ đúng lô cùng tồn tại với hồ sơ toàn sản phẩm, yêu cầu xác minh MULTIPLE_SCOPE_RECORDS. Nhiều thông báo toàn sản phẩm cũng cần phân giải riêng. Hồ sơ có điều kiện hoặc review không tự hỗ trợ MATCHED.
 - Ngoài sáu trường hiện có, caller có thể chủ động truyền `responsible_company` và `geographic_scope` trong corrections để đối chiếu khi có thông tin từ nguồn. Giá trị địa lý là mô tả phạm vi đang xác minh; hai mô tả khác nhau yêu cầu xem lại. App không suy vị trí người dùng hoặc phân giải địa danh. Các cờ chỉ nhận boolean True thực sự từ confirmations. OCR và tra cứu thủ công giữ nguyên điều kiện riêng của từng nguồn.
 - Khi danh tính đã khớp chính xác một sản phẩm và người dùng xác nhận tên, lô, phạm vi, lô của một sản phẩm khác có thể xuất hiện trong candidates dù kết quả là VERIFIED_LOT_ABSENT_FROM_SNAPSHOT. TV4 nên tiếp tục hiển thị riêng danh sách ứng viên và evidence. TV3 tiếp tục tăng version khi dữ liệu đổi. Fixture `decision_uncertain_lot_only.json` minh họa trường hợp chỉ trùng lô.
+
+### 4.8 Xác nhận một bước, phạm vi theo hồ sơ, ứng viên gần (v0.8)
+
+Chỉ đổi `matching_app.AppMatcher` (cây quyết định riêng của app, `AppMatcher.match`), `app_contract`, `app_api`, mock và app. `matching.RecallMatcher` (DSC, M2 oracle) và mọi artifact nghiên cứu giữ nguyên.
+
+**Xác nhận (app).** Trang xác minh và tra cứu không còn ô tick. Nút "Xác nhận thông tin và đối chiếu" (`action=confirm`) xác nhận tên và mã lô đang hiển thị; ô trống thì không được xác nhận. Nút "Đối chiếu khi chưa xác nhận" (`action=unconfirmed`) là nút mặc định khi bấm Enter. Thiếu hoặc sai `action` → form lỗi 400. App lưu kèm giá trị đã xem (`identity_value`, `batch_value`). Mỗi lần đối chiếu lại, một cờ chỉ bật nếu giá trị đang dùng vẫn bằng giá trị đã xem, nên sửa sau khi xác nhận làm mất xác nhận cũ. Không có lựa chọn nào xác nhận phạm vi.
+
+**Hồ sơ không nêu điều kiện.** Nếu hồ sơ duy nhất không có đơn vị, nhà sản xuất, địa bàn hay quy cách, app không hỏi câu chung chung: hiện nguồn, giữ `UNCERTAIN`, từ chối câu trả lời (400). Snapshot 06/12/2026 không có hồ sơ clean/supplement nào như vậy (0/275).
+
+**Phạm vi.** Chỉ hỏi khi decision là `VERIFY_NOTICE_SCOPE`, `SCOPE_NOT_APPLICABLE` hoặc `SCOPE_UNDETERMINED` với đúng một hồ sơ trong `evidence`. Trang kết quả hiện hồ sơ đó, link nguồn và các điều kiện có trong hồ sơ (đơn vị chịu trách nhiệm/nhập khẩu, nhà sản xuất, địa bàn, quy cách; không suy diễn). Người dùng chọn "Phù hợp" / "Không phù hợp" / "Chưa xác định" (POST `scan/result/<id>/scope/`, CSRF). App gửi `confirmations["scope"] = scope_answer(record_id, dataset_version, answer)`.
+- `APPLIES` → engine chạy lại toàn bộ cây quyết định. `MATCHED` chỉ khi mọi điều kiện khác vẫn thỏa (khớp chính xác, không xung đột thuộc tính, không review/có điều kiện, OCR đã xác nhận tên và lô).
+- `NOT_APPLICABLE` → `UNCERTAIN SCOPE_NOT_APPLICABLE`; `UNKNOWN` → `UNCERTAIN SCOPE_UNDETERMINED`. Không bao giờ `NOT_MATCHED`.
+- Câu trả lời cho hồ sơ khác, hoặc phiên bản dữ liệu khác, bị bỏ: decision hỏi lại. App từ chối (400) câu trả lời không khớp hồ sơ hay phiên bản đang hiện. Gửi lại form xác minh thì câu trả lời cũ bị xóa.
+- Hồ sơ review và hồ sơ có điều kiện dừng ở chốt chặn trước bước phạm vi, nên không bao giờ được hỏi và không thể thành `MATCHED`.
+
+**Thứ tự cây quyết định của app** (khác DSC ở các bước in đậm):
+1. Thiếu tên → `MISSING_OR_UNVERIFIED_PRODUCT`; trạng thái trường mơ hồ → `AMBIGUOUS_INPUT`; thị trường → `MARKET_NOT_VERIFIED`.
+2. Chốt chặn (`_guard`): `CONDITIONAL_SCOPE_REVIEW`, `SOURCE_REVIEW_REQUIRED`, `ATTRIBUTE_CONFLICT`, `MULTIPLE_SCOPE_RECORDS`.
+3. Hồ sơ toàn sản phẩm: chưa xác nhận tên → `VERIFY_PRODUCT_AND_LOCAL_SCOPE`; nhiều hồ sơ → `MULTIPLE_SCOPE_RECORDS`; **một hồ sơ → bước phạm vi**.
+4. Thiếu lô → `MISSING_BATCH`. Lô khớp chính xác hồ sơ review → `SOURCE_REVIEW_REQUIRED`.
+5. Khớp chính xác hồ sơ clean: xung đột → `ATTRIBUTE_CONFLICT`; nhiều hồ sơ → `MULTIPLE_EXACT_RECORDS`; **OCR chưa xác nhận tên và lô → `VERIFY_OCR_IDENTITY_AND_BATCH` (trước bước phạm vi)**; **còn lại → bước phạm vi**.
+6. **Không khớp chính xác, còn ứng viên của cùng sản phẩm hoặc tên gần, hoặc hồ sơ mang đúng mã lô đã gõ dưới một tên chứa mọi từ đã gõ (gõ thiếu tên: "HAGASCONE" cho "HAGASCONE FORTE") → `UNCERTAIN NEAR_CANDIDATES_VERIFY`, kể cả khi đã xác nhận.**
+7. Tên có trong dữ liệu, tên và lô đã xác nhận → `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT`. **Không cần câu trả lời phạm vi** (không có hồ sơ nào để đọc phạm vi).
+8. Còn ứng viên khác (sản phẩm khác cùng lô) → `NEAR_CANDIDATES_VERIFY`; OCR chưa xác nhận → `VERIFY_OCR_FIELDS`; còn lại → `NOT_MATCHED NO_EXACT_RECORD_IN_SNAPSHOT`.
+
+**Ứng viên gần.** Luật tạo ứng viên không đổi so với mục 4.6 (một thao tác sửa, hoặc cùng `lot_shape`; tên gần KI-15), nhưng áp dụng cả khi lô đã xác nhận. Không thay O/0, I/1; ứng viên không bao giờ thành evidence.
+
+**Khác với pipeline nghiên cứu (DSC).** `RecallMatcher` kiểm phạm vi trước tên/lô OCR, và trả `VERIFIED_LOT_ABSENT` trước khi xét ứng viên. Đo trên snapshot 06/12/2026 (227 lô clean, 3.091 cặp đột biến một ký tự: đổi ký tự dễ nhầm, xóa một ký tự, thay một chữ số; tên đúng, tên + lô đã xác nhận, `MANUAL`, chưa trả lời phạm vi): DSC M2 đủ ba cờ cho `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT` 3.074 cặp; app v0.8 cho 0 `NOT_MATCHED`. Cụ thể: 3.074 `UNCERTAIN NEAR_CANDIDATES_VERIFY`, 16 `VERIFY_NOTICE_SCOPE` (đột biến trùng lô thật khác của cùng sản phẩm), 1 `MULTIPLE_EXACT_RECORDS`. Lệnh: `python src/evaluation/lot_mutations.py --out artifacts/metrics/lot_mutations_v08/lot_mutations_v1.json`. Các script đánh giá cũ (`matching_app.py`, `e2e_mini.py`, `equivalence.py`) gọi qua `decide_as_user`: cờ `scope_verified=True` cũ được phát lại thành câu trả lời `APPLIES` cho hồ sơ đang hiện. Artifact cũ không chạy lại, không ghi đè.
+
+**Đo chi tiết (rà soát 11/12, `--detailed`, `artifacts/metrics/lot_mutations_v08/lot_mutations_v2.json`).** 3.091 cặp (3.018 cặp tên + lô khác nhau; chỉ loại trùng trong cùng một hồ sơ). App: 3.091 `UNCERTAIN`, 0 `MATCHED`, 0 `NOT_MATCHED`, 0 lỗi kỹ thuật. Hồ sơ gốc có trong `candidates` 3.091/3.091; ứng viên mỗi ca: trung vị 1, tối đa 10 (giới hạn 10, 110 ca chạm giới hạn). Đột biến trùng một lô thật khác: cùng sản phẩm 15 (14 `VERIFY_NOTICE_SCOPE` cho đúng hồ sơ trùng, 1 `MULTIPLE_EXACT_RECORDS`), chỉ trùng lô của sản phẩm khác 251. Ca đối chứng trên 227 hồ sơ clean: lô đúng chưa trả lời phạm vi 215 `VERIFY_NOTICE_SCOPE`, 10 `MULTIPLE_EXACT_RECORDS` (hồ sơ trùng tên + lô), 2 `SOURCE_REVIEW_REQUIRED` (cùng tên + lô có hồ sơ review); trả lời "Phù hợp" 215 `MATCHED`; "Không phù hợp" 215 `SCOPE_NOT_APPLICABLE`; lô khác hẳn `ZQ9999999` 227 `NOT_MATCHED VERIFIED_LOT_ABSENT`; tên sai + lô đúng 227 `UNCERTAIN`; 11 hồ sơ review + "Phù hợp" 11 `SOURCE_REVIEW_REQUIRED`; 1 hồ sơ có điều kiện + "Phù hợp" `CONDITIONAL_SCOPE_REVIEW`; 47 hồ sơ toàn sản phẩm + "Phù hợp" 45 `MATCHED`, 2 `MULTIPLE_SCOPE_RECORDS`. Benchmark `matching_controlled.csv` v0.7 → v0.8 (`benchmark_v07_vs_v08.json`): test 1.800 ca và development 470 ca không đổi trạng thái ca nào; dò KI-07 (227 tên bỏ từ cuối, đã xác nhận) 3 ca `NOT_MATCHED` → `UNCERTAIN`, còn 0 `NOT_MATCHED`.
+
+**Hàm trợ giúp** (`src/modeling/app_contract.py`): `scope_answer`, `bound_scope_answer`, `decide_with_scope_answer` (mô phỏng hai bước cho test, fixtures), `decide_as_user` (bộ chuyển cho test và script viết trước v0.8).
 
 ### 4.7 Hồ sơ cùng số lô để tham khảo (v0.6)
 
@@ -283,8 +319,8 @@ Dữ liệu mẫu và kết quả theo thao tác người dùng (OCR, chưa sử
 
 | Tên sản phẩm | Mã lô | Nhóm, phạm vi | Đủ 3 cờ xác nhận | Thiếu cờ |
 | --- | --- | --- | --- | --- |
-| SẢN PHẨM MẪU A | `0725` | clean, `SPECIFIC_BATCH` | `MATCHED EXACT_IDENTITY_BATCH_SCOPE` | `UNCERTAIN VERIFY_NOTICE_SCOPE` / `VERIFY_OCR_IDENTITY_AND_BATCH` |
-| SẢN PHẨM MẪU A | `O725` | — | `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT`, không có ứng viên `0725` (v0.7: ô lô đã tick → so chính xác) | `UNCERTAIN NEAR_CANDIDATES_VERIFY` (ứng viên `0725`) khi chưa tick ô lô |
+| SẢN PHẨM MẪU A | `0725` | clean, `SPECIFIC_BATCH` | `MATCHED EXACT_IDENTITY_BATCH_SCOPE` (v0.8: sau khi trả lời "Phù hợp"; trước đó `VERIFY_NOTICE_SCOPE`) | `UNCERTAIN VERIFY_OCR_IDENTITY_AND_BATCH` |
+| SẢN PHẨM MẪU A | `O725` | — | v0.8: `UNCERTAIN NEAR_CANDIDATES_VERIFY`, ứng viên `0725` | `UNCERTAIN NEAR_CANDIDATES_VERIFY` (ứng viên `0725`) |
 | SẢN PHẨM MẪU A | `9999` | — | `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT` | `UNCERTAIN VERIFY_OCR_FIELDS` |
 | SẢN PHẨM MẪU A | rỗng | — | `UNCERTAIN MISSING_BATCH` | như bên trái |
 | BÁNH QUY MẪU B | `0001` | clean, `SPECIFIC_BATCH` | `MATCHED EXACT_IDENTITY_BATCH_SCOPE` | như dòng `0725` |
@@ -292,7 +328,7 @@ Dữ liệu mẫu và kết quả theo thao tác người dùng (OCR, chưa sử
 | NƯỚC TƯƠNG MẪU D | (không cần) | supplement, `ALL_BATCHES` | `MATCHED ALL_BATCHES_SCOPE_VERIFIED` | `UNCERTAIN VERIFY_PRODUCT_AND_LOCAL_SCOPE` |
 | KẸO DẺO MẪU E | (không cần) | supplement, `CONDITIONAL` | `UNCERTAIN CONDITIONAL_SCOPE_REVIEW` | như bên trái |
 
-Với `input_source="MANUAL"`, không cần cờ tên và lô, chỉ cần `scope_verified`, như engine thật.
+Với `input_source="MANUAL"`, khớp chính xác không cần cờ tên và lô, chỉ cần câu trả lời phạm vi "Phù hợp" (v0.8), như engine thật. Cột "Đủ 3 cờ" từ v0.8 nghĩa là: xác nhận tên + lô, rồi trả lời "Phù hợp" khi được hỏi.
 
 ### 7.2 Fixtures — `tests/fixtures/engine/`
 
@@ -302,12 +338,16 @@ Toàn bộ là dữ liệu giả: tên chứa "MẪU", số văn bản `VB-MẪU
 | --- | --- |
 | `dataset_min.json` | Dataset đúng mục 5: clean 2 dòng (lô `0725`, `0001`), review 1 dòng (`0042`), supplement 2 dòng (`ALL_BATCHES`, `CONDITIONAL`); `version` = `fixture-1` |
 | `ocr_fields_matched.json` | Kết quả `extract_images` mock |
-| `decision_matched.json` | `0725`, đủ cờ → `MATCHED EXACT_IDENTITY_BATCH_SCOPE` |
+| `decision_matched.json` | `0725`, xác nhận tên + lô rồi trả lời "Phù hợp" → `MATCHED EXACT_IDENTITY_BATCH_SCOPE` |
 | `decision_not_matched.json` | `9999`, đủ cờ → `NOT_MATCHED VERIFIED_LOT_ABSENT_FROM_SNAPSHOT` |
 | `decision_uncertain_0725_o725.json` | `O725`, chưa xác nhận → `UNCERTAIN NEAR_CANDIDATES_VERIFY`, ứng viên `0725` (khoảng cách 1) |
 | `decision_uncertain_missing_batch.json` | lô rỗng → `UNCERTAIN MISSING_BATCH` |
 | `decision_uncertain_review_record.json` | SỮA BỘT MẪU C, `0042` → `UNCERTAIN SOURCE_REVIEW_REQUIRED` |
 | `decision_uncertain_conditional.json` | KẸO DẺO MẪU E → `UNCERTAIN CONDITIONAL_SCOPE_REVIEW` |
+| `decision_uncertain_o725_confirmed.json` | v0.8: `O725`, tên + lô đã xác nhận → `UNCERTAIN NEAR_CANDIDATES_VERIFY`, ứng viên `0725` |
+| `decision_uncertain_scope_question.json` | v0.8: `0725`, tên + lô đã xác nhận, chưa trả lời phạm vi → `UNCERTAIN VERIFY_NOTICE_SCOPE` |
+| `decision_uncertain_scope_not_applicable.json` | v0.8: trả lời "Không phù hợp" → `UNCERTAIN SCOPE_NOT_APPLICABLE` |
+| `decision_uncertain_scope_undetermined.json` | v0.8: trả lời "Chưa xác định" → `UNCERTAIN SCOPE_UNDETERMINED` |
 | `engine_error_ocr_failed.json` | `{"code": "OCR_FAILED", "message": ..., "mock": true}` |
 
 ## 8. Kiểm thử bắt buộc
@@ -370,3 +410,4 @@ Import hai lần không nhân đôi; upsert theo `record_id`; mã lô giữ số
 | v0.4 | 11/12/2026 | Gợi ý cho số lô, NSX, HSD không có nhãn (mục 3.2); chốt chặn số lô KI-07 (mục 4.6). Không đổi chữ ký, mã trạng thái, mã lý do; mock và fixtures không đổi. |
 | v0.5 | 11/12/2026 | M2 riêng cho app, hợp nhất ứng viên và kiểm tra thuộc tính/phạm vi (mục 4.6). |
 | v0.6 | 11/12/2026 | Hàm `parse_date` (mục 3.3) ở `app_api`, `app_api_mock`, `engine_client`; khóa `batch_references` (mục 4.7, cả mock; 6 fixture decision thêm khóa này); ngày dạng có dấu cách/viết liền vào `candidates` (mục 3.2). Gộp trên v0.5 của Hội (`AppMatcher`), bỏ chốt chặn số lô v0.4 vì `AppMatcher` đã lấy ứng viên theo số lô. |
+| v0.8 | 11/12/2026 | Xác nhận một bước gắn giá trị đã xem; phạm vi trả lời theo hồ sơ + phiên bản dữ liệu (`confirmations["scope"]`); hai mã lý do `SCOPE_NOT_APPLICABLE`, `SCOPE_UNDETERMINED`; lô gần luôn là ứng viên kể cả khi đã xác nhận; `VERIFIED_LOT_ABSENT` không cần phạm vi nhưng nhường cho ứng viên gần (mục 4.8). 4 fixture mới. Tây làm theo quyết định của người dùng; chờ Kim (TV2) và Tiên (TV4) review. |

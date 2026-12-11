@@ -4,7 +4,8 @@ import re
 
 import pytest
 from django.urls import reverse
-from scanner_mock_data import A_ID, A_LOT, A_NAME, ALL_BATCHES_NAME, CONDITIONAL_NAME
+from scanner_mock_data import (A_ID, A_LOT, A_NAME, ALL_BATCHES_NAME, CONDITIONAL_NAME, CONFIRM, UNCONFIRMED,
+                               submit)
 
 from scanner import engine_client
 from scanner import messages as M
@@ -14,16 +15,17 @@ DISCLAIMER = M.disclaimer("fixture-1")
 LABELS = {"MATCHED": "Khớp hồ sơ thu hồi", "NOT_MATCHED": "Chưa thấy trong dữ liệu đã thu thập",
           "UNCERTAIN": "Cần xác minh"}
 
-ALL_TICKS = {"confirm_product_name": "on", "confirm_batch_number": "on", "confirm_scope": "on"}
+# v0.8 (hợp đồng mục 4.8): một nút xác nhận tên + mã lô; MATCHED cần thêm câu trả lời «Phù hợp» cho hồ sơ đang hiện.
 CASES = {
-    "MATCHED": {"product_name": A_NAME, "batch_number": A_LOT, **ALL_TICKS},
-    "NOT_MATCHED": {"product_name": A_NAME, "batch_number": "0999", **ALL_TICKS},
-    "UNCERTAIN": {"product_name": A_NAME, "confirm_product_name": "on"},
+    "MATCHED": {"product_name": A_NAME, "batch_number": A_LOT, **CONFIRM},
+    "NOT_MATCHED": {"product_name": A_NAME, "batch_number": "0999", **CONFIRM},
+    "UNCERTAIN": {"product_name": A_NAME, **CONFIRM},
 }
 
 
-def result_html(client, data) -> str:
-    resp = client.post(reverse("scanner:manual"), data)
+def result_html(client, data, scope="APPLIES") -> str:
+    """Gửi tra cứu; nếu kết quả hỏi phạm vi thì trả lời ``scope`` (như người dùng bấm nút)."""
+    resp = submit(client, reverse("scanner:manual"), data, scope=scope)
     assert resp.status_code == 302
     return client.get(resp["Location"]).content.decode()
 
@@ -67,7 +69,7 @@ def test_matched_has_evidence_table_with_source_columns(client):
 
 
 def test_conditions_column_lists_only_values_present_in_the_record(client):
-    html = result_html(client, {"product_name": CONDITIONAL_NAME, "confirm_product_name": "on", "confirm_scope": "on"})
+    html = result_html(client, {"product_name": CONDITIONAL_NAME, **CONFIRM})
     table = re.search(r"<table[^>]*data-evidence-table.*?</table>", html, re.S).group(0)
     assert "Thu hồi có điều kiện" in table
     row = {"recall_scope": "CONDITIONAL", "manufacture_date_norm": "2026-01-02", "package_size": "200g",
@@ -76,12 +78,13 @@ def test_conditions_column_lists_only_values_present_in_the_record(client):
     assert M.scope_conditions({"recall_scope": "SPECIFIC_BATCH", "package_size": "200g"}) == ""
 
 
-def test_all_batches_match_needs_user_ticks_and_never_from_code(client):
-    unticked = result_html(client, {"product_name": ALL_BATCHES_NAME})
-    assert 'data-status="MATCHED"' not in unticked
-    ticked = result_html(client, {"product_name": ALL_BATCHES_NAME, "confirm_product_name": "on",
-                                  "confirm_scope": "on"})
-    assert 'data-status="MATCHED"' in ticked
+def test_all_batches_match_needs_user_actions_and_never_from_code(client):
+    unconfirmed = result_html(client, {"product_name": ALL_BATCHES_NAME, **UNCONFIRMED})
+    assert 'data-status="MATCHED"' not in unconfirmed
+    no_scope_answer = result_html(client, {"product_name": ALL_BATCHES_NAME, **CONFIRM}, scope=None)
+    assert 'data-status="UNCERTAIN"' in no_scope_answer and "data-scope-ask" in no_scope_answer
+    answered = result_html(client, {"product_name": ALL_BATCHES_NAME, **CONFIRM})
+    assert 'data-status="MATCHED"' in answered
 
 
 def test_uncertain_has_reverify_and_manual_buttons_matched_does_not(client):
@@ -96,7 +99,7 @@ def test_ocr_uncertain_reverify_goes_back_to_review_page(client):
     from test_scanner_flow import start_scan  # noqa: PLC0415 - helper dùng chung của test luồng
 
     rid = start_scan(client)
-    client.post(reverse("scanner:verify", args=[rid]), {"product_name": A_NAME, "batch_number": A_LOT})
+    client.post(reverse("scanner:verify", args=[rid]), {"product_name": A_NAME, "batch_number": A_LOT, **UNCONFIRMED})
     html = client.get(reverse("scanner:result", args=[rid])).content.decode()
     assert re.search(rf'href="{reverse("scanner:verify", args=[rid])}"[^>]*>Xác minh lại</a>', html)
     assert ">Chụp lại</a>" in html and ">Nhập tay</a>" in html

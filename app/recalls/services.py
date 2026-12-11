@@ -10,8 +10,8 @@ from urllib.parse import urlparse
 from src.utils.data_utils import batch_key, iso_date, name_key
 
 from .columns import CSV_COLUMNS, VALID_SCOPES
-from .importer import DATE_COLUMNS, _upsert_notice, _upsert_product
-from .models import RecallRecord
+from .importer import DATE_COLUMNS
+from .models import Product, RecallNotice, RecallRecord
 
 
 def recompute_derived_fields(record: RecallRecord) -> None:
@@ -63,6 +63,8 @@ def validate_record_business_rules(record: RecallRecord, *, target_group: str | 
         errors.append('Thiếu recall_id.')
     if not record.product_name.strip():
         errors.append('Thiếu tên sản phẩm (product_name).')
+    elif len(name_key(record.product_name)) > RecallRecord._meta.get_field('product_key').max_length:
+        errors.append('Tên sản phẩm quá dài: khóa chuẩn hóa vượt 500 ký tự.')
 
     scope = record.recall_scope
     if scope not in VALID_SCOPES:
@@ -104,10 +106,18 @@ def validate_for_clean_approval(record: RecallRecord) -> list[str]:
 
 
 def sync_record_relations(record: RecallRecord) -> None:
-    """Ensure `record.product` and `record.notice` reflect the record's CSV fields."""
+    """Point `record.product` / `record.notice` at the entities matching the record's fields.
+
+    Editing one record never rewrites a Product or RecallNotice shared with other records:
+    an existing entity is reused as is, a missing one is created from this record. Shared
+    fields are changed on the Product or RecallNotice page, which syncs all records (ADM-16).
+    """
     row = {col: getattr(record, col) for col in CSV_COLUMNS}
-    record.product = _upsert_product(row)
-    record.notice = _upsert_notice(row)
+    keys = {k: row[k] for k in ('product_key', 'manufacturer_key', 'package_key')}
+    record.product, _ = Product.objects.get_or_create(
+        **keys, defaults={k: row[k] for k in PRODUCT_SYNC_FIELDS})
+    record.notice, _ = RecallNotice.objects.get_or_create(
+        recall_id=row['recall_id'], defaults={k: row[k] for k in NOTICE_SYNC_FIELDS})
 
 
 def approve_review_record(record: RecallRecord) -> tuple[bool, list[str]]:
@@ -123,3 +133,49 @@ def approve_review_record(record: RecallRecord) -> tuple[bool, list[str]]:
     sync_record_relations(record)
     record.save()
     return True, []
+
+
+def matching_snapshot(record: RecallRecord) -> tuple:
+    """Everything the matcher and the DB adapter read from a record (R5 visibility + 62 columns)."""
+    return (
+        record.source_group,
+        record.review_status,
+        record.is_active,
+        *(getattr(record, col) for col in CSV_COLUMNS),
+    )
+
+
+# Fields a Product or RecallNotice edit pushes down to its RecallRecords (ADM-16).
+PRODUCT_SYNC_FIELDS = ('product_name', 'brand', 'product_category', 'manufacturer', 'package_size')
+NOTICE_SYNC_FIELDS = ('document_number', 'issuing_authority', 'notice_date', 'recall_type', 'source_url')
+
+
+def product_identity(product_name: str, manufacturer: str, package_size: str) -> dict:
+    """Product identity keys, computed with the repo normalization (R1)."""
+    return {
+        'product_key': name_key(product_name),
+        'manufacturer_key': name_key(manufacturer),
+        'package_key': name_key(package_size),
+    }
+
+
+def apply_related_values(record: RecallRecord, values: dict) -> bool:
+    """Copy synced fields onto a record and recompute derived columns.
+
+    Returns True if the record's matching data changed (caller bumps versions and saves).
+    """
+    before = matching_snapshot(record)
+    for name, value in values.items():
+        setattr(record, name, value)
+    recompute_derived_fields(record)
+    return matching_snapshot(record) != before
+
+
+def related_value_errors(records, values: dict) -> list[str]:
+    """Business-rule errors the synced values would cause, checked on unsaved copies."""
+    errors: list[str] = []
+    for record in records:
+        apply_related_values(record, values)
+        for message in validate_record_business_rules(record):
+            errors.append(f'{record.record_id}: {message}')
+    return errors

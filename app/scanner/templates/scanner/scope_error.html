@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Lỗi kỹ thuật{% endblock %}
+
+{% block content %}
+{# Lỗi kỹ thuật khi đối chiếu lại sau câu trả lời phạm vi: chỉ thẻ lỗi, không hiện trạng thái nào (quy tắc 1). #}
+<h1 class="rl-page-title">Chưa đối chiếu lại được</h1>
+{% include "scanner/_error_card.html" %}
+<div class="rl-actions mt-3">
+  <a class="btn btn-outline-secondary" href="{% url 'scanner:verify' review_id=scan.id %}">Quay lại trang xác minh</a>
+</div>
+{% endblock %}

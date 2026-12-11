@@ -7,7 +7,7 @@ from django.core.paginator import Paginator
 from django.http import FileResponse, Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_GET, require_http_methods
+from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from . import messages as P
 from . import services
@@ -15,6 +15,22 @@ from .engine_client import EngineError
 from .forms import ManualLookupForm, UploadForm, VerificationForm
 
 PAGE_SIZE = 20
+NOTICE_STRIP_DAYS = 7
+
+
+def _notice_strip(records: list[dict]) -> list[dict]:
+    """Dải ngày trên trang chủ: tối đa 7 ngày ban hành văn bản gần nhất CÓ trong dữ liệu (không phải lịch).
+
+    Mỗi ngày kèm số dòng hồ sơ thật; ngày mới nhất được tô. Không có ngày nào thì trả danh sách rỗng.
+    """
+    counts: dict[str, int] = {}
+    for r in records:
+        iso = (r.get("notice_date_norm") or r.get("notice_date") or "").strip()
+        if len(iso) == 10 and iso[4] == "-" and iso[7] == "-":
+            counts[iso] = counts.get(iso, 0) + 1
+    days = sorted(counts)[-NOTICE_STRIP_DAYS:]
+    return [{"iso": d, "day": d[8:10], "month": f"Th{int(d[5:7])}", "year": d[:4], "label": P.format_date(d),
+             "rows": counts[d], "latest": d == days[-1]} for d in days]
 
 
 def _base_context(nav: str, **extra) -> dict:
@@ -70,15 +86,13 @@ def home(request):
     )
     try:
         stats = services.recall_stats()
-        recent_recalls = [P.record_row(r) for r in services.recall_records()[:3]]
-        total = stats["batch_rows"]
+        records = services.recall_records()
+        recent_recalls = [P.record_row(r) for r in records[:3]]
         ctx.update(
             stats=stats,
+            notice_days=_notice_strip(records),
             recent_recalls=recent_recalls,
             snapshot_label=P.format_date(stats["snapshot"]),
-            # Tỷ lệ dòng dữ liệu (không phải thống kê lượt quét), chỉ để vẽ vòng và thanh trên thẻ hero.
-            clean_pct=round(100 * stats["clean_rows"] / total) if total else 0,
-            review_pct=round(100 * stats["review_rows"] / total) if total else 0,
         )
     except EngineError as exc:
         ctx.update(_error_context(exc))
@@ -170,7 +184,6 @@ def _field_rows(form: VerificationForm, fields: dict) -> list[dict]:
         rows.append({
             "key": k,
             "field": form[k],
-            "confirm": form[f"confirm_{k}"] if f"confirm_{k}" in form.fields else None,
             "state_label": state_label,
             "state_tone": state_tone,
             "has_ocr": bool(fields),
@@ -250,7 +263,7 @@ def verify(request, review_id: str):
             return redirect("scanner:result", review_id=scan.id)
         status = 400
     else:
-        # Hiện lại giá trị đã sửa lần trước; các ô xác nhận luôn để trống.
+        # Hiện lại giá trị đã sửa lần trước; không có trạng thái xác nhận nào được điền sẵn (v0.8: chỉ có nút bấm).
         ocr_values = form_cls(**kwargs).ocr_values
         initial = {k: scan.corrections.get(k, ocr_values[k]) for k in services.FIELDS}
         form = form_cls(initial=initial, **kwargs)
@@ -270,7 +283,8 @@ def _used_values(scan) -> list[dict]:
             source = "USER_INPUT"
         else:
             source = "OCR" if value and scan.origin == "ocr" else ""
-        rows.append({"label": P.FIELD_LABELS[k], "value": P.display_value(k, value), "source": P.VALUE_SOURCES[source]})
+        rows.append({"key": k, "label": P.FIELD_LABELS[k], "value": P.display_value(k, value),
+                     "source": P.VALUE_SOURCES[source]})
     return rows
 
 
@@ -309,7 +323,85 @@ def _comparison_rows(scan, ref_record: dict | None) -> list[dict]:
             "match_state": match_state,
             "match_label": match_label,
         })
+    rows.append(_scope_comparison_row(scan, ref_record))
     return rows
+
+
+# Câu trả lời phạm vi (hợp đồng v0.8, mục 4.8) -> (match_state, ký hiệu) của dòng Phạm vi; chỉ là nhãn hiển thị.
+_SCOPE_ROW_STATES = {"APPLIES": ("scope_applies", "✓"), "NOT_APPLICABLE": ("scope_not_applicable", "✗"),
+                     "UNKNOWN": ("scope_unknown", "?")}
+
+
+def _scope_comparison_row(scan, ref_record: dict) -> dict:
+    """Dòng «Phạm vi» của bảng so sánh: không so chữ được, chỉ nêu câu trả lời của người dùng cho ĐÚNG hồ sơ đang so.
+
+    Câu trả lời chỉ được dùng khi gắn với record_id của hồ sơ này và phiên bản dữ liệu hiện tại; câu trả lời cho hồ
+    sơ khác hoặc chưa trả lời -> «Chưa xác nhận». Cột hồ sơ lấy nguyên phạm vi và điều kiện của hồ sơ, không suy diễn.
+    Để bảng không trông «khớp hết» khi kết quả còn chờ xác nhận phạm vi."""
+    answer = scan.scope_answer or {}
+    bound = answer.get("record_id") == ref_record.get("record_id") and answer.get("dataset_version") == scan.data_version
+    code = answer.get("answer") if bound else None
+    label = P.SCOPE_ANSWER_LABELS.get(code, "Chưa xác nhận")
+    match_state, symbol = _SCOPE_ROW_STATES.get(code, ("scope_pending", "?"))
+    return {
+        "key": "scope",
+        "label": "Phạm vi",
+        "is_mono": False,
+        "package_val": label,
+        "record_val": " – ".join(p for p in (ref_record.get("scope_label", ""), ref_record.get("conditions", "")) if p),
+        "match_state": match_state,
+        "match_label": f"{symbol} {label}",
+    }
+
+
+def _scope_context(scan) -> dict:
+    """Câu hỏi phạm vi (hợp đồng v0.8, mục 4.8): chỉ khi kết quả hỏi phạm vi của ĐÚNG một hồ sơ đang hiện.
+
+    Câu hỏi ghép từ điều kiện có trong hồ sơ (không suy diễn); câu trả lời gắn record_id + phiên bản dữ liệu."""
+    target = services.scope_target(scan)
+    if target is None:
+        missing = services.scope_unanswerable(scan)
+        return {"scope_missing": {"record": P.evidence_view(missing), "record_id": missing.get("record_id", "")}} \
+            if missing else {}
+    answer = (scan.scope_answer or {})
+    current = answer.get("answer") if answer.get("record_id") == target.get("record_id") else ""
+    return {"scope_ask": {
+        **P.scope_question(target),
+        "record": P.evidence_view(target),
+        "record_id": target.get("record_id", ""),
+        "dataset_version": scan.data_version,
+        "current": current,
+        "choices": [(k, label) for k, label in P.SCOPE_ANSWER_LABELS.items()],
+    }}
+
+
+def _scope_label(scan) -> str:
+    answer = scan.scope_answer or {}
+    if not answer:
+        return "Chưa trả lời"
+    return f"{P.SCOPE_ANSWER_LABELS.get(answer.get('answer'), 'Chưa trả lời')} (hồ sơ {answer.get('record_id')})"
+
+
+@require_POST
+def scope(request, review_id: str):
+    """Ghi câu trả lời Phù hợp / Không phù hợp / Chưa xác định cho hồ sơ đang hiện rồi đối chiếu lại.
+
+    Chỉ POST (CSRF). Câu trả lời không khớp hồ sơ hoặc phiên bản dữ liệu đang hiện thì bị bỏ qua (400), kết quả
+    giữ nguyên. Lỗi kỹ thuật hiện thẻ lỗi, không bao giờ thành kết quả."""
+    scan = _owned_scan(request, review_id)
+    if scan is None:
+        return _expired(request)
+    try:
+        services.answer_scope(scan, request.POST.get("record_id", ""), request.POST.get("dataset_version", ""),
+                              request.POST.get("answer", ""))
+    except ValueError as exc:
+        return _render_result(request, scan, scope_error=str(exc), status=400)
+    except EngineError as exc:
+        return render(request, "scanner/scope_error.html",
+                      _base_context("scan" if scan.origin == "ocr" else "lookup", scan=scan, **_error_context(exc)),
+                      status=_error_http(exc))
+    services.save_scan(_session(request), scan)
+    return redirect("scanner:result", review_id=scan.id)
 
 
 @require_GET
@@ -319,6 +411,10 @@ def result(request, review_id: str):
         return _expired(request)
     if scan.decision is None:  # chưa gửi xác minh: chưa có kết quả đối chiếu
         return redirect("scanner:verify", review_id=scan.id)
+    return _render_result(request, scan)
+
+
+def _render_result(request, scan, status: int = 200, **extra):
     decision = scan.decision
     shown = {r.get("record_id") for r in scan.evidence}
     # Ứng viên gần giống chỉ để gợi ý kiểm tra lại khi UNCERTAIN; bỏ hồ sơ đã hiện ở phần bằng chứng.
@@ -331,6 +427,8 @@ def result(request, review_id: str):
     batch_refs = [P.evidence_view(r) for r in scan.batch_references if r.get("record_id") not in listed] \
         if decision.get("status") != "MATCHED" else []
     compare_ref = evidence_views[0] if evidence_views else (candidate_views[0] if candidate_views else None)
+    used = _used_values(scan)
+    by_key = {v["key"]: v for v in used}
     ctx = _base_context(
         "scan" if scan.origin == "ocr" else "lookup",
         scan=scan,
@@ -344,11 +442,19 @@ def result(request, review_id: str):
         comparison_rows=_comparison_rows(scan, compare_ref),
         comparison_record=compare_ref,
         has_batch_choices=bool(_choice_context(scan)),
-        used_values=_used_values(scan),
+        used_values=used,
+        # Thẻ định danh trên trang kết quả: chỉ lấy lại giá trị đã dùng để đối chiếu, không thêm số liệu.
+        id_cards=[by_key[k] for k in ("batch_number", "expiry_date")],
+        detail_cards=[by_key[k] for k in ("manufacture_date", "package_size")],
+        product_title=by_key["product_name"]["value"],
+        unclear_label="Chưa rõ" if scan.origin == "ocr" else "Không nhập",
+        scope_label=_scope_label(scan),
+        **_scope_context(scan),
+        **extra,
         disclaimer=P.disclaimer(scan.snapshot),
         snapshot_label=P.format_date(scan.snapshot),
     )
-    return render(request, "scanner/result.html", ctx)
+    return render(request, "scanner/result.html", ctx, status=status)
 
 
 # --------------------------------------------------------------------------- Tra cứu thủ công

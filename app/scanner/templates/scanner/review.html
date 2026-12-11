@@ -108,15 +108,15 @@
     hay {% for v in batch_choice_values %}<code class="rl-code">{{ v }}</code>{% if not forloop.last %}{% if forloop.revcounter == 2 %} hay {% else %}, {% endif %}{% endif %}{% endfor %}?
     {% else %}Mã lô trên hộp có phải một trong các mã dưới đây?{% endif %}
   </h2>
-  <p class="small text-body-secondary">Dữ liệu có hồ sơ với mã gần giống. Nhìn kỹ bao bì rồi chọn; ký tự khác nhau được tô nổi. Chọn xong vẫn cần tự tick xác nhận số lô.</p>
+  <p class="small text-body-secondary">Dữ liệu có hồ sơ với mã gần giống. Nhìn kỹ bao bì rồi chọn; ký tự khác nhau được tô nổi. Chọn xong, hãy so lại với bao bì trước khi bấm xác nhận.</p>
   <div class="rl-choice__list">
     {% for c in batch_choices %}
-    <button type="button" class="rl-choice__btn" data-fill-target="id_batch_number" data-fill-value="{{ c.value }}" data-confirm-target="id_confirm_batch_number">
+    <button type="button" class="rl-choice__btn" data-fill-target="id_batch_number" data-fill-value="{{ c.value }}">
       <code class="rl-code rl-code--lg">{% for ch, diff in c.diff %}{% if diff %}<mark>{{ ch }}</mark>{% else %}{{ ch }}{% endif %}{% endfor %}</code>
       <span class="rl-choice__meta rl-break">{{ c.product_name }}{% if c.package_size %} · {{ c.package_size }}{% endif %} · {{ c.document_number }}</span>
     </button>
     {% endfor %}
-    <button type="button" class="rl-choice__btn rl-choice__btn--none" data-focus-target="id_batch_number" data-confirm-target="id_confirm_batch_number">
+    <button type="button" class="rl-choice__btn rl-choice__btn--none" data-focus-target="id_batch_number">
       Không có mã nào khớp, nhập tay
     </button>
   </div>
@@ -126,14 +126,7 @@
 <form method="post" class="rl-form" data-busy novalidate id="rl-verify-form">
   {% csrf_token %}
   {% include "scanner/_field_rows.html" %}
-  <div class="rl-actions mt-3">
-    {% if scan.origin == "ocr" %}
-    {% if scan.remaining_images %}<a class="btn btn-outline-primary" href="{% url 'scanner:add_images' review_id=scan.id %}">Bổ sung ảnh (mặt có số lô)</a>{% endif %}
-    <a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Chụp lại từ đầu</a>
-    {% else %}
-    <a class="btn btn-outline-secondary" href="{% url 'scanner:manual' %}">Tra cứu mới</a>
-    {% endif %}
-  </div>
+  {% include "scanner/_confirm_actions.html" %}
 </form>
 
 {% if scan.origin == "ocr" %}
@@ -154,8 +147,8 @@
 <div class="rl-bottom-bar">
   <div class="container rl-container rl-container--scanner">
     <div class="rl-bottom-bar__inner">
-      <button type="submit" form="rl-verify-form" class="btn btn-primary">
-        <span class="rl-idle-label">Xác nhận &amp; Đối chiếu</span>
+      <button type="submit" form="rl-verify-form" class="btn btn-primary" data-action-submit>
+        <span class="rl-idle-label">Đối chiếu</span>
         <span class="rl-busy-indicator"><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Đang đối chiếu…</span>
       </button>
     </div>

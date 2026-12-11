@@ -1,5 +1,5 @@
 /* Trang chủ: kéo thả ảnh vào thẻ hero (laptop). Không có JS hoặc trình duyệt thiếu DataTransfer thì
- * hai nút "Chụp ảnh OCR" / "Tải ảnh lên" vẫn hoạt động. Server luôn kiểm tra lại loại file, số lượng, kích thước.
+ * hai nút "Chụp ảnh" / "Tải ảnh lên" vẫn hoạt động. Server luôn kiểm tra lại loại file, số lượng, kích thước.
  */
 (function () {
   "use strict";
