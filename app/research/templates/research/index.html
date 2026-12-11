@@ -1,5 +1,14 @@
 {% extends "research/base.html" %}
 {% block research_content %}
-<p>Hồ sơ thu hồi được chia thành nhóm đủ điều kiện đối sánh, nhóm cần rà soát và nhóm bổ sung theo phạm vi văn bản. Kết quả tra cứu luôn cần được đọc cùng nguồn và phiên bản dữ liệu.</p>
-<p class="text-secondary">Trang hiện cung cấp thông tin về nguồn. Phần tổng hợp số lượng và mô tả tiền xử lý đang được bổ sung.</p>
+<div class="research-kpis">{% for label, value in cards %}<div class="card p-3"><strong class="fs-2">{{ value|default_if_none:"—" }}</strong><span>{{ label }}</span>{% if value == None %}<small>Chưa có số liệu</small>{% endif %}</div>{% endfor %}</div>
+<section><h2>Hai nguồn dữ liệu, một câu hỏi nghiên cứu</h2>
+<p>Kho thu hồi Việt Nam cung cấp tên sản phẩm, phạm vi, lô và văn bản để kiểm tra một cảnh báo. ViFoodLabel V2 cung cấp ảnh bao bì và nhãn để khảo sát khả năng đọc trường thông tin. Hai tập phục vụ các bước khác nhau của RecallLens trong DSC và SSIIC.</p>
+<h3>Quy trình nghiên cứu</h3><ol class="research-pipeline"><li>Thu thập</li><li>Tiền xử lý</li><li>Khám phá dữ liệu</li><li>OCR và trích xuất</li><li>Đối sánh</li><li>Đánh giá</li></ol></section>
+{% include "research/snapshot.html" %}
+<section><h2>Vì sao phải đối chiếu cả tên và mã lô?</h2>
+{% if recall.collision_batch_values != None %}<p>Trong tập clean, {{ recall.collision_batch_values }} mã xuất hiện dưới nhiều tên, còn {{ recall.clean_multi_batch_product_keys }} tên có nhiều mã lô. Có {{ recall.leading_zero_clean_rows }} dòng mang mã bắt đầu bằng số 0. Việc ép mã thành số sẽ làm mất thông tin đối chiếu.</p>{% else %}<p>Chưa có số liệu EDA kho thu hồi.</p>{% endif %}
+{% if images.batch_labels_available != None %}<p>ViFoodLabel V2 có {{ images.name_label_available }} ảnh có nhãn tên và {{ images.batch_labels_available }} ảnh có nhãn lô riêng. Muốn đánh giá trích mã lô cần bộ ảnh có nhãn đã kiểm tra.</p>{% endif %}
+<a href="{% url 'research:eda' %}">Xem phân bố dữ liệu</a></section>
+<section><h2>Trạng thái thực nghiệm</h2><ul><li>EDA: {% if recall and images %}đã có thống kê hai nguồn{% else %}chưa đủ số liệu{% endif %}.</li><li>Matching: {% if matching %}đã có kết quả trên benchmark văn bản sinh từ snapshot{% else %}chưa có số liệu{% endif %}.</li><li>OCR: chưa có đánh giá đầy đủ. Smoke test chỉ kiểm tra đường chạy.</li><li>Mini E2E: {% if mini.n %}đã có tóm tắt phiên bản v1{% else %}chưa có số liệu, chờ T2.08{% endif %}.</li></ul>
+<a href="{% url 'research:evaluation' %}">Xem thiết kế và mẫu số đánh giá</a></section>
 {% endblock %}

@@ -8,9 +8,7 @@
 {% block content %}
 <section class="research" aria-labelledby="research-title">
   <header class="mb-4">
-    <p class="text-uppercase small text-secondary fw-semibold mb-1">Nghiên cứu · RecallLens</p>
     <h1 class="rl-page-title" id="research-title">{{ page_title }}</h1>
-    <p class="rl-lead mb-0">{{ description }}</p>
   </header>
   <nav class="nav nav-pills research-nav gap-2 mb-4" aria-label="Các mục nghiên cứu">
     {% for key, label in research_navigation %}
@@ -22,8 +20,8 @@
   <div class="research-grid">
     {% block research_content %}{% endblock %}
   </div>
-  <section aria-labelledby="sources-title" class="mt-4">
-    <h2 id="sources-title" class="h5 fw-bold mb-3">Nguồn dữ liệu</h2>
+  <details class="card mt-4 p-3">
+    <summary>Nguồn dữ liệu và tình trạng tệp</summary>
     <div class="row g-3">
       {% for source in sources %}
       <div class="col-12 col-lg-6">
@@ -41,6 +39,6 @@
       </div>
       {% endfor %}
     </div>
-  </section>
+  </details>
 </section>
 {% endblock %}

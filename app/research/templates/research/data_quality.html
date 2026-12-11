@@ -1,5 +1,10 @@
-{% extends "research/base.html" %}
+{% extends "research/base.html" %}{% load static %}
 {% block research_content %}
-<p>Thông tin thiếu, mã lô gần giống hoặc hồ sơ cần rà soát không được tự chuyển thành bằng chứng khớp.</p>
-<p class="text-secondary">Bảng phân tích độ đầy đủ và mô tả xử lý dữ liệu đang được bổ sung từ nguồn nghiên cứu.</p>
+{% include "research/snapshot.html" %}
+<section><h2>Từ văn bản đến khóa đối sánh</h2><p>Nhóm giữ nguyên cột nguồn, chuẩn hóa tên bằng Unicode NFC, bỏ khoảng trắng ngoài và gập hoa thường, giữ dấu tiếng Việt. Mã lô là chuỗi, giữ số 0 đầu, hoa thường và dấu phân cách. Khóa tìm ứng viên chỉ dùng để gợi ý khi xác minh.</p>
+<p>Ngày gốc và ngày chuẩn hóa nằm ở hai trường riêng. Giá trị thiếu được để trống. Dòng trùng, xung đột hoặc có ngày bất thường được giữ lại để rà soát. Một tên có thể có nhiều lô và một lô có thể xuất hiện dưới nhiều tên. Ghép các dòng chỉ theo một khóa sẽ làm mất căn cứ văn bản.</p>
+<h3>Ảnh và nhãn ViFoodLabel V2</h3><p>Ảnh được ghép với JSON theo tên tệp, kiểm tra khả năng đọc, hướng EXIF và SHA-256 để nhận biết bản trùng. Nhãn chỉ dẫn vị trí in và thời hạn tương đối được tách khỏi ngày cụ thể. Việc có nhãn tên hoặc ngày chưa xác nhận chữ đó nhìn thấy trên ảnh. Nguồn phương pháp: docs/EDA.md, mục 3. ViFoodLabel V2 dùng giấy phép CC BY-NC 4.0.</p></section>
+{% for table in tables %}{% include "research/table.html" %}{% endfor %}
+<section><h2>Phân bố và chất lượng</h2>{% include "research/gallery.html" with gallery=charts %}</section>
 {% endblock %}
+{% block extra_js %}<script defer src="{% static 'research/figures.js' %}"></script>{% endblock %}

@@ -50,8 +50,11 @@ def test_base_layout_navbar_footer(client, real_dataset):
     assert 'name="viewport"' in html and 'lang="vi"' in html
     for label in ("Trang chủ", "Quét ảnh", "Tra cứu", "Danh mục"):
         assert label in html
-    # Bản demo SSIIC: Nghiên cứu do DSC trình bày nên không có trên menu; /research/ vẫn mở bằng URL.
-    assert "Nghiên cứu" not in html and f'href="{reverse("research:index")}"' not in html
+    for route in ("scanner:home", "scanner:manual"):
+        page = client.get(reverse(route)).content.decode()
+        for nav_class in ("rl-navlink", "rl-tab"):
+            assert f'class="{nav_class}" href="{reverse("research:index")}"' in page
+        assert "Nghiên cứu" in page
     for name in ("scanner:home", "scanner:upload", "scanner:manual", "scanner:recall_list"):
         assert f'href="{reverse(name)}"' in html, name
     assert 'nav-link disabled' not in html

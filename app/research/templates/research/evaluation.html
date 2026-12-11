@@ -1,5 +1,22 @@
-{% extends "research/base.html" %}
+{% extends "research/base.html" %}{% load static %}
 {% block research_content %}
-<p>So sánh M0–M2 cần được đọc cùng tập kiểm thử, số mẫu và các trường hợp yêu cầu xác minh. Kết quả đối sánh không đại diện cho độ chính xác OCR hoặc toàn bộ luồng nhận diện.</p>
-<p class="text-secondary">Bảng đánh giá và chú thích chỉ số đang được bổ sung. Chưa công bố số liệu đầu-cuối tại đây.</p>
+<section><h2>Từ ảnh đến quyết định</h2><p>RapidOCR chạy trên ONNX Runtime với các mô hình tiền huấn luyện PP-OCRv5 mobile để phát hiện chữ, PP-OCRv4 mobile để phân loại hướng và PP-OCRv5 Latin mobile để nhận dạng. Nhóm dùng trọng số có sẵn. Bộ trích xuất gom dòng OCR thành trường để người dùng kiểm tra, sửa và xác nhận trước khi đối sánh.</p>
+<dl><dt>M0 · Theo tên</dt><dd>Cảnh báo khi tên trùng, kể cả khi mã lô khác.</dd><dt>M1 · Đối sánh chính xác</dt><dd>Đối chiếu tên và lô cùng phạm vi, dùng thuộc tính bổ trợ khi có.</dd><dt>M2 · Tìm ứng viên và xác minh</dt><dd>Mã gần hoặc tên gần dẫn đến yêu cầu kiểm tra. Người dùng đối chiếu chữ gốc và phạm vi. Hồ sơ review hoặc có điều kiện chỉ dẫn tới xác minh.</dd></dl></section>
+<section><h2>Thiết kế benchmark</h2><p>Mỗi dòng clean tạo mười kịch bản văn bản: dương khớp chính xác, sai ký tự lô, nhầm ký tự OCR, thiếu lô, sai tên; âm cùng tên với lô xa, gần hoặc dễ nhầm, lô của sản phẩm khác và sản phẩm chưa biết. Các ca cùng tên chuẩn hóa được chia cùng nhóm theo hàm băm.</p>
+{% if protocol.split_counts %}<p>{{ protocol.cases }} ca, gồm {{ protocol.split_counts.development }} ca development và {{ protocol.split_counts.test }} ca test. Hai tập dùng chung kho tra cứu. Tỷ lệ kịch bản do thiết kế thực nghiệm quyết định.</p>{% else %}<p>Chưa có số liệu chia tập.</p>{% endif %}</section>
+{% include "research/table.html" with table=metrics %}
+<section><h2>Cách đọc chỉ số</h2><p>AP và AN lần lượt là ca dương và âm nhận UNCERTAIN. Đặt D = TP + FP + TN + FN và n = D + AP + AN. Coverage = D/n. Bảng dùng tỷ lệ từ 0 đến 1. Dấu “—” biểu thị giá trị thiếu hoặc mẫu số bằng 0.</p><p>Trên các ca đã quyết định: Precision = TP/(TP+FP), Recall = TP/(TP+FN), F1 = 2TP/(2TP+FP+FN), FPR = FP/(FP+TN), FNR = FN/(FN+TP). Trên toàn tập: recall dương = TP/(TP+FN+AP), tỷ lệ cảnh báo nhầm âm = FP/(FP+TN+AN).</p></section>
+{% if chart_rows %}{{ chart_rows|json_script:"research-matching" }}
+{% for title in chart_titles %}<figure class="card p-3"><h3>{{ title }}</h3><div class="research-plot"><canvas aria-label="{{ title }}" role="img"></canvas></div><figcaption>Tập test · {{ forloop.first|yesno:"tỷ lệ từ 0 đến 1,số ca" }} · artifacts/metrics/matching/summary.csv. {% if forloop.first %}Đọc recall toàn bộ ca dương cùng Coverage để thấy phần M2 chuyển sang xác minh.{% else %}AP và AN cho biết số ca chờ xác minh ở từng nhóm nhãn.{% endif %}</figcaption></figure>{% endfor %}{% endif %}
+{% if by_method.M1 and by_method.M2 %}
+<section><h2>Đánh đổi khi yêu cầu xác minh</h2>
+<p>Trên tập test, M1 có {{ by_method.M1.fn }} âm giả và {{ by_method.M1.abstained_positive }} ca dương chờ xác minh. Với M2, hai số tương ứng là {{ by_method.M2.fn }} và {{ by_method.M2.abstained_positive }}. Số ca dương được tự động xác nhận là {{ by_method.M1.tp }} với M1 và {{ by_method.M2.tp }} với M2.</p></section>
+{% endif %}
+<details class="card p-3"><summary>Kết quả theo mười kịch bản</summary>{% include "research/table.html" with table=scenarios %}</details>
+<details class="card p-3"><summary>Đọc lỗi đối sánh và ca chờ xác minh</summary><p>Sáu dòng test đầu tiên của M0–M2 trong nhật ký lỗi. Một quan sát gần giống có thể xuất phát từ hai lô khác nhau. M2 có thể yêu cầu kiểm tra lại khi M1 trả âm.</p>{% include "research/table.html" with table=examples %}</details>
+<section><h2>Giới hạn đánh giá</h2><p>Benchmark dùng lỗi văn bản có kiểm soát. M2_ORACLE_ASSISTED mô phỏng việc bổ sung ground truth và được loại khỏi bảng so sánh tự động. Chú thích E2/E4 đang chờ đối chiếu bản báo cáo DSC gốc.</p>
+<details><summary>Xem riêng biểu đồ gốc có mô phỏng oracle</summary>{% include "research/gallery.html" with gallery=original %}</details>
+<h3>Đánh giá OCR</h3><p>Chưa có số liệu đầy đủ. ocr_smoke_10 dùng nhãn proxy để kiểm tra đường chạy. Cần nhãn trường đã kiểm tra trực tiếp trên ảnh.</p>
+<h3>Mini end-to-end trên ảnh thật</h3>{% if mini %}<pre>{{ mini }}</pre>{% else %}<p>Chưa có số liệu. Chờ bản tóm tắt T2.08 của Kim trong artifacts/metrics/e2e_mini_v1/summary.json.</p>{% endif %}</section>
 {% endblock %}
+{% block extra_js %}<script defer src="{% static 'research/figures.js' %}"></script>{% if chart_rows %}<script defer src="{% static 'research/vendor/chartjs/chart.umd.min.js' %}"></script><script defer src="{% static 'research/matching.js' %}"></script>{% endif %}{% endblock %}
