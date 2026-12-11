@@ -103,7 +103,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
   4. Cập nhật `docs/APP_INTEGRATION.md` (liệt kê fixture thật đã có). Báo nhóm để TV4 và TV1 chạy mock.
 - Nghiệm thu: `python -m pytest tests/modeling/test_fixtures.py -q` pass (test kiểm mỗi fixture đúng schema trong hợp đồng: `status` thuộc ba trạng thái, `batch_number` là `str`, `evidence` đủ khóa).
 
-### [~] T1.01 · SRS rút gọn, Use Case, ma trận thể lệ — Hội · Hạn 09/12 10:00
+### [x] T1.01 · SRS rút gọn, Use Case, ma trận thể lệ — Hội · Hạn 09/12 10:00
 - Phụ thuộc: không. Đọc trước: `docs/SPEC_SEED.md`.
 - Việc: viết `docs/REQUIREMENTS.md` (v1): mục đích; phạm vi P0 và phần hoãn (theo `SPEC_SEED.md` mục 3); tác nhân; Use Case (nhận diện từ ảnh, tra cứu thủ công, xem danh mục, đăng nhập admin, import hồ sơ, duyệt hồ sơ, xem Research); FR và NFR; ma trận FR ↔ Điều thể lệ ↔ 5 nhóm tiêu chí Điều 8; giả định và giới hạn.
 - Nghiệm thu: lệnh sau thoát mã 0 và in `[]`:
@@ -119,7 +119,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
   5. Báo TV1 và TV3 để template của họ kế thừa `base.html`.
 - Nghiệm thu: `python -m pytest tests/scanner -q` (mỗi route trả 200 và dùng `base.html`); kiểm tay: DevTools 360px không có thanh cuộn ngang.
 
-### [~] T1.02 · Khung app research — Hội · Hạn 09/12 12:00
+### [x] T1.02 · Khung app research — Hội · Hạn 09/12 12:00
 - Phụ thuộc: T3.02, T4.01. Đọc trước: AGENTS.md mục 2 (quy tắc 7, 8).
 - Việc:
   1. `app/research/`: `urls.py` (`/research/`, `/research/data-quality/`, `/research/eda/`, `/research/evaluation/`), `views.py`, `artifacts.py`, template `research/*.html` kế thừa `base.html`.
@@ -148,7 +148,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
   3. Migration. Lệnh `import_recalls` (`app/recalls/management/commands/import_recalls.py`) với `--dry-run`, `--data-dir`, `--backup`. Dry-run in, theo từng tệp: số dòng đọc, hợp lệ, trùng, lỗi nguồn, lỗi mã hoặc ngày; không ghi DB. Validation theo nhóm và `recall_scope` (hợp đồng mục 5.1): "thiếu mã lô" chỉ là lỗi với dòng `SPECIFIC_BATCH` thuộc clean; không bỏ dòng review, hay dòng `ALL_BATCHES`/`CONDITIONAL`, vì thiếu mã lô.
 - Nghiệm thu: `python app/manage.py makemigrations --check` không báo thay đổi; `python app/manage.py migrate`; `python app/manage.py import_recalls --dry-run` in số dòng đọc khớp số dòng thật của CSV, và cả 48 dòng supplement (mã lô rỗng) được tính là hợp lệ; `python -m pytest tests/recalls -q`.
 
-### [~] T1.03 · Bộ CSV kiểm thử import — Hội · Hạn 09/12 15:00
+### [x] T1.03 · Bộ CSV kiểm thử import — Hội · Hạn 09/12 15:00
 - Phụ thuộc: T3.03 (cần `docs/DATA_SCHEMA.md`). Đọc trước: `docs/DATA_SCHEMA.md`.
 - Việc: tạo `data/test_fixtures/import/<kịch bản>/` với ba tệp đúng tên chuẩn (`recall_batch_clean.csv`, `recall_batch_review.csv`, `recall_supplement.csv`; tệp không dùng chỉ có header). Header copy y hệt tệp thật. Kịch bản: `leading_zero` (lô "0001", "0725"), `duplicates` (trùng định danh nguồn), `bad_rows` (ngày sai, thiếu mã lô, thiếu nguồn; theo hợp đồng v0.2 mục 5.1, thiếu mã lô chỉ là lỗi ở dòng clean `SPECIFIC_BATCH`, dòng supplement `ALL_BATCHES` thiếu mã lô vẫn hợp lệ), `same_name_diff_lot`, `o_vs_0` ("O725" cạnh "0725"). Dữ liệu rõ ràng là giả. Thêm `data/test_fixtures/import/expected.json` (theo kịch bản và theo tệp: số dòng đọc, hợp lệ, trùng, lỗi) và `README.md` mô tả.
 - Ghi chú từ TV3 (Tây): Importer có thêm 2 mã lỗi `derived_error` và `scope_error` (xem `docs/DATA_SCHEMA.md` mục 4.2). Khi sửa cột gốc trong fixture, cần tính lại đúng 8 cột dẫn xuất bị kiểm tra (`product_key`, `batch_key`, `batch_candidate_key`, `manufacturer_key`, `package_key`, `manufacture_date_norm`, `expiry_date_norm`, `notice_date_norm`) để tránh bị loại nhầm bởi `derived_error`; gợi ý tái sử dụng hàm `with_derived()` trong `tests/recalls/recall_fixtures.py`.
@@ -236,7 +236,7 @@ Phạm vi file này: chỉ các task 08/12–10/12. Mã task trùng với tài l
   4. Cờ xác nhận lấy từ thao tác người dùng, không đặt True trong code.
 - Nghiệm thu: `python -m pytest tests/scanner -q` (với mock: cả ba trạng thái và trang lỗi hiển thị đúng; thông điệp bắt buộc có mặt; không có chuỗi "an toàn" ngoài thông điệp đó).
 
-### [ ] T1.05 · 20–30 ảnh thật và nhãn tay — Hội · Hạn 10/12 12:00
+### [x] T1.05 · 20–30 ảnh thật và nhãn tay — Hội · Hạn 10/12 12:00
 - Phụ thuộc: không. Đọc trước: `data/eval/mini_e2e/README.md`.
 - Việc: chụp 20–30 ảnh bao bì thật (ít nhất 5 ảnh có số lô phun mực hoặc dập nổi, ít nhất 3 ảnh mờ hoặc lệch), không có người hay thông tin cá nhân; đặt vào `data/eval/mini_e2e/images/` (đã gitignore); điền `data/eval/mini_e2e/labels.csv` từ mẫu `labels_template.csv` (quy tắc gán nhãn trong README cùng thư mục; mã lô là chuỗi); viết `data/eval/mini_e2e/validate_labels.py` kiểm đủ cột, giá trị `quality` ∈ clear|blur|tilt và `print_type` ∈ printed|inkjet|embossed, mã lô đọc `dtype=str`, trùng tên ảnh, tệp ảnh có tồn tại, và đếm số ảnh theo `quality` và `print_type`.
 - Nghiệm thu: `python data/eval/mini_e2e/validate_labels.py` thoát mã 0, in số ảnh theo `quality` và `print_type`, và xác nhận có ≥ 5 ảnh inkjet hoặc embossed, ≥ 3 ảnh blur hoặc tilt, tổng 20–30 ảnh.
