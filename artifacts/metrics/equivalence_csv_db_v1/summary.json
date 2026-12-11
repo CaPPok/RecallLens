@@ -1,0 +1,34 @@
+{
+  "engine_git_sha": "fcbb437",
+  "csv_version": "csv-2026-12-06",
+  "db_version": "2026-12-06#1",
+  "cases": 1967,
+  "cases_by_source": {
+    "benchmark_test": 1800,
+    "review": 11,
+    "supplement": 96,
+    "missing_flags": 60
+  },
+  "mismatches": 0,
+  "mismatch_case_ids": [],
+  "db_status_by_source": {
+    "benchmark_test": {
+      "MATCHED": 180,
+      "NOT_MATCHED": 1260,
+      "UNCERTAIN": 360
+    },
+    "missing_flags": {
+      "UNCERTAIN": 30,
+      "MATCHED": 30
+    },
+    "review": {
+      "UNCERTAIN": 11
+    },
+    "supplement": {
+      "MATCHED": 45,
+      "UNCERTAIN": 51
+    }
+  },
+  "review_cases_matched": 0,
+  "seconds": 43.06
+}

@@ -239,6 +239,20 @@ Hình PNG, dpi 150. Không có schema, nên cột khóa không áp dụng.
 | `extraction_diff.csv` | Mỗi dòng là một trường có `state`/`value`/`candidates` (hoặc gợi ý tên) khác giữa hai hàm | 82 | `source`, `sample_id`, `variant`, `field` |
 | `summary.json` | Hai hàm so sánh, số lượt, đếm theo trường × chuyển trạng thái | 1 đối tượng | — |
 
+### 2.7 `artifacts/metrics/equivalence_csv_db_v1/` (T2.07, 11/12/2026)
+
+- Cách tạo: xuất dataset từ DB đã import snapshot, rồi so với adapter CSV:
+  `python app/manage.py shell -c "import json; from recalls.repository import load_recall_dataset; open('tmp/db_dataset.json','w',encoding='utf-8').write(json.dumps(load_recall_dataset(), ensure_ascii=False))"`, sau đó
+  `python -m src.evaluation.equivalence --db-json tmp/db_dataset.json --out artifacts/metrics/equivalence_csv_db_v1` (thoát mã 1 nếu có sai lệch).
+- Hợp đồng mục 8.4: cùng engine (`src/modeling` tại `fcbb437`), cùng bộ ca, dataset CSV `csv-2026-12-06` và DB `2026-12-06#1`. So `status`, `reason`, tập `record_id` của `evidence`, danh sách `record_id` của `candidates`.
+- Bộ ca (1.967, nhập `MANUAL`): 1.800 ca split `test` của `data/benchmark/matching_controlled.csv`; 11 ca khớp chính xác dòng review; 96 ca supplement (48 hồ sơ × có/không xác nhận phạm vi; 47 `ALL_BATCHES`, 1 `CONDITIONAL`); 60 ca thiếu cờ (30 hồ sơ clean đầu tiên × không cờ / chỉ cờ tên và phạm vi).
+- Kết quả: **0 sai lệch**. 11/11 ca review ra `UNCERTAIN SOURCE_REVIEW_REQUIRED`; `CONDITIONAL` luôn `UNCERTAIN`. 30 ca `MATCHED` trong nhóm thiếu cờ là ca "chỉ cờ tên và phạm vi": với `MANUAL`, M2 chỉ cần `scope_verified` (hợp đồng mục 7.1). Đây là kiểm tra tương đương giữa hai nguồn dữ liệu, **không** phải độ chính xác; không đưa lên trang Research như số liệu.
+
+| Tệp | Nội dung | Số dòng | Khóa chính |
+| --- | --- | --- | --- |
+| `cases.csv` | Mỗi ca: nguồn ca, `equal`, status/reason/evidence/candidates hai bên | 1.967 | `case_id` |
+| `summary.json` | SHA engine, phiên bản hai dataset, số ca theo nguồn, số sai lệch và `case_id` sai lệch, phân bố trạng thái phía DB, thời gian | 1 đối tượng | — |
+
 ---
 
 ## 3. `data/benchmark/`
