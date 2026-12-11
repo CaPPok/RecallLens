@@ -11,6 +11,8 @@
 <form method="post" class="rl-form rl-form--grid" id="rl-manual-form" data-busy novalidate>
   {% csrf_token %}
   {% include "scanner/_field_rows.html" %}
+  {# Gợi ý tên (KI-12): chỉ là danh sách để chọn, không tự điền trường khác và không tick xác nhận. #}
+  <datalist id="product-names">{% for name in product_names %}<option value="{{ name }}">{% endfor %}</datalist>
   <div class="rl-actions mt-3">
     <a class="btn btn-outline-secondary" href="{% url 'scanner:upload' %}">Kiểm tra bằng ảnh</a>
   </div>
