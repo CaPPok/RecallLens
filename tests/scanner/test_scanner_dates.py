@@ -83,7 +83,7 @@ def test_date_widget_is_text_input_showing_dd_mm_yyyy(form_cls):
     form = form_cls(initial={"manufacture_date": "2026-10-27", "expiry_date": "2027-06-09"})
     html = str(form["manufacture_date"]) + str(form["expiry_date"])
     assert 'value="27/10/2026"' in html and 'value="09/06/2027"' in html
-    assert 'type="date"' not in html and 'placeholder="dd/mm/yyyy"' in html and 'inputmode="numeric"' in html
+    assert 'type="date"' not in html and 'placeholder="dd/mm/yyyy"' in html and 'inputmode="text"' in html
 
 
 def test_bound_form_keeps_what_the_user_typed():
@@ -169,3 +169,53 @@ def test_catalog_list_detail_and_home_have_no_iso_dates(client):
         body = html[html.index("<main"):] if "<main" in html else html
         assert not ISO.search(body), (name, ISO.search(body).group(0))
     assert M.format_date(dated["notice_date"]) in pages["list"] and M.format_date(dated["notice_date"]) in pages["detail"]
+
+
+# ------------------------------------------------------------------ bàn phím và nút lịch (fix/tv4-date-picker)
+
+
+@pytest.mark.parametrize("form_cls", [forms.VerificationForm, forms.ManualLookupForm])
+@pytest.mark.parametrize("key", ["manufacture_date", "expiry_date"])
+def test_form_accepts_eight_digits_without_separator(form_cls, key):
+    form = form_cls({"product_name": A_NAME, key: "27102026"})
+    assert form.is_valid(), form.errors
+    assert form.cleaned_data[key] == date(2026, 10, 27)
+    assert form.corrections()[key] == "2026-10-27"  # engine vẫn nhận ISO
+
+
+def _date_inputs(html: str, key: str) -> tuple[str, str]:
+    text = re.search(rf'<input[^>]*name="{key}"[^>]*>', html).group(0)
+    native = re.search(rf'<input type="date"[^>]*data-date-for="id_{key}"[^>]*>', html)
+    assert native, f"thiếu input type=date đi kèm {key}"
+    return text, native.group(0)
+
+
+def _assert_picker(html: str) -> None:
+    for key in ("manufacture_date", "expiry_date"):
+        text, native = _date_inputs(html, key)
+        assert 'inputmode="text"' in text and 'type="date"' not in text  # ô gửi đi vẫn là ô chữ
+        assert "name=" not in native  # input lịch không được gửi lên server
+    assert html.count('type="date"') == 2  # chỉ NSX và HSD
+    assert re.search(r'<span class="rl-date__btn" data-date-picker hidden>', html)  # tắt JS: nút lịch ẩn
+    assert "scanner/verify.js" in html and "scanner/date.css" in html
+    for box in re.findall(r'<input[^>]*type="checkbox"[^>]*>', html):
+        assert "checked" not in box
+
+
+def test_lookup_has_calendar_picker_next_to_date_inputs(client):
+    resp = client.get(reverse("scanner:manual"))
+    assert resp.status_code == 200
+    _assert_picker(resp.content.decode())
+
+
+def test_review_has_calendar_picker_next_to_date_inputs(client, monkeypatch):
+    _assert_picker(review_html(client, monkeypatch))
+
+
+def test_verify_js_picker_writes_dd_mm_yyyy_and_never_ticks():
+    from pathlib import Path
+
+    js = (Path(__file__).resolve().parents[2] / "app" / "scanner" / "static" / "scanner" / "verify.js").read_text("utf-8")
+    picker = js.split("(function () {")[1]  # khối nút lịch, trước khối OCR
+    assert 'r[3] + "/" + r[2] + "/" + r[1]' in picker  # ghi dd/mm/yyyy vào ô chữ
+    assert "checked" not in picker and "fillField" not in picker  # không đụng ô xác nhận

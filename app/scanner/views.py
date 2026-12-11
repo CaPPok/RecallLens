@@ -177,6 +177,7 @@ def _field_rows(form: VerificationForm, fields: dict) -> list[dict]:
             "hint": P.field_hint(k, state) if fields else "",
             "suggestions": list(dict.fromkeys(P.display_value(k, s) for s in suggestions if s)),
             "tentative": state == "REVIEW_UNPARSED",
+            "is_date": k in P.DATE_FIELDS,  # ô chữ dd/mm/yyyy kèm nút lịch (verify.js)
             "raw": [r for r in f.get("raw") or [] if r],
         })
     return rows

@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load scanner_tags %}
 {% block title %}Tra cứu thủ công{% endblock %}
 {% block body_class %}rl-has-bottom-bar{% endblock %}
 
@@ -31,3 +32,6 @@
   </div>
 </div>
 {% endblock %}
+
+{% block extra_head %}<link rel="stylesheet" href="{% static_v 'scanner/date.css' %}">{% endblock %}
+{% block extra_js %}<script src="{% static_v 'scanner/verify.js' %}" defer></script>{% endblock %}

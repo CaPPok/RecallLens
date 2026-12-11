@@ -14,7 +14,19 @@
     {% if row.has_ocr %}<span class="rl-badge rl-badge--{{ row.state_tone }}" data-state>{{ row.state_label }}</span>{% endif %}
   </div>
   {% if row.hint %}<p class="rl-hint" data-hint>{{ row.hint }}</p>{% endif %}
+  {% if row.is_date %}
+  {# Ô chữ dd/mm/yyyy là ô được gửi đi. Nút lịch: <input type="date"> trong suốt, KHÔNG có name (không gửi), #}
+  {# verify.js mở lịch và ghi ngày đã chọn vào ô chữ. Tắt JS thì nút vẫn ẩn, ô chữ gõ được như cũ. #}
+  <div class="rl-date">
+    {{ row.field }}
+    <span class="rl-date__btn" data-date-picker hidden>
+      <svg class="rl-i" aria-hidden="true"><use href="#i-calendar"/></svg>
+      <input type="date" class="rl-date__native" tabindex="-1" data-date-for="{{ row.field.id_for_label }}" aria-label="Chọn {{ row.field.label|lower }} từ lịch">
+    </span>
+  </div>
+  {% else %}
   {{ row.field }}
+  {% endif %}
   {% if row.field.help_text %}<div class="form-text">{{ row.field.help_text }}</div>{% endif %}
   {% for e in row.field.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
 

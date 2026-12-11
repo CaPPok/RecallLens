@@ -99,12 +99,14 @@ def _text(value) -> str:
 # Ngày hiển thị và nhập dạng dd/mm/yyyy (ô văn bản, không dùng type="date" vì trình duyệt tự đổi theo ngôn ngữ máy).
 # Giá trị đi vào engine vẫn là ISO: ``_text`` trả ``date.isoformat()``.
 # "%d.%m.%Y" và "%d/%m/%y" nhận chip gợi ý ngày của dòng không nhãn (hợp đồng v0.4, vd "19.06.2025", "13/08/25").
-DATE_INPUT_FORMATS = ["%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d.%m.%Y", "%d/%m/%y"]
+# "%d%m%Y": gõ liền 8 chữ số (27102026) trên bàn phím điện thoại.
+# inputmode="text": bàn phím số của iPhone không có dấu "/"; nút lịch (verify.js) là cách chọn ngày thứ hai.
+DATE_INPUT_FORMATS = ["%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%d.%m.%Y", "%d/%m/%y", "%d%m%Y"]
 
 
 def _date_widget() -> forms.DateInput:
     return forms.DateInput(
-        attrs={"placeholder": "dd/mm/yyyy", "inputmode": "numeric", "autocomplete": "off", "maxlength": "10"},
+        attrs={"placeholder": "dd/mm/yyyy", "inputmode": "text", "autocomplete": "off", "maxlength": "10"},
         format="%d/%m/%Y",
     )
 
