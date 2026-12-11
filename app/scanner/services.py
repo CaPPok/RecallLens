@@ -339,6 +339,36 @@ def rematch(scan: Scan, corrections: dict[str, str], confirmations: dict[str, bo
     return scan
 
 
+_names: tuple[str, list[str]] | None = None  # (version, tên sản phẩm duy nhất A-Z)
+
+
+def product_names() -> list[str]:
+    """Tên sản phẩm duy nhất (clean + review + supplement, bỏ rỗng, A-Z) cho ``<datalist>`` của /lookup/ (KI-12).
+
+    Chỉ là gợi ý nhập liệu: không đổi trường nào khác, không tick xác nhận. Cache theo ``version`` của dữ liệu.
+    Không đọc được dữ liệu thì trả danh sách rỗng (ô vẫn nhập tay được); lỗi kỹ thuật sẽ hiện thành thẻ lỗi khi
+    người dùng bấm đối chiếu, không bao giờ thành kết quả.
+    """
+    global _names
+    try:
+        dataset = engine_client.load_dataset()
+    except EngineError:
+        log.warning("Không nạp được dữ liệu để gợi ý tên sản phẩm", exc_info=True)
+        return []
+    version = str(dataset.get("version", ""))
+    if _names is not None and _names[0] == version:
+        return _names[1]
+    seen: dict[str, str] = {}
+    for group in GROUPS:
+        for row in dataset.get(group) or []:
+            name = unicodedata.normalize("NFC", str(row.get("product_name") or "")).strip()
+            if name:
+                seen.setdefault(name, name)
+    names = sorted(seen, key=lambda n: (_fold(n), n))
+    _names = (version, names)
+    return names
+
+
 def manual_lookup(corrections: dict[str, str], confirmations: dict[str, bool]) -> Scan:
     """Tra cứu thủ công (FR09): ``decide(..., input_source="MANUAL")``, không có ảnh/OCR."""
     now = time.time()

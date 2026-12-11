@@ -192,3 +192,5 @@ class ManualLookupForm(VerificationForm):
     def __init__(self, *args, **kwargs):
         kwargs["ocr_fields"] = {}
         super().__init__(*args, **kwargs)
+        # KI-12: ô tên gắn với <datalist id="product-names"> trong manual.html (HTML thuần, chỉ gợi ý).
+        self.fields["product_name"].widget.attrs["list"] = "product-names"

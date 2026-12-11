@@ -356,7 +356,7 @@ def result(request, review_id: str):
 @require_http_methods(["GET", "POST"])
 def manual(request):
     form = ManualLookupForm(request.POST) if request.method == "POST" else ManualLookupForm()
-    ctx = _base_context("lookup", form=form, rows=_field_rows(form, {}))
+    ctx = _base_context("lookup", form=form, rows=_field_rows(form, {}), product_names=services.product_names())
     if request.method == "POST":
         if form.is_valid():
             try:
