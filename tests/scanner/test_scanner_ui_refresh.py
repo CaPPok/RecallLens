@@ -77,7 +77,7 @@ from pathlib import Path  # noqa: E402
 
 from django.conf import settings as dj_settings  # noqa: E402
 
-GUIDE_IMAGES = ("lot-can-bottom.svg", "lot-bottle-cap.svg", "lot-pouch-seal.svg", "barcode-example.svg")
+GUIDE_PHOTO = "minh-hoa.png"  # 11/12: ảnh minh họa do nhóm cung cấp, thay ba hình SVG vị trí mã lô
 
 
 def guide_html(client) -> tuple[str, str]:
@@ -105,12 +105,11 @@ def test_guide_has_required_vietnamese_copy(client):
         "Giữ số <strong>0</strong> ở đầu; chú ý chữ <strong>O</strong> và số <strong>0</strong>, chữ <strong>I</strong> và số <strong>1</strong>.",
         "Chỉ xác nhận khi đọc rõ.",
         "Thông tin cần chụp rõ nếu có:",
-        "Xem hình hướng dẫn",
     ):
         assert text in guide, text
-    assert "Không thấy hoặc không đọc rõ mã lô?" not in guide  # 11/12: bỏ ô trợ giúp này
-    # Ô trợ giúp là <details> gốc: mở được bằng bàn phím, không cần JS, không có popup bắt buộc.
-    assert "<details" in guide and "<summary>" in guide and "modal" not in guide
+    # 11/12: bỏ ô trợ giúp và ô gập «Xem hình hướng dẫn»; ảnh hiện thẳng, không có popup bắt buộc.
+    assert "Không thấy hoặc không đọc rõ mã lô?" not in guide
+    assert "Xem hình hướng dẫn" not in guide and "<details" not in guide and "modal" not in guide
 
 
 def test_guide_example_codes_are_exact_and_keep_leading_zeros(client):
@@ -118,7 +117,7 @@ def test_guide_example_codes_are_exact_and_keep_leading_zeros(client):
     assert "<code>LOT: 0001A</code>" in guide and "<code>NSX: 10/11/2026</code>" in guide
     assert "<code>HSD: 10/11/2027</code>" in guide
     for label in ("Mã lô</strong> — giữ đủ các số 0 ở đầu", "Ngày sản xuất", "Hạn sử dụng",
-                  "Không phải mã lô", "Ví dụ trên bao bì", "Hình minh họa."):
+                  "Không phải mã lô", "Ví dụ trên bao bì"):
         assert label in guide, label
     for wrong in ("LOT: 1A", "LOT: 001A", "LOT: O001A", "LOT: OOO1A"):
         assert wrong not in guide, wrong
@@ -139,19 +138,18 @@ def test_guide_actions_use_existing_routes(client):
 def test_guide_images_are_local_with_alt_and_text_equivalents(client):
     _, guide = guide_html(client)
     imgs = re.findall(r"<img[^>]*>", guide)
-    assert len(imgs) == 4
+    assert len(imgs) == 2
     for tag in imgs:
         assert re.search(r'alt="Ví dụ minh họa: [^"]+"', tag), tag
         assert "http" not in tag  # không CDN
     root = Path(dj_settings.BASE_DIR) / "scanner" / "static" / "scanner" / "img"
-    for name in GUIDE_IMAGES:
-        svg = (root / name).read_text(encoding="utf-8")
-        assert f"scanner/img/{name}" in guide
-        assert svg.startswith("<svg") and "<title" in svg and "http://" not in svg.replace("http://www.w3.org/2000/svg", "")
-        assert "<script" not in svg
-    # Ảnh hỏng vẫn còn chữ: tên ba vị trí nằm ngoài ảnh.
-    for place in ("Đáy hộp, lon", "Nắp, cổ chai", "Mép túi"):
-        assert place in guide
+    assert f"scanner/img/{GUIDE_PHOTO}" in guide and (root / GUIDE_PHOTO).is_file()
+    svg = (root / "barcode-example.svg").read_text(encoding="utf-8")
+    assert "scanner/img/barcode-example.svg" in guide
+    assert svg.startswith("<svg") and "<title" in svg and "<script" not in svg
+    # Ảnh hỏng vẫn còn chữ: các bước và ví dụ LOT/NSX/HSD là chữ thật nằm ngoài ảnh.
+    for text in ("Tìm mã lô", "<code>LOT: 0001A</code>", "Không phải mã lô"):
+        assert text in guide
 
 
 # ---------------------------------------------------------------- Trang chủ rút gọn (11/12, quyết định của nhóm)
@@ -167,9 +165,9 @@ def test_home_hierarchy_scan_manual_guide_search_data(client):
     assert order == sorted(order)
     assert ">Chụp ảnh</label>" in html and "Chụp ảnh OCR" not in html
     assert "rl-ring" not in html and "data-hero-metrics" not in html and "%" not in html.split("data-lot-guide")[0].split('class="rl-hero"')[1]
-    # Số liệu dữ liệu nằm trong <details> đóng sẵn; hình minh họa cũng trong <details> (không cần JS để mở).
+    # Số liệu dữ liệu nằm trong <details> đóng sẵn; ảnh minh họa hiện thẳng (11/12).
     assert re.search(r'<details class="rl-panel rl-datainfo" data-dataset-info>', html)
-    assert re.search(r'<details[^>]*data-lot-figures>', html)
+    assert re.search(r'<div[^>]*data-lot-figures>', html)
     assert "rl-fallback" not in html and 'class="rl-tiles"' not in html
     assert "{#" not in html and "#}" not in html  # chú thích template không lộ ra trang
 

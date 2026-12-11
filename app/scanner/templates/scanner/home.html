@@ -73,17 +73,8 @@
     <li><svg class="rl-i" aria-hidden="true"><use href="#i-package"/></svg>Khối lượng hoặc số lượng</li>
   </ul>
 
-  <details class="rl-lotguide__help rl-lotguide__figures" data-lot-figures>
-    <summary>Xem hình hướng dẫn</summary>
-  <figure class="rl-lotguide__places">
-    <span class="rl-lotguide__sample">Ví dụ minh họa</span>
-    <ul class="rl-lotguide__placelist">
-      <li><img src="{% static 'scanner/img/lot-can-bottom.svg' %}" width="200" height="200" loading="lazy" alt="Ví dụ minh họa: đáy hộp hoặc lon, mũi tên chỉ vùng in mã lô"><span><svg class="rl-i" aria-hidden="true"><use href="#i-pin"/></svg>Đáy hộp, lon</span></li>
-      <li><img src="{% static 'scanner/img/lot-bottle-cap.svg' %}" width="200" height="200" loading="lazy" alt="Ví dụ minh họa: chai, mũi tên chỉ vùng in mã lô trên nắp"><span><svg class="rl-i" aria-hidden="true"><use href="#i-pin"/></svg>Nắp, cổ chai</span></li>
-      <li><img src="{% static 'scanner/img/lot-pouch-seal.svg' %}" width="200" height="200" loading="lazy" alt="Ví dụ minh họa: túi, mũi tên chỉ vùng in mã lô trên mép hàn"><span><svg class="rl-i" aria-hidden="true"><use href="#i-pin"/></svg>Mép túi</span></li>
-    </ul>
-    <figcaption>Hình minh họa.</figcaption>
-  </figure>
+  <div class="rl-lotguide__figures" data-lot-figures>
+  <img class="rl-lotguide__photo" src="{% static 'scanner/img/minh-hoa.png' %}" width="480" height="392" loading="lazy" alt="Ví dụ minh họa: ảnh chụp mã lô (BATCH CODE) in ở đuôi tuýp và trên hộp, khác với mã vạch (BARCODE)">
 
   {# Ví dụ phóng to: chữ thật (không phải ảnh) để đọc rõ ở màn hình 360px; mỗi dòng có mũi tên và nhãn chữ. #}
   <div class="rl-lotguide__label" role="group" aria-labelledby="rl-lotguide-label-title">
@@ -108,7 +99,7 @@
     </dl>
   </div>
 
-  </details>
+  </div>
 
   <div class="rl-lotguide__actions">
     <a class="btn rl-btn-ink" href="{% url 'scanner:upload' %}"><svg class="rl-i" aria-hidden="true"><use href="#i-camera"/></svg>Chụp ảnh</a>

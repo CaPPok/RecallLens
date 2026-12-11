@@ -379,3 +379,4 @@ a.rl-row:hover, a.rl-row:focus-visible { background: var(--rl-surface-alt); colo
 .rl-datainfo > summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
 .rl-datainfo > summary:focus-visible, .rl-lotguide__figures > summary:focus-visible { outline: 3px solid var(--rl-accent, #E45F2F); outline-offset: 2px; border-radius: 8px; }
 .rl-hero__title + .rl-hero__sub { margin-bottom: 14px; }
+.rl-lotguide__photo { display: block; width: 100%; max-width: 480px; height: auto; margin: 0 auto 1rem; border-radius: var(--rl-radius-sm); }
